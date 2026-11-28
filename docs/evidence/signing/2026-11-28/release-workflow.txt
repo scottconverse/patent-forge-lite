@@ -1,0 +1,59 @@
+Release workflow checks, 2026-11-28
+
+The signing pipeline itself cannot run here: it needs the Azure service principal, a Windows runner
+and the three repository secrets. What can run here is everything around it, so
+scripts/check-release-workflow.py reads .github/workflows/release.yml and runs that workflow's own
+run: blocks under bash with the credentials and curl stubbed. Nothing is re-implemented: change the
+workflow and these checks run the changed text. The same check runs in CI on every push.
+
+Machine: Windows, the one the installer is built on. PyYAML 6.0.3, Git Bash, jq.
+Installer used for the receipt gate: dist/patent-forge-lite-0.2.1-x64.exe,
+sha256 16f761c1db61db6bbeebb97b925cf63f4e63a6f31201e929e076b5a6f93fd747 (unsigned).
+
+Command: python scripts/check-release-workflow.py
+structure
+  PASS  the job set is the one this pipeline is built from -- ['verify', 'preflight', 'linux', 'macos', 'windows', 'publish']
+  PASS  a release is only created when Windows succeeded
+  PASS  a no_publish run cannot reach the publish job
+  PASS  publish is the only job with contents: write
+  PASS  the workflow as a whole is read-only
+  PASS  every action is pinned to a commit
+  PASS  the Windows job waits for the credential preflight
+  PASS  Linux and macOS wait for the preflight too
+  PASS  every checkout resolves the same ref -- 5 occurrences
+  PASS  the duplicate signing workflow is gone
+  PASS  the signature must be Valid
+  PASS  the signer must be this publisher
+  PASS  the signature must be timestamped
+  PASS  the receipt must name the unsigned intake
+  PASS  unchanged bytes must be refused
+  PASS  a receipt must be written
+  PASS  a tag must agree with Cargo.toml
+  PASS  the published installer is checked against its receipt
+bash syntax
+  PASS  all 20 bash blocks parse
+preflight: the credentials
+  PASS  preflight all three present, publishing -- exit 0
+  PASS  preflight all three present, no_publish -- exit 0
+  PASS  preflight none present, publishing -- exit 1
+  PASS  preflight none present, no_publish -- exit 0
+  PASS  preflight one missing, publishing -- exit 1
+preflight: the identity provider
+  PASS  token preflight a token is issued -- exit 0
+  PASS  token preflight the secret is rejected -- exit 1
+  PASS  token preflight the scope is refused -- exit 0
+  PASS  token preflight nothing comes back -- exit 0
+  PASS  token preflight the endpoint is unreachable -- exit 1
+publish: the receipt gate
+  PASS  publish gate: the receipt describes the installer -- exit 0
+  PASS  publish gate: the receipt names another hash -- exit 1
+  PASS  publish gate: the receipt is not Valid -- exit 1
+  PASS  publish gate: the installer is the unsigned intake -- exit 1
+  PASS  publish gate: the sidecar names another file -- exit 1
+
+RESULT: all checks passed
+
+What this does not prove: that the service principal's secret is current, or that Azure Trusted
+Signing signs this installer. The first no_publish dispatch answers both, and its token preflight
+fails that run in seconds if the secret is wrong or expired rather than ten minutes later inside
+the signing action.

@@ -57,13 +57,18 @@ automated UI checks against the real native window.
 
 ## Suggested next steps
 
-1. Authorize one isolated native launch and drive the checklist in
-   `FIRST-SLICE-ACCEPTANCE.md` by hand.
-2. Select a specific installed local model and run the same journey live,
-   keeping replay and live results separate.
-3. Set the three Azure signing secrets, dispatch a `no_publish` run of `release.yml`, and
-   install the signed 0.2.1 candidate before publishing anything.
-4. Only after that, consider real-data migration and any API cutover.
+1. Set the three signing secrets in this repository — the CivicCast service principal's own, not
+   new Azure resources — then dispatch `release.yml` with `no_publish: true` to produce a signed
+   0.2.1 candidate. The `gh secret set` lines are in `PACKAGING.md`; a publishing run without them
+   now refuses to start instead of finishing green with no release.
+2. Publish that candidate when it is ready: push the `v0.2.1` tag, or dispatch with `tag: v0.2.1`.
+   The tag must agree with `Cargo.toml`, the notes file must exist, and the installer's hash must
+   match the signing receipt before the release is created.
+3. Human verification is deliberately deferred to the beta, not skipped: an isolated native launch,
+   a live local-model journey, the live paid calls (T17–T19), the Gemini sign-in (T8), a PatentsView
+   key, and installed acceptance on macOS and Linux have not been run, and the matrix records each
+   as blocked or not verified rather than as a pass.
+4. Only after the beta, consider real-data migration and any API cutover.
 
 ## Watch items carried forward
 

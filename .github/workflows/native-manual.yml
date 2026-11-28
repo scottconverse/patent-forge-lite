@@ -52,8 +52,9 @@ jobs:
       - name: Native clippy
         run: cargo clippy -p pfl-desktop --features native --all-targets --locked -- -D warnings
       - run: cargo build -p pfl-desktop --features native --locked --target ${{ matrix.target }}
-      # The acceptance matrix is a document, so it can drift. This makes drift a build
-      # failure: counts must match rows, evidence paths must exist, no stale claims.
+      # Linux has no machine to test on, so the runner is the machine: build the tarball the
+      # release would ship, then start that binary under a virtual display and require it to
+      # stay up. A build that compiles but cannot open is not a usable artifact.
       - name: Linux artifact and headless launch
         if: runner.os == 'Linux'
         shell: bash
@@ -100,8 +101,17 @@ jobs:
           name: linux-tarball
           path: dist/*.tar.gz*
           if-no-files-found: error
+      # The acceptance matrix is a document, so it can drift. This makes drift a build
+      # failure: counts must match rows, evidence paths must exist, no stale claims.
       - name: Acceptance matrix consistency
         shell: pwsh
-        run: ./scripts/acceptance-check.ps1      # Linux has no machine to test on, so the runner is the machine: build the tarball the
-      # release would ship, then start that binary under a virtual display and require it to
-      # stay up. A build that compiles but cannot open is not a usable artifact.
+        run: ./scripts/acceptance-check.ps1
+      - name: Release workflow checks
+        # The publishing pipeline can only be exercised with the signing credentials, so what is
+        # checked here is everything around them: the job graph, the fail-closed steps, the
+        # credential preflight and the receipt gate, run from the committed workflow text.
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 -m pip install --quiet --user pyyaml
+          python3 scripts/check-release-workflow.py

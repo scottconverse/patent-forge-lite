@@ -19,7 +19,7 @@ Anything installed writes its JSON and, where relevant, its request log into
 
 | Status | Count |
 | --- | --- |
-| pass | 171 |
+| pass | 172 |
 | not verified | 2 |
 | blocked — hardware | 0 |
 | blocked — key | 1 |
@@ -178,6 +178,7 @@ Anything installed writes its JSON and, where relevant, its request log into
 | --- | --- | --- |
 | One Windows installer from one revision, both profiles, SHA-256 recorded | run | pass — `docs/RELEASE-MANIFEST.md`, revision `e59f4be`, `d1a81645…`, 12115502 bytes, unsigned |
 | The release workflow builds the requested tag, versions the installer from it, requires versioned notes, and refuses to overwrite a published release without `replace: true` (never rewriting notes) | review + YAML parse | pass — F-005, F-006 |
+| A run that would publish refuses to start without the signing credentials, a tag must agree with `Cargo.toml`, and the installer is checked against its signing receipt before the release is created | run (`scripts/check-release-workflow.py`) | pass — 33 checks; evidence `docs/evidence/signing/2026-11-28/release-workflow.txt` |
 | Windows install, upgrade, rollback, uninstall, data retained | run, 11/11 twice | pass — `docs/evidence/upgrade/` |
 | Signature status recorded truthfully | review + `Get-AuthenticodeSignature` | pass — v0.1.0 signed; candidate unsigned |
 | Licence metadata agrees with the committed licence | run, `cargo metadata` reports MIT for every crate (`license` field, not only a metadata key) | pass — F-045 |

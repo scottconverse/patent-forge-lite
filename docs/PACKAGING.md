@@ -58,31 +58,38 @@ is git-ignored; record the SHA-256 of any artifact you publish.
 ## Signing the Windows installer (Azure Trusted Signing)
 
 The installer is signed in CI, not on this machine: the private key is held in Microsoft's HSM and no
-certificate file exists locally. There is one pipeline, `release.yml`, following CivicCast's
-documented policy (`civiccast/CODE_SIGNING_POLICY.md`), using the same signing account and profile:
+certificate file exists locally. There is one pipeline, `release.yml`, and it is the process CivicCast
+uses (`civiccast/CODE_SIGNING_POLICY.md`): the same service principal, the same signing account and
+the same certificate profile. Nothing is created for this project in Azure.
 
 | Setting | Value |
 | --- | --- |
 | Workflow | `.github/workflows/release.yml` (`workflow_dispatch`) |
 | Signing run | `no_publish: true`, `source_ref: <branch or commit>` — builds and signs, publishes nothing |
-| Publishing run | `tag: vX.Y.Z`, `no_publish: false` |
+| Publishing run | `tag: vX.Y.Z`, `no_publish: false`, or a pushed `v*` tag |
 | Endpoint | `https://wcus.codesigning.azure.net` |
 | Signing account | `scottconverse-signing` |
 | Certificate profile | `ScottConversePublic` |
 | Timestamp | RFC3161, `http://timestamp.acs.microsoft.com` |
+| Credentials | three repository secrets, the same names and service principal CivicCast signs with |
 
 The `windows` job builds the native release, builds the installer with `/DAppVersion` (from the tag
-when publishing, from `Cargo.toml` when not), and signs it. It then **fails closed** unless
-`Get-AuthenticodeSignature` reports `Valid`, the signer subject names `CN=Scott Converse`, and the
-signature carries a timestamp — a chain that validates to a certificate naming someone else is not
-this project's installer. It uploads the signed installer, its SHA-256, and `signing-receipt.json`
-(signed hash, size, signer subject and thumbprint, timestamp, run id, commit) as the `windows`
-artifact. A `no_publish` dispatch skips the `publish` job, so it cannot create or touch a release.
-The `publish` job also requires the `windows` job to have succeeded: a tag pushed while the
-credentials are missing creates no release at all, rather than a public release that ships without
-its installer.
+when publishing, from `Cargo.toml` when not), records the unsigned hash, and signs it. It then
+**fails closed** unless `Get-AuthenticodeSignature` reports `Valid`, the signer subject names
+`CN=Scott Converse`, the signature carries a timestamp, and the signed bytes differ from the unsigned
+intake — a chain that validates to a certificate naming someone else is not this project's installer,
+and a signing step that did nothing would otherwise leave a "signed" file with the intake's own hash.
+It uploads the signed installer, its SHA-256, and `signing-receipt.json`: app version, unsigned and
+signed hash, signed size, signer subject and thumbprint, timestamp, run id, commit and the
+`no_publish` flag. A `no_publish` dispatch skips the `publish` job, so it cannot create or touch a
+release.
 
-Three repository secrets must exist before it can sign:
+### The three secrets
+
+The credentials belong to the CivicCast service principal (that account has no Azure subscription and
+no OIDC federated credential, so the action authenticates with the client secret). Set the same three
+values once in this repository — GitHub secrets are per repository and cannot be read from or shared
+with another one:
 
 ```powershell
 gh secret set AZURE_CLIENT_ID     --repo scottconverse/patent-forge-lite
@@ -90,8 +97,37 @@ gh secret set AZURE_TENANT_ID     --repo scottconverse/patent-forge-lite
 gh secret set AZURE_CLIENT_SECRET --repo scottconverse/patent-forge-lite
 ```
 
-At the time of writing they are **not set** (`gh secret list` is empty), so the `windows` job is
-skipped and no unsigned installer is published in place of a signed one. Until they are set, the
-installer is unsigned and SmartScreen reports an unknown publisher; the build in `dist/` is a local
-unsigned artifact and `docs/RELEASE-MANIFEST.md` says so.
+`AZURE_SIGNING_ENDPOINT` also exists in the CivicCast repository but is not needed here: the endpoint
+is written into the workflow beside the account and profile.
+
+A run that would publish **refuses to start** without them. `preflight` fails with
+`Refusing to publish: no installer can be signed without …`, Linux and macOS never build, and the
+release is not created — so a tag pushed in that state goes red instead of finishing green with no
+release. A `no_publish` dispatch without them still runs, builds an unsigned candidate, and warns.
+
+### Publishing a signed release
+
+1. Dispatch a signing run on the commit to release:
+   `gh workflow run release.yml --repo scottconverse/patent-forge-lite -f no_publish=true -f source_ref=main`
+2. Download the run's `windows` artifact: the signed installer, its `.sha256`, and `signing-receipt.json`.
+3. Install that installer and re-run the upgrade proof against it before publishing anything.
+4. Publish: push the tag (`git tag -a v0.2.1 && git push origin v0.2.1`) or dispatch
+   `gh workflow run release.yml -f tag=v0.2.1`.
+5. Check the release against the receipt: the published exe's SHA-256 must equal `signed_sha256`, and
+   the published `.sha256` file must be the one written after signing.
+
+As of 2026-11-28 the three secrets are **not set** in this repository (`gh secret list` is empty), so
+the first two steps are the operator's first act once they are. Until then the build in `dist/` is a
+local unsigned artifact, SmartScreen reports an unknown publisher, and `docs/RELEASE-MANIFEST.md`
+says so.
+
+### Checking this workflow without Azure
+
+Everything the workflow decides before and after signing can be checked on this machine, because
+`scripts/check-release-workflow.py` reads `release.yml` itself and runs its own `run:` blocks under
+bash with the credentials and `curl` stubbed: the job graph, the pinned actions, the fail-closed
+signature checks, the receipt, the tag-versus-`Cargo.toml` agreement, five credential-preflight
+cases, five token-endpoint answers, and five receipt-gate cases against a real installer. Run it
+after editing the workflow. What it cannot answer is whether the secret is current and whether
+Azure signs the file — that is the first `no_publish` dispatch.
 

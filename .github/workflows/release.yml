@@ -1,13 +1,14 @@
 name: Release
 
 # Builds and publishes signed/unsigned platform artifacts.
-#   - Windows: installer signed with Azure Trusted Signing (same account, profile
-#     and action as the CivicCast release pipeline), then fail-closed verified.
+#   - Windows: installer signed with Azure Trusted Signing (same account, profile, action and
+#     fail-closed checks as the CivicCast release pipeline), then verified and receipted.
 #   - macOS: unsigned .app bundle in a zip.
 #   - Linux: unsigned x86_64 tarball.
-# Signing secrets are optional to the workflow but required for a Windows asset:
-# if AZURE_CLIENT_ID is absent the Windows job is skipped and no release is created at
-# all, rather than a release that ships without its installer.
+# The signing credentials are the same service principal CivicCast signs with; they live in this
+# repository as three secrets (see docs/PACKAGING.md). A run that would publish refuses to start
+# without them, rather than building everything else and finishing green with no release.
+# A no_publish dispatch may run without them: it builds an unsigned candidate for inspection.
 
 on:
   push:
@@ -59,6 +60,7 @@ jobs:
         run: ./scripts/acceptance-check.ps1
 
   preflight:
+    needs: verify
     runs-on: ubuntu-24.04
     outputs:
       azure: ${{ steps.check.outputs.azure }}
@@ -66,17 +68,72 @@ jobs:
       - id: check
         env:
           CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          # A publishing run is any run that is not a no_publish dispatch, which includes a tag
+          # push: `inputs` is empty there, so the comparison is against the truthy string.
+          PUBLISHING: ${{ inputs.no_publish != true }}
         run: |
-          if [ -n "$CLIENT_ID" ]; then
+          missing=""
+          [ -n "$CLIENT_ID" ] || missing="$missing AZURE_CLIENT_ID"
+          [ -n "$TENANT_ID" ] || missing="$missing AZURE_TENANT_ID"
+          [ -n "$CLIENT_SECRET" ] || missing="$missing AZURE_CLIENT_SECRET"
+          if [ -z "$missing" ]; then
             echo "azure=true" >> "$GITHUB_OUTPUT"
-            echo "Azure signing credentials present."
-          else
-            echo "azure=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::AZURE_CLIENT_ID is not set; the Windows installer will not be built or published."
+            echo "Signing credentials present."
+            exit 0
           fi
+          echo "azure=false" >> "$GITHUB_OUTPUT"
+          echo "Signing credentials missing:$missing"
+          if [ "$PUBLISHING" = "true" ]; then
+            # Publishing without them would build Linux and macOS, skip Windows, and finish green
+            # with no release at all. Refusing here makes that a red run instead of a silent skip.
+            echo "::error::Refusing to publish: no installer can be signed without$missing. Set the three repository secrets described in docs/PACKAGING.md."
+            exit 1
+          fi
+          echo "::warning::No signing credentials: this no_publish run builds an unsigned candidate for inspection only."
+      - name: Fail fast on credentials the identity provider rejects
+        if: steps.check.outputs.azure == 'true'
+        env:
+          CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          set -uo pipefail
+          # A wrong or expired client secret otherwise surfaces ten minutes later, inside the
+          # signing action, after the whole Windows build. Only credential errors are fatal here:
+          # a scope disagreement is the signing action's business, not this check's.
+          response=$(curl -sS --max-time 30 \
+            -d "client_id=$CLIENT_ID" \
+            --data-urlencode "client_secret=$CLIENT_SECRET" \
+            -d "grant_type=client_credentials" \
+            --data-urlencode "scope=https://codesigning.azure.net/.default" \
+            "https://login.microsoftonline.com/$TENANT_ID/oauth2/v2.0/token" 2>&1) || {
+              echo "::error::could not reach the identity provider to check the signing credentials"
+              exit 1
+            }
+          error=$(printf '%s' "$response" | jq -r '.error // empty' 2>/dev/null || true)
+          token=$(printf '%s' "$response" | jq -r '.access_token // empty' 2>/dev/null || true)
+          description=$(printf '%s' "$response" | jq -r '.error_description // empty' 2>/dev/null | head -c 400 || true)
+          case "$error" in
+            invalid_client|unauthorized_client|invalid_request)
+              echo "::error::the signing credentials were rejected ($error): $description"
+              exit 1
+              ;;
+            "")
+              if [ -n "$token" ]; then
+                echo "Signing service principal authenticated."
+              else
+                echo "::warning::the token request returned neither a token nor an error; leaving the verdict to the signing step"
+              fi
+              ;;
+            *)
+              echo "::warning::the token request answered '$error'; leaving the verdict to the signing step: $description"
+              ;;
+          esac
 
   linux:
-    needs: verify
+    needs: [verify, preflight]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -116,7 +173,7 @@ jobs:
           if-no-files-found: error
 
   macos:
-    needs: verify
+    needs: [verify, preflight]
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -182,10 +239,27 @@ jobs:
             $tag = "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
             $version = $tag.TrimStart('v')
             if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "tag '$tag' is not vMAJOR.MINOR.PATCH" }
+            # One installer, one version: a tag that disagrees with the crates is a mistake to
+            # refuse, not a rename to apply at build time.
+            $cargo = Get-Content Cargo.toml -Raw
+            if ($cargo -notmatch '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"') {
+              throw "Cargo.toml has no MAJOR.MINOR.PATCH version"
+            }
+            if ($Matches[1] -ne $version) {
+              throw "tag '$tag' says $version but Cargo.toml says $($Matches[1]); bump the crates in the commit being released"
+            }
           }
           & $iscc "/DAppVersion=$version" packaging\windows\patent-forge-lite.iss
           if ($LASTEXITCODE -ne 0) { throw "installer compile failed" }
+          # The unsigned hash is recorded before signing so the receipt can name both, and so a
+          # signing step that silently did nothing is visible instead of producing a "signed" file
+          # with the intake's own bytes.
+          $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
+          if (-not $exe) { throw "no installer was produced in dist" }
+          $unsigned = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           "INSTALLER_VERSION=$version" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          "UNSIGNED_SHA256=$unsigned" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          Write-Host "Compiled $($exe.Name) unsigned: $unsigned"
       - name: Azure Trusted Signing
         uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2
         with:
@@ -216,10 +290,14 @@ jobs:
           }
           if (-not $sig.TimeStamperCertificate) { throw "the signature carries no timestamp" }
           $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          if ($sha -eq $env:UNSIGNED_SHA256) {
+            throw "the signed bytes are identical to the unsigned intake; signing did not happen"
+          }
           "$sha  $($exe.Name)" | Out-File -Encoding ascii "dist\$($exe.Name).sha256"
           $receipt = [ordered]@{
             file            = $exe.Name
             app_version     = $env:INSTALLER_VERSION
+            unsigned_sha256 = $env:UNSIGNED_SHA256
             signed_sha256   = $sha
             signed_bytes    = $exe.Length
             signer_subject  = $sig.SignerCertificate.Subject
@@ -262,11 +340,39 @@ jobs:
           merge-multiple: true
       - name: List assets
         run: ls -lh dist
+      - name: Check the installer against its receipt before publishing
+        run: |
+          set -euo pipefail
+          # The gate above says a signed installer was built. This says the bytes about to be
+          # published are the ones that were signed, not a rebuild or an intake copy that slipped
+          # through, and that the sidecar describes the signed file rather than the unsigned one.
+          exe=$(ls dist/*.exe | head -n 1)
+          test -n "$exe"
+          actual=$(sha256sum "$exe" | awk '{print $1}')
+          recorded=$(jq -r .signed_sha256 dist/signing-receipt.json)
+          unsigned=$(jq -r .unsigned_sha256 dist/signing-receipt.json)
+          status=$(jq -r .status dist/signing-receipt.json)
+          if [ "$status" != "Valid" ]; then
+            echo "::error::the receipt says the signature is '$status'"
+            exit 1
+          fi
+          if [ "$actual" != "$recorded" ]; then
+            echo "::error::$exe is $actual but the receipt records the signed hash $recorded"
+            exit 1
+          fi
+          if [ "$actual" = "$unsigned" ]; then
+            echo "::error::$exe is byte-identical to the unsigned intake"
+            exit 1
+          fi
+          grep -q "$actual  $(basename "$exe")" "dist/$(basename "$exe").sha256" || {
+            echo "::error::the published sidecar does not describe the signed installer"
+            exit 1
+          }
+          echo "OK: $exe is the signed build, $actual"
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          SIGNED: ${{ needs.preflight.outputs.azure }}
           REPLACE: ${{ inputs.replace }}
         run: |
           set -euo pipefail
@@ -278,15 +384,6 @@ jobs:
             exit 1
           fi
           cp "$notes" release-notes.md
-          if [ "${SIGNED}" != "true" ]; then
-            {
-              echo
-              echo "---"
-              echo
-              echo "**Windows installer withheld.** Azure Trusted Signing credentials were not configured"
-              echo "for this run, and an unsigned Windows installer is not published."
-            } >> release-notes.md
-          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             # A published release is immutable here: without an explicit replace, refuse
             # rather than overwrite the assets and notes of something people may have
