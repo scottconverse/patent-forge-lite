@@ -215,14 +215,13 @@ def main() -> int:
         if found:
             installer = found[0]
             break
-    synthetic = False
     if installer is None:
-        # The gate only reads bytes and a receipt, so any file exercises it. On a machine with
-        # the installer, that installer is used and named in the evidence.
-        installer = os.path.join(tempfile.mkdtemp(prefix="pfl-intake-"), "synthetic-installer.bin")
+        # The gate only reads bytes and a receipt, so any file exercises it. The name has to end
+        # in .exe all the same: the block finds the installer with `ls dist/*.exe`, and a fixture
+        # that misses that glob would report a failure of the gate rather than of the fixture.
+        installer = os.path.join(tempfile.mkdtemp(prefix="pfl-intake-"), "synthetic-installer.exe")
         with open(installer, "wb") as fh:
             fh.write(bytes(range(256)) * 16)
-        synthetic = True
         print("  note  no installer in dist/; using a synthetic file for the receipt gate")
     if bash is None or jq is None:
         skips.append("publish gate (no bash or jq)")
