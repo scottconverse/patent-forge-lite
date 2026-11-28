@@ -6,8 +6,8 @@ name: Release
 #   - macOS: unsigned .app bundle in a zip.
 #   - Linux: unsigned x86_64 tarball.
 # Signing secrets are optional to the workflow but required for a Windows asset:
-# if AZURE_CLIENT_ID is absent the Windows job is skipped and no installer is
-# published, rather than publishing an unsigned one.
+# if AZURE_CLIENT_ID is absent the Windows job is skipped and no release is created at
+# all, rather than a release that ships without its installer.
 
 on:
   push:
@@ -246,8 +246,11 @@ jobs:
       contents: write
     needs: [preflight, linux, macos, windows]
     # A no_publish run exists to produce signed artifacts for review; it must never create or
-    # touch a release, so the only writing job is off for it.
-    if: ${{ !cancelled() && inputs.no_publish != true && needs.linux.result == 'success' && needs.macos.result == 'success' }}
+    # touch a release, so the only writing job is off for it. It is off as well when the Windows
+    # job did not succeed -- skipped for want of credentials, or failed -- because a release that
+    # silently ships without its installer is worse than no release: fixing it needs `replace`,
+    # and until then the public assets are incomplete.
+    if: ${{ !cancelled() && inputs.no_publish != true && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

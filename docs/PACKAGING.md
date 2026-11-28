@@ -78,6 +78,9 @@ signature carries a timestamp — a chain that validates to a certificate naming
 this project's installer. It uploads the signed installer, its SHA-256, and `signing-receipt.json`
 (signed hash, size, signer subject and thumbprint, timestamp, run id, commit) as the `windows`
 artifact. A `no_publish` dispatch skips the `publish` job, so it cannot create or touch a release.
+The `publish` job also requires the `windows` job to have succeeded: a tag pushed while the
+credentials are missing creates no release at all, rather than a public release that ships without
+its installer.
 
 Three repository secrets must exist before it can sign:
 
