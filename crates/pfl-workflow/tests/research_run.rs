@@ -208,7 +208,24 @@ async fn a_refused_start_makes_no_research_call() {
     let (endpoint, calls) = spawn_patentsview().await;
     let source = Arc::new(PatentsViewSource::with_endpoint("key", &endpoint).unwrap());
     let store: Arc<dyn Store> = Arc::new(SqliteStore::in_memory().unwrap());
-    let provider: Arc<dyn Provider> = Arc::new(ReplayProvider::all_workflows());
+    // Full setup, so that a local runtime is permitted and the only question left is the research
+    // one: with the default Lean profile a local provider is refused for a different reason.
+    store
+        .save_settings(&Settings {
+            profile: SetupProfile::Full,
+            local_endpoint: None,
+            local_model: None,
+            research_endpoint: None,
+            profile_chosen: true,
+        })
+        .unwrap();
+    // The provider has to be one that may carry real-invention data at all, or a different rule
+    // answers first and this test measures nothing: a replay provider refuses real data outright
+    // ("recorded replay produces synthetic output"), which an `is_err` check accepts happily.
+    // Local inference is the only kind that both permits real data and reaches this question, and
+    // the endpoint is never contacted because the refusal happens before any request is built.
+    let provider: Arc<dyn Provider> =
+        Arc::new(OllamaProvider::new("http://127.0.0.1:1", "m").unwrap());
     let service = WorkflowService::new_with_research(
         store,
         provider,
@@ -231,7 +248,15 @@ async fn a_refused_start_makes_no_research_call() {
             },
         )
         .await;
-    assert!(refused.is_err(), "real data with research must be refused");
+    // The refusal is named, not merely some error: a different guard refusing first would pass
+    // an `is_err` check while the research rule went untested.
+    let refused = refused.expect_err("real data with research must be refused");
+    assert!(
+        refused
+            .to_string()
+            .contains("prior-art search requires synthetic test data"),
+        "unexpected refusal: {refused}"
+    );
     assert_eq!(
         calls.load(Ordering::SeqCst),
         0,

@@ -24,8 +24,10 @@ The plan itself is **Appendix A** — read it before judging any status below.
 
 ## 2. Constraints that are not negotiable
 
-- **Never publish, tag, sign a release, or upload an artifact.** Publishing is the operator's
-  decision. Do not "just" push a tag to test something.
+- **Never publish, tag, sign a release, or upload an artifact.** Publishing and signing are the
+  operator's decision. Do not "just" push a tag to test something, and do not dispatch
+  `release.yml` for a signing run (`no_publish`) without their word either: it uses their Azure
+  signing profile and produces an artifact they will install.
 - **Never contact a paid provider** without the operator supplying a key and consenting. The
   subscription CLIs (Claude, Codex) are the operator's own accounts: a live call spends their quota.
   Two live calls were made in this session (Claude, Codex) and that cost was accepted; do not repeat
@@ -76,7 +78,7 @@ The plan itself is **Appendix A** — read it before judging any status below.
 | Local servers | LM Studio `http://127.0.0.1:1234`, Ollama `http://127.0.0.1:11434`; llama.cpp `:8080` absent |
 | App data database | `%LOCALAPPDATA%\patent-forge-lite\projects.sqlite3` |
 | Inno Setup | `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe` |
-| Windows signing certificate | **absent** |
+| Windows signing certificate | **absent locally** — signing is CI-only (Azure Trusted Signing in `.github/workflows/release.yml`); no certificate file exists on any machine |
 | Apple certificate / notarisation | **absent** — the macOS artifact is unsigned by policy |
 | CI workflow | `.github/workflows/native-manual.yml`, triggered by pushing `main` |
 

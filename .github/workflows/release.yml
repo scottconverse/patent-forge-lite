@@ -15,8 +15,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to publish (e.g. v0.1.0)"
-        required: true
+        description: "Existing tag to publish (e.g. v0.1.0). Required unless no_publish is true."
+        required: false
+      source_ref:
+        description: "Ref to build when no_publish is true (branch or commit). Ignored when publishing."
+        required: false
+        default: main
+      no_publish:
+        description: "Build, sign and upload the candidate artifacts; publish nothing."
+        type: boolean
+        default: false
       replace:
         description: "Overwrite the assets of an existing release. Leave false to protect a published release."
         type: boolean
@@ -36,7 +44,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          # Signing without publishing builds a branch; publishing builds the tag being released.
+          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
       - name: Repository-pinned Rust
         run: rustup show
       - name: Format
@@ -72,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
       - name: Linux native dependencies
         run: |
           sudo apt-get update
@@ -112,7 +121,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
       - name: Install repository-pinned Rust
         run: rustup show
       - name: Build desktop
@@ -145,7 +154,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
       - name: Install repository-pinned Rust
         shell: bash
         run: rustup show
@@ -158,14 +167,25 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
-          # The installer's version and file name come from the tag being released, so a
-          # v0.2.1 tag can never publish an installer that calls itself something else: AppVersion is
-# checked against the tag before a build is accepted.
-          $tag = "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
-          $version = $tag.TrimStart('v')
-          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "tag '$tag' is not vMAJOR.MINOR.PATCH" }
+          if ("${{ inputs.no_publish }}" -eq "true") {
+            # A signing run builds the candidate that is checked out, so the version comes from
+            # Cargo.toml rather than from a tag that does not exist yet.
+            $cargo = Get-Content Cargo.toml -Raw
+            if ($cargo -notmatch '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"') {
+              throw "Cargo.toml has no MAJOR.MINOR.PATCH version"
+            }
+            $version = $Matches[1]
+          } else {
+            # The installer's version and file name come from the tag being released, so a
+            # v0.2.1 tag can never publish an installer that calls itself something else: AppVersion is
+            # checked against the tag before a build is accepted.
+            $tag = "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+            $version = $tag.TrimStart('v')
+            if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "tag '$tag' is not vMAJOR.MINOR.PATCH" }
+          }
           & $iscc "/DAppVersion=$version" packaging\windows\patent-forge-lite.iss
           if ($LASTEXITCODE -ne 0) { throw "installer compile failed" }
+          "INSTALLER_VERSION=$version" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
       - name: Azure Trusted Signing
         uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2
         with:
@@ -177,20 +197,47 @@ jobs:
           azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
           files-folder: dist
           files-folder-filter: exe
-      - name: Fail closed unless the signature verifies
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+      - name: Fail closed unless the signature verifies, and write the receipt
         shell: pwsh
         run: |
+          # The publisher identity this project signs with. A signature that validates against a
+          # chain but names someone else is not this project's installer.
+          $expectedPublisher = "Scott Converse"
           $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
           $sig = Get-AuthenticodeSignature $exe.FullName
-          $sig | Format-List Status, StatusMessage, SignerCertificate
+          Write-Host "File:      $($exe.Name)"
+          Write-Host "Status:    $($sig.Status)"
+          Write-Host "Signer:    $($sig.SignerCertificate.Subject)"
+          Write-Host "Timestamp: $($sig.TimeStamperCertificate.Subject)"
           if ($sig.Status -ne 'Valid') { throw "installer signature is not Valid: $($sig.Status)" }
-          $name = "${{ github.ref_name }}-$($exe.Name)"
-          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
-          "$hash  $($exe.Name)" | Out-File -Encoding ascii "dist\$name.sha256"
+          if ($sig.SignerCertificate.Subject -notmatch [regex]::Escape("CN=$expectedPublisher")) {
+            throw "the signature names '$($sig.SignerCertificate.Subject)', not CN=$expectedPublisher"
+          }
+          if (-not $sig.TimeStamperCertificate) { throw "the signature carries no timestamp" }
+          $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          "$sha  $($exe.Name)" | Out-File -Encoding ascii "dist\$($exe.Name).sha256"
+          $receipt = [ordered]@{
+            file            = $exe.Name
+            app_version     = $env:INSTALLER_VERSION
+            signed_sha256   = $sha
+            signed_bytes    = $exe.Length
+            signer_subject  = $sig.SignerCertificate.Subject
+            signer_thumb    = $sig.SignerCertificate.Thumbprint
+            timestamp       = $sig.TimeStamperCertificate.Subject
+            workflow_run    = "${{ github.run_id }}"
+            commit          = "${{ github.sha }}"
+            no_publish      = "${{ inputs.no_publish }}"
+            status          = "Valid"
+          }
+          ($receipt | ConvertTo-Json) | Out-File -Encoding utf8 dist\signing-receipt.json
+          Write-Host "OK: signed, Valid, receipt written. Signed sha256: $sha"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows
-          path: dist/*.exe*
+          path: |
+            dist/*.exe*
+            dist/signing-receipt.json
           if-no-files-found: error
 
   publish:
@@ -198,12 +245,14 @@ jobs:
     permissions:
       contents: write
     needs: [preflight, linux, macos, windows]
-    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.macos.result == 'success' }}
+    # A no_publish run exists to produce signed artifacts for review; it must never create or
+    # touch a release, so the only writing job is off for it.
+    if: ${{ !cancelled() && inputs.no_publish != true && needs.linux.result == 'success' && needs.macos.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist

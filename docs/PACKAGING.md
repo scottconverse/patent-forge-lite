@@ -58,21 +58,26 @@ is git-ignored; record the SHA-256 of any artifact you publish.
 ## Signing the Windows installer (Azure Trusted Signing)
 
 The installer is signed in CI, not on this machine: the private key is held in Microsoft's HSM and no
-certificate file exists locally. The process follows CivicCast's documented policy
-(`civiccast/CODE_SIGNING_POLICY.md`), using the same signing account and profile:
+certificate file exists locally. There is one pipeline, `release.yml`, following CivicCast's
+documented policy (`civiccast/CODE_SIGNING_POLICY.md`), using the same signing account and profile:
 
 | Setting | Value |
 | --- | --- |
-| Workflow | `.github/workflows/sign-installer.yml` (`workflow_dispatch`) |
+| Workflow | `.github/workflows/release.yml` (`workflow_dispatch`) |
+| Signing run | `no_publish: true`, `source_ref: <branch or commit>` — builds and signs, publishes nothing |
+| Publishing run | `tag: vX.Y.Z`, `no_publish: false` |
 | Endpoint | `https://wcus.codesigning.azure.net` |
 | Signing account | `scottconverse-signing` |
 | Certificate profile | `ScottConversePublic` |
 | Timestamp | RFC3161, `http://timestamp.acs.microsoft.com` |
 
-It builds the native release, builds the installer with `/DAppVersion`, signs it, and then **fails
-closed** unless `Get-AuthenticodeSignature` reports `Valid`; it uploads the signed installer and a
-receipt (unsigned and signed SHA-256, signer subject and thumbprint, run id) as a workflow artifact.
-It publishes nothing.
+The `windows` job builds the native release, builds the installer with `/DAppVersion` (from the tag
+when publishing, from `Cargo.toml` when not), and signs it. It then **fails closed** unless
+`Get-AuthenticodeSignature` reports `Valid`, the signer subject names `CN=Scott Converse`, and the
+signature carries a timestamp — a chain that validates to a certificate naming someone else is not
+this project's installer. It uploads the signed installer, its SHA-256, and `signing-receipt.json`
+(signed hash, size, signer subject and thumbprint, timestamp, run id, commit) as the `windows`
+artifact. A `no_publish` dispatch skips the `publish` job, so it cannot create or touch a release.
 
 Three repository secrets must exist before it can sign:
 
@@ -82,6 +87,8 @@ gh secret set AZURE_TENANT_ID     --repo scottconverse/patent-forge-lite
 gh secret set AZURE_CLIENT_SECRET --repo scottconverse/patent-forge-lite
 ```
 
-At the time of writing they are **not set**, so a dispatch would fail at the signing step. Until they
-are, the installer is unsigned and SmartScreen reports an unknown publisher.
+At the time of writing they are **not set** (`gh secret list` is empty), so the `windows` job is
+skipped and no unsigned installer is published in place of a signed one. Until they are set, the
+installer is unsigned and SmartScreen reports an unknown publisher; the build in `dist/` is a local
+unsigned artifact and `docs/RELEASE-MANIFEST.md` says so.
 

@@ -51,7 +51,7 @@ automated UI checks against the real native window.
 | Paid Cloud call never executed | Deliberately fail-closed; a real call needs an API key and explicit cost approval. |
 | Live research provider | Requires an external prior-art API and its terms; only the seam and fixture exist. |
 | macOS and Linux | **Compile and test green in CI** (run 44950601970): fmt, tests, clippy and native build pass on macOS arm64 and Linux x86_64. No installed package, launched window or interactive acceptance on either platform. |
-| Packaging, signing, notarization | Windows installer built and install-accepted (7.15 MB, per-user, uninstall preserves history) but **unsigned**; signing policy still undecided. No macOS or Linux package. |
+| Packaging and signing | Windows installer built and install-accepted: v0.1.0 published and signed, the 0.2.1 candidate built locally and **unsigned** because the Azure Trusted Signing secrets are not configured. The signing route is decided and implemented in `.github/workflows/release.yml`: it signs with Azure Trusted Signing, then fails closed unless the signature is `Valid`, names `CN=Scott Converse` and carries a timestamp, and a `no_publish` dispatch signs a candidate without creating a release. macOS and Linux artifacts are built in CI; neither has an installed or interactive acceptance. |
 | Full data migration of a real PatentForge database | Only the synthetic fixture importer exists; real migration needs explicit authorization. |
 | Legacy tray lifecycle and DSH integration | Lite closes when the window closes and refuses a second instance; there is no tray-resident mode. |
 
@@ -61,7 +61,8 @@ automated UI checks against the real native window.
    `FIRST-SLICE-ACCEPTANCE.md` by hand.
 2. Select a specific installed local model and run the same journey live,
    keeping replay and live results separate.
-3. Decide the packaging/signing policy, then build installers per platform.
+3. Set the three Azure signing secrets, dispatch a `no_publish` run of `release.yml`, and
+   install the signed 0.2.1 candidate before publishing anything.
 4. Only after that, consider real-data migration and any API cutover.
 
 ## Watch items carried forward
@@ -69,9 +70,10 @@ automated UI checks against the real native window.
 These are real and unresolved. None is a defect in a shipped path; each is a decision or a
 measurement that has not been made.
 
-- **Model rates in `cost.rs`** (Claude Opus 15/75, Sonnet 3/15, Haiku 0.8/4 per million tokens) were
-  entered some time ago and not re-checked against current published prices. The approval screen
-  presents them as "Rates applied", so confirm them before any paid release.
+- **Model rates in `cost.rs`**: the `RATES` table now lists exact Claude model ids, recorded from
+  memory of the provider's published page on 2026-11-27 and **not re-checked against it**. The
+  approval screen presents them as the rates applied, so confirm them before any paid release; an
+  id absent from the table is shown as unpriced rather than given a family rate.
 - **Every read runs in an `IMMEDIATE` transaction** with a five-second busy timeout
   (`crates/pfl-storage/src/lib.rs`). Several pollers on one workspace could contend and hit
   "database is locked". Not observed under the harness; not measured under load.

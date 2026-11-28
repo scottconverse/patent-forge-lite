@@ -67,8 +67,10 @@ foreach ($status in @('pass', 'not verified', 'blocked â€” harness', 'blocked â€
 Record 'the summary matches the rows' $summaryOk ($summaryDetail -join '; ')
 
 # Every evidence path named in a row must exist.
+# A citation may name a directory or a single file, so one trailing extension is allowed: the
+# first version of this pattern stopped at the dot and reported a real file as missing.
 $missing = @()
-foreach ($match in [regex]::Matches($text, 'docs/evidence/[A-Za-z0-9_\-/]+')) {
+foreach ($match in [regex]::Matches($text, 'docs/evidence/[A-Za-z0-9_\-/]+(?:\.[A-Za-z0-9]+)?')) {
     $path = $match.Value.TrimEnd('/')
     $full = Join-Path $root $path
     if (-not (Test-Path $full)) { $missing += $path }

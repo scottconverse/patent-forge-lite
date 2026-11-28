@@ -1,0 +1,39 @@
+Diagram render check — 2026-11-28, Windows 11 (win32 10.0.26300), local run
+
+Tool: scripts/render-mermaid.cjs (local only; needs MERMAID_BUNDLE and PLAYWRIGHT_MODULE)
+Mermaid build: 12.3.0 (UMD bundle), Chromium via Playwright. Not the CDN copy the landing
+page loads at view time, so this proves the sources parse, not how the page looks.
+
+Command:
+
+  node scripts/render-mermaid.cjs README.md docs/ARCHITECTURE.md docs/USER-MANUAL.md docs/index.html
+
+Output:
+
+  OK   README.md #1 svg=19407b
+  OK   ARCHITECTURE.md #1 svg=23240b
+  OK   ARCHITECTURE.md #2 svg=18806b
+  OK   USER-MANUAL.md #1 svg=19504b
+  OK   USER-MANUAL.md #2 svg=20592b
+  OK   USER-MANUAL.md #3 svg=19047b
+  OK   USER-MANUAL.md #4 svg=23766b
+  OK   USER-MANUAL.md #5 svg=29600b
+  OK   USER-MANUAL.md #6 svg=55101b
+  OK   index.html #1 svg=19957b
+  OK   index.html #2 svg=20704b
+  OK   index.html #3 svg=19163b
+  OK   index.html #4 svg=23684b
+  13/13 diagrams rendered in 4 file(s)
+  exit 0
+
+The landing page's four diagrams are <pre class="mermaid"> blocks, not fenced code. The first
+version of this tool matched fenced blocks only, reported 9/9, counted the page as a pass by
+omission, and the report that followed claimed 13. This run parses HTML blocks too.
+
+A file named on the command line that contains no diagrams is a failure, proven here:
+
+  node scripts/render-mermaid.cjs docs/API-CONTRACTS.md
+    EMPTY API-CONTRACTS.md — no diagrams found; that is a failure, not a pass
+    0/0 diagrams rendered in 0 file(s)
+    render-mermaid: 0 render failure(s), 1 file(s) with no diagrams
+    exit 1

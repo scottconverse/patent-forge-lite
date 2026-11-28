@@ -69,9 +69,11 @@ pub fn estimate_run(run: &RunSnapshot, pricing: &Pricing) -> Option<Estimate> {
 /// window says plainly that no rates are configured rather than inventing them.
 /// Exact model ids and the per-million rates recorded for them on 2026-11-27.
 ///
-/// A family substring used to decide this, so a model released after that date inherited its
-/// predecessor's price and the confirmation line stated a figure nobody had checked. An id that is
-/// not in this table yields `None`, which the window renders as "no rates are configured".
+/// Provenance: those figures were written down from memory of the provider's published price page
+/// on that date and have **not** been checked against it since. They are a disclosure aid for the
+/// confirmation line, not a quote, and should be re-read before anyone relies on a figure. An id
+/// that is not in this table yields `None`, which the window renders as "no rates are configured",
+/// so a model released after that date is unpriced rather than given its predecessor's price.
 const RATES: &[(&str, f64, f64)] = &[
     ("claude-opus-4-1", 15.0, 75.0),
     ("claude-sonnet-4-5", 3.0, 15.0),
