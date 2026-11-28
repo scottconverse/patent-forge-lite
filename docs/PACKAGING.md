@@ -117,9 +117,8 @@ release. A `no_publish` dispatch without them still runs, builds an unsigned can
    the published `.sha256` file must be the one written after signing.
 
 As of 2026-11-28 the three secrets are **not set** in this repository (`gh secret list` is empty), so
-the first two steps are the operator's first act once they are. Until then the build in `dist/` is a
-local unsigned artifact, SmartScreen reports an unknown publisher, and `docs/RELEASE-MANIFEST.md`
-says so.
+setting them is the operator's first act. Until then the build in `dist/` is a local unsigned
+artifact, SmartScreen reports an unknown publisher, and `docs/RELEASE-MANIFEST.md` says so.
 
 ### Checking this workflow without Azure
 
@@ -127,7 +126,8 @@ Everything the workflow decides before and after signing can be checked on this 
 `scripts/check-release-workflow.py` reads `release.yml` itself and runs its own `run:` blocks under
 bash with the credentials and `curl` stubbed: the job graph, the pinned actions, the fail-closed
 signature checks, the receipt, the tag-versus-`Cargo.toml` agreement, five credential-preflight
-cases, five token-endpoint answers, and five receipt-gate cases against a real installer. Run it
-after editing the workflow. What it cannot answer is whether the secret is current and whether
-Azure signs the file — that is the first `no_publish` dispatch.
+cases, five token-endpoint answers, and five receipt-gate cases against an installer (a synthetic
+one when `dist/` holds none, which is the case in CI). Run it after editing the workflow. What it
+cannot answer is whether the secret is current and whether Azure signs the file — that is the first
+`no_publish` dispatch.
 
