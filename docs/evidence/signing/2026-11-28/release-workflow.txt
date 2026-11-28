@@ -4,13 +4,15 @@ The signing pipeline itself cannot run here: it needs the Azure service principa
 and the three repository secrets. What can run here is everything around it, so
 scripts/check-release-workflow.py reads .github/workflows/release.yml and runs that workflow's own
 run: blocks under bash with the credentials and curl stubbed. Nothing is re-implemented: change the
-workflow and these checks run the changed text. The same check runs in CI on every push.
+workflow and these checks run the changed text. The same script runs in CI on every push, in the
+`Release workflow checks` step of `native-manual.yml`.
 
-Machine: Windows, the one the installer is built on. PyYAML 6.0.3, Git Bash, jq.
+Machine: Windows, the one the installer is built on, with Git Bash and jq.
 Installer used for the receipt gate: dist/patent-forge-lite-0.2.1-x64.exe,
 sha256 16f761c1db61db6bbeebb97b925cf63f4e63a6f31201e929e076b5a6f93fd747 (unsigned).
 
 Command: python scripts/check-release-workflow.py
+platform: win32; bash: found; jq: found
 structure
   PASS  the job set is the one this pipeline is built from -- ['verify', 'preflight', 'linux', 'macos', 'windows', 'publish']
   PASS  a release is only created when Windows succeeded

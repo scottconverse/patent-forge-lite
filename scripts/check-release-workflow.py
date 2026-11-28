@@ -39,28 +39,40 @@ def record(name: str, ok: bool, detail: str = "") -> None:
 
 
 def find_bash() -> str | None:
-    """A bash that shares this filesystem: Git Bash on Windows, not the WSL stub.
+    """A bash that shares this filesystem with the caller.
 
-    The WSL launcher answers `bash -c true`, so it has to be told apart by something only a
-    filesystem-sharing shell has, which is cygpath.
+    On Linux and macOS that is the system bash. On Windows it is Git Bash, and not the WSL
+    launcher: WSL answers `bash -c true` but sees a different root, so a Windows path handed to it
+    as an argument loses its backslashes. The two are told apart by asking the shell to read a file
+    this process just wrote, which only a shell sharing the filesystem can do.
     """
-    candidates = sorted(glob.glob(r"C:\Program Files\Git*\bin\bash.exe"), reverse=True)
-    candidates += sorted(glob.glob(r"C:\Program Files\Git*\usr\bin\bash.exe"), reverse=True)
-    found = shutil.which("bash")
-    if found:
-        candidates.append(found)
-    for candidate in candidates:
-        if not os.path.exists(candidate):
-            continue
+
+    probe_file = os.path.join(tempfile.gettempdir(), "pfl-shell-probe.txt")
+    with open(probe_file, "w", encoding="utf-8") as fh:
+        fh.write("probe\n")
+    probe_path = probe_file.replace("\\", "/")
+
+    def usable(candidate: str) -> bool:
+        # The decisive question is whether the shell can see a file this process just created:
+        # WSL cannot see a C:/ path, so it fails here even though it is a working bash.
         try:
             probe = subprocess.run(
-                [candidate, "-c", "command -v cygpath >/dev/null && echo shared"],
+                [candidate, "-c", 'test -f "$1" && command -v sha256sum >/dev/null && echo shared', "_", probe_path],
                 capture_output=True,
                 text=True,
             )
         except OSError:
-            continue
-        if probe.returncode == 0 and "shared" in probe.stdout:
+            return False
+        return probe.returncode == 0 and "shared" in probe.stdout
+
+    candidates = []
+    found = shutil.which("bash")
+    if found:
+        candidates.append(found)
+    candidates += sorted(glob.glob(r"C:\Program Files\Git*\bin\bash.exe"), reverse=True)
+    candidates += sorted(glob.glob(r"C:\Program Files\Git*\usr\bin\bash.exe"), reverse=True)
+    for candidate in candidates:
+        if os.path.exists(candidate) and usable(candidate):
             return candidate
     return None
 
@@ -86,6 +98,8 @@ def main() -> int:
     jobs = doc["jobs"]
     bash = find_bash()
     jq = shutil.which("jq")
+    # Neither path is printed: this output is quoted into the repository's evidence.
+    print(f"platform: {sys.platform}; bash: {'found' if bash else 'missing'}; jq: {'found' if jq else 'missing'}")
 
     print("structure")
     record("the job set is the one this pipeline is built from", list(jobs) == EXPECTED_JOBS, str(list(jobs)))
