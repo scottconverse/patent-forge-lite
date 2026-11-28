@@ -46,3 +46,7 @@ shots/
 session-screen.png
 # Built installers and bundles are outputs, not sources
 dist/
+
+# Python bytecode from scripts/ checks
+__pycache__/
+*.pyc
