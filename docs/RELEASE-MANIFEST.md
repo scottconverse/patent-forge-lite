@@ -5,7 +5,7 @@ commands in *Reproducing* to check them.
 
 | Field | Value |
 | --- | --- |
-| Revision | `c9d0f09` |
+| Revision | `917bda3` |
 | Branch | `main` |
 | Candidate version | `0.2.1` |
 | Licence | MIT (application); prompts CC BY-SA 4.0 |
@@ -14,7 +14,7 @@ commands in *Reproducing* to check them.
 
 | Platform | File | Version | SHA-256 | Bytes | Signed |
 | --- | --- | --- | --- | --- | --- |
-| Windows x64 | `patent-forge-lite-0.2.1-x64.exe` | 0.2.1 release candidate | `f07aba0c21439e5156bfdd9373e1240db6dbc446d810208cb1bfc69ed1a78a3c` | 12364650 | **no** |
+| Windows x64 | `patent-forge-lite-0.2.1-x64.exe` | 0.2.1 release candidate | `16f761c1db61db6bbeebb97b925cf63f4e63a6f31201e929e076b5a6f93fd747` | 12370467 | **no** |
 | Windows x64 | `patent-forge-lite-0.1.0-x64.exe` | 0.1.0 released artifact, unchanged | `624f731cea661176ae9989bbba6234ee633af3d8b49314e0c151307b340c7f37` | 7,837,495 | **no** (the signed copy is `dist/signed/`) |
 | Linux x86_64 | `patent-forge-lite-v0.2.1-linux-x64.tar.gz` | 0.2.1 release candidate, built in CI from `3535022` | `7e9046edaa7a112a6915ecdd19423ff7d2817cefe54a9ef3aba66ef3fdcd3a07` | not recorded | **yes** (CI only, no signing key involved) |
 
@@ -39,9 +39,17 @@ manifest is the record of the skew rather than a claim that it does not exist.
 
 ## Signature status
 
-Nothing in this candidate is signed or notarised. The signed v0.1.0 copy remains at
-`dist/signed/patent-forge-lite-0.1.0-x64.exe` and is unaffected. Signing a new revision
-requires approval.
+The 0.2.1 candidate above is unsigned, because this machine has no signing certificate: signing
+happens in CI with Azure Trusted Signing, in the `windows` job of `.github/workflows/release.yml`.
+That job is skipped while `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_CLIENT_SECRET` are unset,
+and `gh secret list` is empty as this is written, so no signed 0.2.1 artifact exists yet. Once the
+secrets are set, a `workflow_dispatch` run with `no_publish` builds and signs a candidate without
+creating a release, and publishes the signature receipt and the signed hash beside it.
+
+The v0.1.0 copy that is actually published is signed. The release asset's digest
+(`sha256:84da4443f0929a9f12ae7148b397acc150d96c6442185cd9acbe780aa194edbb`, 7,856,696 bytes)
+equals the local `dist/signed/patent-forge-lite-0.1.0-x64.exe`, which is a different file from the
+unsigned build listed in the table above.
 
 ## Reproducing
 
