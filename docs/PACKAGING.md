@@ -54,3 +54,34 @@ is git-ignored; record the SHA-256 of any artifact you publish.
 - A tray-resident background lifecycle (not implemented; closing the window exits, and a second instance is refused with exit code 3).
 - OS integration beyond shortcuts and the uninstall entry.
 - Any migration of existing PatentForge installations.
+
+## Signing the Windows installer (Azure Trusted Signing)
+
+The installer is signed in CI, not on this machine: the private key is held in Microsoft's HSM and no
+certificate file exists locally. The process follows CivicCast's documented policy
+(`civiccast/CODE_SIGNING_POLICY.md`), using the same signing account and profile:
+
+| Setting | Value |
+| --- | --- |
+| Workflow | `.github/workflows/sign-installer.yml` (`workflow_dispatch`) |
+| Endpoint | `https://wcus.codesigning.azure.net` |
+| Signing account | `scottconverse-signing` |
+| Certificate profile | `ScottConversePublic` |
+| Timestamp | RFC3161, `http://timestamp.acs.microsoft.com` |
+
+It builds the native release, builds the installer with `/DAppVersion`, signs it, and then **fails
+closed** unless `Get-AuthenticodeSignature` reports `Valid`; it uploads the signed installer and a
+receipt (unsigned and signed SHA-256, signer subject and thumbprint, run id) as a workflow artifact.
+It publishes nothing.
+
+Three repository secrets must exist before it can sign:
+
+```powershell
+gh secret set AZURE_CLIENT_ID     --repo scottconverse/patent-forge-lite
+gh secret set AZURE_TENANT_ID     --repo scottconverse/patent-forge-lite
+gh secret set AZURE_CLIENT_SECRET --repo scottconverse/patent-forge-lite
+```
+
+At the time of writing they are **not set**, so a dispatch would fail at the signing step. Until they
+are, the installer is unsigned and SmartScreen reports an unknown publisher.
+
