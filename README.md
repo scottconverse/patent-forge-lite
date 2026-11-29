@@ -7,7 +7,8 @@ draft — keeping every stage, every prompt and every report on your own machine
 Rust core · GPUI desktop · Windows, macOS and Linux · no browser, no account, no legacy services.
 
 **Version 0.2.1** is the candidate in this repository: `Cargo.toml`, the installer and
-`docs/RELEASE-MANIFEST.md` all say 0.2.1, and it is **unpublished and unsigned**. The only published
+`docs/RELEASE-MANIFEST.md` all say 0.2.1, and it is **unpublished**. Windows app/installer signing
+and exact candidate limits are recorded in the manifest. The only published
 release is **v0.1.0**.
 
 ---
@@ -73,10 +74,10 @@ Barlow type. Reports open as a document — not raw markdown.
 install, no administrator rights. Uninstalling does **not** delete your projects.
 
 The published v0.1.0 installer is Authenticode-signed with Azure Trusted Signing (publisher
-**Scott Converse**), and the pipeline fails closed if the signature does not verify. The 0.2.1
-candidate in this repository is **unsigned**: its hash is recorded in
-[`docs/RELEASE-MANIFEST.md`](docs/RELEASE-MANIFEST.md), and SmartScreen will report an unknown
-publisher for it.
+**Scott Converse**). Windows distribution requires valid signatures on **both** the app and
+installer; exact candidate hashes, receipts and deferred beta checks are recorded in
+[`docs/RELEASE-MANIFEST.md`](docs/RELEASE-MANIFEST.md). The manual CI builder produces only
+unsigned diagnostics, never a public release. Do not bypass an invalid or unexpected publisher.
 
 **macOS / Linux** — download the archive for your platform from Releases and see
 [the user manual](docs/USER-MANUAL.md#macos-and-linux) for the two commands it takes. These
@@ -177,7 +178,7 @@ report rendering and shortcuts. `scripts/preflight.ps1` verifies a build before 
 | macOS / Linux desktop | **Compile + test green in CI**; no installed or interactive acceptance yet |
 | Windows installer, v0.1.0 (published) | Built, installed, uninstalled and verified — **signed with Azure Trusted Signing** |
 | macOS / Linux packages, v0.1.0 | Built and published **unsigned** |
-| Windows installer, 0.2.1 (candidate) | Built and verified locally — **unsigned, unpublished** |
+| Windows installer, 0.2.1 (candidate) | **Unpublished**; exact app-first signing, extraction checks and remaining beta limits are in the release manifest |
 | Live local inference | Verified on one model (`phi4-mini`), all four workflows |
 | Live Cloud inference | Fail-closed; verified against a mock only |
 | Live prior-art research | USPTO PatentsView with a per-run opt-in; verified against a loopback stand-in, no live query yet |

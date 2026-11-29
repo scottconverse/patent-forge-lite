@@ -1,398 +1,108 @@
-name: Release
+name: Build unsigned Windows diagnostic candidate
 
-# Builds and publishes signed/unsigned platform artifacts.
-#   - Windows: installer signed with Azure Trusted Signing (same account, profile, action and
-#     fail-closed checks as the CivicCast release pipeline), then verified and receipted.
-#   - macOS: unsigned .app bundle in a zip.
-#   - Linux: unsigned x86_64 tarball.
-# The signing credentials are the same service principal CivicCast signs with; they live in this
-# repository as three secrets (see docs/PACKAGING.md). A run that would publish refuses to start
-# without them, rather than building everything else and finishing green with no release.
-# A no_publish dispatch may run without them: it builds an unsigned candidate for inspection.
-
+# Manual, read-only builder. Never signs, tags, creates a draft or publishes a release.
+# CivicCast signs the APP first; only then may a new installer embed that signed app.
+# The diagnostic installer here embeds an unsigned app and MUST NOT be published.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Existing tag to publish (e.g. v0.1.0). Required unless no_publish is true."
-        required: false
-      source_ref:
-        description: "Ref to build when no_publish is true (branch or commit). Ignored when publishing."
-        required: false
-        default: main
-      no_publish:
-        description: "Build, sign and upload the candidate artifacts; publish nothing."
-        type: boolean
-        default: false
-      replace:
-        description: "Overwrite the assets of an existing release. Leave false to protect a published release."
-        type: boolean
-        default: false
 
-# Read-only by default. The publish job asks for `contents: write`; nothing else has it, so a
-# compromised step in a build job cannot rewrite a release.
 permissions:
   contents: read
 
 jobs:
-  # A tag must never publish code that was not tested: this job is the gate, and every build
-  # job depends on it.
   verify:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
-          # Signing without publishing builds a branch; publishing builds the tag being released.
-          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
       - name: Repository-pinned Rust
         run: rustup show
       - name: Format
         run: cargo fmt --all -- --check
+      - name: Candidate workflow safety and negative cases
+        run: |
+          python -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/pfl-yaml-policy" PyYAML==6.0.3
+          PYTHONPATH="$RUNNER_TEMP/pfl-yaml-policy" python scripts/check-candidate-workflow.py
       - name: Workspace tests
         run: cargo test --workspace --locked
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Receipt policy regressions
+        shell: pwsh
+        run: ./scripts/test-signing-policy.ps1
+      - name: Acceptance checker negative cases
+        shell: pwsh
+        run: ./scripts/test-acceptance-check.ps1
+      - name: Windows package allowlist and negative content tests
+        run: python scripts/check-windows-package.py --self-test
       - name: Acceptance matrix consistency
         shell: pwsh
         run: ./scripts/acceptance-check.ps1
 
-  preflight:
+  windows-unsigned:
     needs: verify
-    runs-on: ubuntu-24.04
-    outputs:
-      azure: ${{ steps.check.outputs.azure }}
-    steps:
-      - id: check
-        env:
-          CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-          # A publishing run is any run that is not a no_publish dispatch, which includes a tag
-          # push: `inputs` is empty there, so the comparison is against the truthy string.
-          PUBLISHING: ${{ inputs.no_publish != true }}
-        run: |
-          missing=""
-          [ -n "$CLIENT_ID" ] || missing="$missing AZURE_CLIENT_ID"
-          [ -n "$TENANT_ID" ] || missing="$missing AZURE_TENANT_ID"
-          [ -n "$CLIENT_SECRET" ] || missing="$missing AZURE_CLIENT_SECRET"
-          if [ -z "$missing" ]; then
-            echo "azure=true" >> "$GITHUB_OUTPUT"
-            echo "Signing credentials present."
-            exit 0
-          fi
-          echo "azure=false" >> "$GITHUB_OUTPUT"
-          echo "Signing credentials missing:$missing"
-          if [ "$PUBLISHING" = "true" ]; then
-            # Publishing without them would build Linux and macOS, skip Windows, and finish green
-            # with no release at all. Refusing here makes that a red run instead of a silent skip.
-            echo "::error::Refusing to publish: no installer can be signed without$missing. Set the three repository secrets described in docs/PACKAGING.md."
-            exit 1
-          fi
-          echo "::warning::No signing credentials: this no_publish run builds an unsigned candidate for inspection only."
-      - name: Fail fast on credentials the identity provider rejects
-        if: steps.check.outputs.azure == 'true'
-        env:
-          CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-        run: |
-          set -uo pipefail
-          # A wrong or expired client secret otherwise surfaces ten minutes later, inside the
-          # signing action, after the whole Windows build. Only credential errors are fatal here:
-          # a scope disagreement is the signing action's business, not this check's.
-          response=$(curl -sS --max-time 30 \
-            -d "client_id=$CLIENT_ID" \
-            --data-urlencode "client_secret=$CLIENT_SECRET" \
-            -d "grant_type=client_credentials" \
-            --data-urlencode "scope=https://codesigning.azure.net/.default" \
-            "https://login.microsoftonline.com/$TENANT_ID/oauth2/v2.0/token" 2>&1) || {
-              echo "::error::could not reach the identity provider to check the signing credentials"
-              exit 1
-            }
-          error=$(printf '%s' "$response" | jq -r '.error // empty' 2>/dev/null || true)
-          token=$(printf '%s' "$response" | jq -r '.access_token // empty' 2>/dev/null || true)
-          description=$(printf '%s' "$response" | jq -r '.error_description // empty' 2>/dev/null | head -c 400 || true)
-          case "$error" in
-            invalid_client|unauthorized_client|invalid_request)
-              echo "::error::the signing credentials were rejected ($error): $description"
-              exit 1
-              ;;
-            "")
-              if [ -n "$token" ]; then
-                echo "Signing service principal authenticated."
-              else
-                echo "::warning::the token request returned neither a token nor an error; leaving the verdict to the signing step"
-              fi
-              ;;
-            *)
-              echo "::warning::the token request answered '$error'; leaving the verdict to the signing step: $description"
-              ;;
-          esac
-
-  linux:
-    needs: [verify, preflight]
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
-      - name: Linux native dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential clang cmake pkg-config libssl-dev \
-            libfontconfig1-dev libfreetype6-dev libx11-xcb-dev libxkbcommon-x11-dev \
-            libxkbcommon-dev libwayland-dev libvulkan-dev
-      - name: Install repository-pinned Rust
-        run: rustup show
-      - name: Build desktop
-        run: cargo build -p pfl-desktop --features native --release --locked
-      - name: Package
-        run: |
-          set -euo pipefail
-          name="patent-forge-lite-${{ github.ref_name }}-linux-x64"
-          stage="dist/$name"
-          mkdir -p "$stage/fonts"
-          cp target/release/pfl-desktop "$stage/"
-          cp README.md LICENSE LICENSE-PROMPTS LEGAL_NOTICE.md THIRD_PARTY_NOTICES.md "$stage/"
-          # Documentation ships; the proof evidence does not. Its files record absolute paths from
-          # the machine that produced them, which is not something to publish.
-          cp -R docs prompts "$stage/"
-          rm -rf "$stage/docs/evidence"
-          cp packaging/linux/pfl-desktop.desktop "$stage/"
-          cp assets/brand/app-256.png "$stage/patent-forge-lite.png"
-          cp -R assets/fonts/. "$stage/fonts/"
-          tar -czf "dist/$name.tar.gz" -C dist "$name"
-          ( cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256" )
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: linux
-          path: dist/*.tar.gz*
-          if-no-files-found: error
-
-  macos:
-    needs: [verify, preflight]
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
-      - name: Install repository-pinned Rust
-        run: rustup show
-      - name: Build desktop
-        run: cargo build -p pfl-desktop --features native --release --locked
-      - name: Assemble app bundle
-        env:
-          PFL_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-        run: |
-          export PFL_VERSION="${PFL_VERSION#v}"
-          bash packaging/macos/bundle.sh
-      - name: Package
-        run: |
-          set -euo pipefail
-          name="patent-forge-lite-${{ github.ref_name }}-macos-arm64"
-          cd packaging/macos
-          ditto -c -k --sequesterRsrc --keepParent "Patent Forge Lite.app" "../../dist/$name.zip"
-          cd ../..
-          ( cd dist && shasum -a 256 "$name.zip" > "$name.zip.sha256" )
-          echo "unsigned build: no Apple Developer ID, no notarization" > "dist/$name.UNSIGNED.txt"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: macos
-          path: dist/*.zip*
-          if-no-files-found: error
-
-  windows:
-    needs: [verify, preflight]
-    if: needs.preflight.outputs.azure == 'true'
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
-      - name: Install repository-pinned Rust
-        shell: bash
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Repository-pinned Rust
         run: rustup show
-      - name: Build desktop
+      - name: Native tests and lint
+        run: |
+          cargo test -p pfl-desktop --features native --lib --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy -p pfl-desktop --features native --all-targets --locked -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Windows package source and content policy
+        run: |
+          python scripts/check-windows-package.py --self-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/check-windows-package.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build unsigned desktop
         run: cargo build -p pfl-desktop --features native --release --locked
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
-      - name: Compile installer
+      - name: Package diagnostic only and record provenance
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
-          if ("${{ inputs.no_publish }}" -eq "true") {
-            # A signing run builds the candidate that is checked out, so the version comes from
-            # Cargo.toml rather than from a tag that does not exist yet.
-            $cargo = Get-Content Cargo.toml -Raw
-            if ($cargo -notmatch '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"') {
-              throw "Cargo.toml has no MAJOR.MINOR.PATCH version"
-            }
-            $version = $Matches[1]
-          } else {
-            # The installer's version and file name come from the tag being released, so a
-            # v0.2.1 tag can never publish an installer that calls itself something else: AppVersion is
-            # checked against the tag before a build is accepted.
-            $tag = "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
-            $version = $tag.TrimStart('v')
-            if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "tag '$tag' is not vMAJOR.MINOR.PATCH" }
-            # One installer, one version: a tag that disagrees with the crates is a mistake to
-            # refuse, not a rename to apply at build time.
-            $cargo = Get-Content Cargo.toml -Raw
-            if ($cargo -notmatch '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"') {
-              throw "Cargo.toml has no MAJOR.MINOR.PATCH version"
-            }
-            if ($Matches[1] -ne $version) {
-              throw "tag '$tag' says $version but Cargo.toml says $($Matches[1]); bump the crates in the commit being released"
-            }
+          if (-not (Test-Path -LiteralPath $iscc)) { throw 'ISCC.exe not found' }
+          $cargo = Get-Content Cargo.toml -Raw
+          if ($cargo -notmatch '(?m)^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"') { throw 'missing crate version' }
+          $version = $Matches[1]
+          $out = Join-Path $PWD 'dist/unsigned-diagnostic'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $app = "pfl-desktop-$version-UNSIGNED.exe"
+          Copy-Item target/release/pfl-desktop.exe (Join-Path $out $app)
+          $base = "patent-forge-lite-$version-x64-UNSIGNED-DIAGNOSTIC"
+          & $iscc "/DAppVersion=$version" "/O$out" "/F$base" packaging/windows/patent-forge-lite.iss
+          if ($LASTEXITCODE -ne 0) { throw 'installer compile failed' }
+          $files = @(Get-ChildItem -LiteralPath $out -Filter *.exe)
+          if ($files.Count -ne 2) { throw 'expected exactly app and diagnostic installer' }
+          $records = @($files | ForEach-Object {
+            $sha = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$sha  $($_.Name)" | Set-Content -Encoding ascii -LiteralPath "$($_.FullName).sha256"
+            @{ file=$_.Name; sha256=$sha; bytes=$_.Length }
+          })
+          $docs = @{}
+          @('docs/USER-MANUAL.md','docs/API.md') | ForEach-Object { Get-Item -LiteralPath $_ } | ForEach-Object {
+            $path = [IO.Path]::GetRelativePath($PWD, $_.FullName).Replace('\','/')
+            $docs[$path] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           }
-          & $iscc "/DAppVersion=$version" packaging\windows\patent-forge-lite.iss
-          if ($LASTEXITCODE -ne 0) { throw "installer compile failed" }
-          # The unsigned hash is recorded before signing so the receipt can name both, and so a
-          # signing step that silently did nothing is visible instead of producing a "signed" file
-          # with the intake's own bytes.
-          $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
-          if (-not $exe) { throw "no installer was produced in dist" }
-          $unsigned = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          "INSTALLER_VERSION=$version" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
-          "UNSIGNED_SHA256=$unsigned" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
-          Write-Host "Compiled $($exe.Name) unsigned: $unsigned"
-      - name: Azure Trusted Signing
-        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2
+          @{
+            status='UNSIGNED DIAGNOSTIC ONLY - NOT FOR PUBLICATION'
+            source_revision=$env:GITHUB_SHA; workflow_run=$env:GITHUB_RUN_ID
+            version=$version; rustc=((& rustc -vV) -join "`n")
+            inno=(Get-Item -LiteralPath $iscc).VersionInfo.FileVersion
+            files=$records; packaged_docs=$docs
+          } | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 (Join-Path $out 'build-provenance.json')
+          'UNSIGNED app and diagnostic installer. Sign app, rebuild installer with signed app, then sign installer. DO NOT PUBLISH THESE BYTES.' |
+            Set-Content -Encoding ascii (Join-Path $out 'DO-NOT-PUBLISH.txt')
+          Get-Content (Join-Path $out '*.sha256')
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          endpoint: https://wcus.codesigning.azure.net
-          signing-account-name: scottconverse-signing
-          certificate-profile-name: ScottConversePublic
-          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
-          files-folder: dist
-          files-folder-filter: exe
-          timestamp-rfc3161: http://timestamp.acs.microsoft.com
-      - name: Fail closed unless the signature verifies, and write the receipt
-        shell: pwsh
-        run: |
-          # The publisher identity this project signs with. A signature that validates against a
-          # chain but names someone else is not this project's installer.
-          $expectedPublisher = "Scott Converse"
-          $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
-          $sig = Get-AuthenticodeSignature $exe.FullName
-          Write-Host "File:      $($exe.Name)"
-          Write-Host "Status:    $($sig.Status)"
-          Write-Host "Signer:    $($sig.SignerCertificate.Subject)"
-          Write-Host "Timestamp: $($sig.TimeStamperCertificate.Subject)"
-          if ($sig.Status -ne 'Valid') { throw "installer signature is not Valid: $($sig.Status)" }
-          if ($sig.SignerCertificate.Subject -notmatch [regex]::Escape("CN=$expectedPublisher")) {
-            throw "the signature names '$($sig.SignerCertificate.Subject)', not CN=$expectedPublisher"
-          }
-          if (-not $sig.TimeStamperCertificate) { throw "the signature carries no timestamp" }
-          $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
-          if ($sha -eq $env:UNSIGNED_SHA256) {
-            throw "the signed bytes are identical to the unsigned intake; signing did not happen"
-          }
-          "$sha  $($exe.Name)" | Out-File -Encoding ascii "dist\$($exe.Name).sha256"
-          $receipt = [ordered]@{
-            file            = $exe.Name
-            app_version     = $env:INSTALLER_VERSION
-            unsigned_sha256 = $env:UNSIGNED_SHA256
-            signed_sha256   = $sha
-            signed_bytes    = $exe.Length
-            signer_subject  = $sig.SignerCertificate.Subject
-            signer_thumb    = $sig.SignerCertificate.Thumbprint
-            timestamp       = $sig.TimeStamperCertificate.Subject
-            workflow_run    = "${{ github.run_id }}"
-            commit          = "${{ github.sha }}"
-            no_publish      = "${{ inputs.no_publish }}"
-            status          = "Valid"
-          }
-          ($receipt | ConvertTo-Json) | Out-File -Encoding utf8 dist\signing-receipt.json
-          Write-Host "OK: signed, Valid, receipt written. Signed sha256: $sha"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: windows
-          path: |
-            dist/*.exe*
-            dist/signing-receipt.json
+          name: windows-UNSIGNED-DIAGNOSTIC-NOT-FOR-PUBLICATION
+          path: dist/unsigned-diagnostic/*
           if-no-files-found: error
-
-  publish:
-    # The only job that may write: it creates the release and uploads assets.
-    permissions:
-      contents: write
-    needs: [preflight, linux, macos, windows]
-    # A no_publish run exists to produce signed artifacts for review; it must never create or
-    # touch a release, so the only writing job is off for it. It is off as well when the Windows
-    # job did not succeed -- skipped for want of credentials, or failed -- because a release that
-    # silently ships without its installer is worse than no release: fixing it needs `replace`,
-    # and until then the public assets are incomplete.
-    if: ${{ !cancelled() && inputs.no_publish != true && needs.linux.result == 'success' && needs.macos.result == 'success' && needs.windows.result == 'success' }}
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.no_publish && inputs.source_ref || inputs.tag) || github.ref }}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          path: dist
-          merge-multiple: true
-      - name: List assets
-        run: ls -lh dist
-      - name: Check the installer against its receipt before publishing
-        run: |
-          set -euo pipefail
-          # The gate above says a signed installer was built. This says the bytes about to be
-          # published are the ones that were signed, not a rebuild or an intake copy that slipped
-          # through, and that the sidecar describes the signed file rather than the unsigned one.
-          exe=$(ls dist/*.exe | head -n 1)
-          test -n "$exe"
-          actual=$(sha256sum "$exe" | awk '{print $1}')
-          recorded=$(jq -r .signed_sha256 dist/signing-receipt.json)
-          unsigned=$(jq -r .unsigned_sha256 dist/signing-receipt.json)
-          status=$(jq -r .status dist/signing-receipt.json)
-          if [ "$status" != "Valid" ]; then
-            echo "::error::the receipt says the signature is '$status'"
-            exit 1
-          fi
-          if [ "$actual" != "$recorded" ]; then
-            echo "::error::$exe is $actual but the receipt records the signed hash $recorded"
-            exit 1
-          fi
-          if [ "$actual" = "$unsigned" ]; then
-            echo "::error::$exe is byte-identical to the unsigned intake"
-            exit 1
-          fi
-          grep -q "$actual  $(basename "$exe")" "dist/$(basename "$exe").sha256" || {
-            echo "::error::the published sidecar does not describe the signed installer"
-            exit 1
-          }
-          echo "OK: $exe is the signed build, $actual"
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          REPLACE: ${{ inputs.replace }}
-        run: |
-          set -euo pipefail
-          # Notes are versioned. A candidate-draft fallback would label a release with text
-          # that says it is not released, so a missing file is a refusal, not a default.
-          notes="docs/RELEASE-NOTES-${TAG#v}.md"
-          if [ ! -f "$notes" ]; then
-            echo "::error::no release notes for $TAG: expected $notes"
-            exit 1
-          fi
-          cp "$notes" release-notes.md
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            # A published release is immutable here: without an explicit replace, refuse
-            # rather than overwrite the assets and notes of something people may have
-            # downloaded. Even with it, the notes are left as they were.
-            if [ "${REPLACE:-false}" != "true" ]; then
-              echo "::error::release $TAG already exists; re-run with replace=true to overwrite its assets (notes are never rewritten)"
-              exit 1
-            fi
-            gh release upload "$TAG" dist/* --clobber
-          else
-            gh release create "$TAG" dist/* --title "PatentForge Lite ${TAG#v}" --notes-file release-notes.md --verify-tag
-          fi

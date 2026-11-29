@@ -1,133 +1,154 @@
-# Packaging
+# Packaging and signing runbook
 
-Packaging source exists for all three platforms. The **Windows installer is built and
-install-accepted**; the 0.2.1 candidate is unsigned, while the published v0.1.0 release was
-signed. macOS and Linux were built and published for v0.1.0 by the release workflow, but **no
-installed or interactive acceptance has been performed on either**, and this machine cannot
-build them.
+The Windows app is signed **before** it is embedded; the installer is signed **after**
+packaging. Both must verify independently. Signing only the outer installer is insufficient.
+`docs/RELEASE-MANIFEST.md` identifies exact bytes and their separate build/signing provenance.
+No new tag or public release is authorized by this runbook. Preserve published v0.1.0.
 
-| Platform | Source | Tooling | State |
-| --- | --- | --- | --- |
-| Windows x64 | `packaging/windows/patent-forge-lite.iss` | Inno Setup 6 (`%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`) | **Built from `a7e4656`**: `dist\patent-forge-lite-0.2.1-x64.exe`, SHA-256 in `docs/RELEASE-MANIFEST.md`, install/upgrade/rollback/uninstall verified. Unsigned. |
-| macOS arm64 | `packaging/macos/Info.plist` + `bundle.sh` | A real macOS host | Not built; no runner available |
-| Linux x86_64 | `packaging/linux/pfl-desktop.desktop` | A real Linux host | Not built; no runner available |
+## Responsibility and credentials
 
-## Windows build
+Use the established [CivicCast signing intake](https://github.com/scottconverse/civiccast/blob/main/.github/workflows/sign-native-installer.yml).
+**No Azure secrets, service principal, signing action or credential setup is needed in this
+repository or from Scott.** This supersedes earlier instructions to copy three Azure secrets,
+run a token preflight here, or set `no_publish=true` on this repository's old release workflow.
+Historical commits and logs describe that obsolete design, not an operator task.
 
-```powershell
-cargo build -p pfl-desktop --features native --release --locked
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=0.2.1 packaging\windows\patent-forge-lite.iss
-Get-FileHash dist\patent-forge-lite-0.2.1-x64.exe -Algorithm SHA256
-```
+CivicCast owns its signing configuration: account `scottconverse-signing`, profile
+`ScottConversePublic`, SHA-256, RFC3161 timestamp at `http://timestamp.acs.microsoft.com`.
+Do not copy or print credentials. Its receipt is evidence to validate, not an authority to trust
+without independently knowing the intake asset, unsigned hash and exact signing run.
 
-`/DAppVersion` is not optional in a recipe: without it the installer is named and versioned
-0.1.0, so following this page used to overwrite the published reference artifact that the
-upgrade proof uses as its old installer. Always state the version, and record the hash in
-`docs/RELEASE-MANIFEST.md`.
+## Manual diagnostic builder
 
-The installer is per-user (`PrivilegesRequired=lowest`, installs to
-`%LOCALAPPDATA%\Programs\PatentForge Lite`), matching the application's own
-per-user data model. It never touches `%LOCALAPPDATA%\patent-forge-lite`, so
-uninstalling and reinstalling keeps project history. `dist/` is a build output and
-is git-ignored; record the SHA-256 of any artifact you publish.
+`.github/workflows/release.yml` has **only** `workflow_dispatch`, read-only permissions, no
+secrets, no signing action, no tag trigger and no publish job. Native tests/lint and the
+workspace gates precede artifact creation. It emits:
 
-## Decisions deliberately not made here
+- an unsigned app and an installer containing that unsigned app;
+- exact SHA-256/size, source SHA, Rust/Inno versions and doc fingerprints;
+- the unmistakable artifact label `windows-UNSIGNED-DIAGNOSTIC-NOT-FOR-PUBLICATION`.
 
-1. **Signing a new revision.** The release workflow signs the Windows installer with Azure
-   Trusted Signing when the credentials are present and withholds an unsigned installer rather
-   than publishing one; that is what signed v0.1.0. A local build from this page is unsigned,
-   and signing any new revision needs Scott's approval.
-2. **macOS notarization.** The legacy DMG was unsigned; Lite makes no trust claim.
-3. **macOS support floor.** `Info.plist` declares 13.0 — Lite's own floor, to be
-   verified on a real runner rather than inherited from the legacy tray.
-4. **Upgrades.** Exercised and recorded in `docs/evidence/upgrade/`: install, upgrade to the
-   candidate, roll back, and the workspace inventory unchanged at each step. The proof refuses
-   to run on a machine that already has Patent Forge Lite installed, installs without shortcuts
-   or tasks, and removes its own install on failure as well as success.
-5. **Distribution of prompts and fonts.** The installer ships `prompts/` with its
-   CC-BY-SA notices and `fonts/` with the SIL OFL text, because dropping either
-   would break the licence obligations.
+These are diagnostics, **not** release-ready bytes. CI artifacts do not imply interactive
+acceptance. Linux/macOS proofs remain separate; this Windows candidate establishes nothing
+about their install, signing or live-provider behavior.
 
-## What packaging does not cover
+## Windows payload contract
 
-- Automatic updates.
-- A tray-resident background lifecycle (not implemented; closing the window exits, and a second instance is refused with exit code 3).
-- OS integration beyond shortcuts and the uninstall entry.
-- Any migration of existing PatentForge installations.
+`packaging/windows/patent-forge-lite.iss` uses an explicit allowlist:
 
-## Signing the Windows installer (Azure Trusted Signing)
+- `pfl-desktop.exe`, the verified signed app;
+- `README.txt` from `packaging/windows/README.txt`;
+- `docs/USER-MANUAL.md` and `docs/API.md` (the manual's relative API link resolves);
+- root MIT/CC licences, legal notice and third-party notices;
+- prompt templates with their attribution, icons and Barlow fonts with `fonts/OFL.txt`.
 
-The installer is signed in CI, not on this machine: the private key is held in Microsoft's HSM and no
-certificate file exists locally. There is one pipeline, `release.yml`, and it is the process CivicCast
-uses (`civiccast/CODE_SIGNING_POLICY.md`): the same service principal, the same signing account and
-the same certificate profile. Nothing is created for this project in Azure.
-
-| Setting | Value |
-| --- | --- |
-| Workflow | `.github/workflows/release.yml` (`workflow_dispatch`) |
-| Signing run | `no_publish: true`, `source_ref: <branch or commit>` — builds and signs, publishes nothing |
-| Publishing run | `tag: vX.Y.Z`, `no_publish: false`, or a pushed `v*` tag |
-| Endpoint | `https://wcus.codesigning.azure.net` |
-| Signing account | `scottconverse-signing` |
-| Certificate profile | `ScottConversePublic` |
-| Timestamp | RFC3161, `http://timestamp.acs.microsoft.com` |
-| Credentials | three repository secrets, the same names and service principal CivicCast signs with |
-
-The `windows` job builds the native release, builds the installer with `/DAppVersion` (from the tag
-when publishing, from `Cargo.toml` when not), records the unsigned hash, and signs it. It then
-**fails closed** unless `Get-AuthenticodeSignature` reports `Valid`, the signer subject names
-`CN=Scott Converse`, the signature carries a timestamp, and the signed bytes differ from the unsigned
-intake — a chain that validates to a certificate naming someone else is not this project's installer,
-and a signing step that did nothing would otherwise leave a "signed" file with the intake's own hash.
-It uploads the signed installer, its SHA-256, and `signing-receipt.json`: app version, unsigned and
-signed hash, signed size, signer subject and thumbprint, timestamp, run id, commit and the
-`no_publish` flag. A `no_publish` dispatch skips the `publish` job, so it cannot create or touch a
-release.
-
-### The three secrets
-
-The credentials belong to the CivicCast service principal (that account has no Azure subscription and
-no OIDC federated credential, so the action authenticates with the client secret). Set the same three
-values once in this repository — GitHub secrets are per repository and cannot be read from or shared
-with another one:
+No recursive docs wildcard is permitted. Maintainer handoffs, manifests, signing instructions,
+screenshots and **all `docs/evidence`** stay out of the installer. The old Inno `Excludes`
+pattern did not exclude evidence; source inspection alone was not proof. Verify extraction.
 
 ```powershell
-gh secret set AZURE_CLIENT_ID     --repo scottconverse/patent-forge-lite
-gh secret set AZURE_TENANT_ID     --repo scottconverse/patent-forge-lite
-gh secret set AZURE_CLIENT_SECRET --repo scottconverse/patent-forge-lite
+python scripts/check-windows-package.py --self-test
+python scripts/check-windows-package.py
+# After nonexecuting extraction of the exact candidate (innounp -x into a fresh temp directory):
+python scripts/check-windows-package.py --payload '<extracted-app-directory>'
 ```
 
-`AZURE_SIGNING_ENDPOINT` also exists in the CivicCast repository but is not needed here: the endpoint
-is written into the workflow beside the account and profile.
+The payload check requires the exact file set and byte equality with reviewed source for every
+non-app file. The signed app is checked by its independently pinned hash and Authenticode.
+Nothing is installed or launched by these checks. Do not run the old interactive upgrade harness
+in a no-windows session. Final interactive install/upgrade/rollback and live-provider use are
+deliberately deferred to beta.
 
-A run that would publish **refuses to start** without them. `preflight` fails with
-`Refusing to publish: no installer can be signed without …`, Linux and macOS never build, and the
-release is not created — so a tag pushed in that state goes red instead of finishing green with no
-release. A `no_publish` dispatch without them still runs, builds an unsigned candidate, and warns.
+## App-first signing sequence (only when separately authorized)
 
-### Publishing a signed release
+1. Build the app from a recorded clean source commit with pinned Rust and `--locked`:
+   `cargo build -p pfl-desktop --features native --release --locked`.
+   Keep the unsigned app under a unique `-UNSIGNED.exe` intake name and record hash and size.
+   Never overwrite the published v0.1.0 reference or reuse an arbitrary `target/` binary.
+2. Send that exact app to CivicCast's **draft** intake, named
+   `patentforgelite-app-intake-<sha8>-<unique-time>` with title `DO NOT PUBLISH`.
+   Dispatch `sign-native-installer.yml` with the exact `release_tag`, `asset_name`,
+   `expected_sha256`. The workflow name is historical; it can sign the native app too.
+3. Identify the **exact run**, confirm its repo/workflow/revision and successful conclusion,
+   and download artifact `signed-native-installer` from that run ID. Never select
+   `gh run list --limit 1` or an artifact called “latest”. Inspect the receipt's run, exact
+   case-sensitive intake filename and unsigned hash against the values recorded before dispatch.
+4. Verify the signed app with `scripts/check-signed-installer.ps1` (despite its historical name,
+   it handles either executable). Supply independent expectations, not values blindly extracted
+   from the receipt:
 
-1. Dispatch a signing run on the commit to release:
-   `gh workflow run release.yml --repo scottconverse/patent-forge-lite -f no_publish=true -f source_ref=main`
-2. Download the run's `windows` artifact: the signed installer, its `.sha256`, and `signing-receipt.json`.
-3. Install that installer and re-run the upgrade proof against it before publishing anything.
-4. Publish: push the tag (`git tag -a v0.2.1 && git push origin v0.2.1`) or dispatch
-   `gh workflow run release.yml -f tag=v0.2.1`.
-5. Check the release against the receipt: the published exe's SHA-256 must equal `signed_sha256`, and
-   the published `.sha256` file must be the one written after signing.
+   ```powershell
+   pwsh -NoProfile -File scripts/check-signed-installer.ps1 `
+     -Installer '<signed-app.exe>' -Receipt '<app-signing-receipt.json>' `
+     -ExpectedRun '<exact-app-run>' -ExpectedAsset '<exact-app-UNSIGNED.exe>' `
+     -ExpectedUnsignedSha256 '<known-unsigned-app-sha256>' `
+     -ExpectedSignedSha256 '<reviewed-signed-app-sha256>' -ExpectedBytes <signed-app-bytes>
+   ```
 
-As of 2026-11-28 the three secrets are **not set** in this repository (`gh secret list` is empty), so
-setting them is the operator's first act. Until then the build in `dist/` is a local unsigned
-artifact, SmartScreen reports an unknown publisher, and `docs/RELEASE-MANIFEST.md` says so.
+   A `.sha256` sidecar must contain exactly one sha256sum line naming that local file.
+   Hash hex is case-insensitive; receipt field names and intake filenames are exact.
+   The checker requires independent hash/size agreement, `Valid` from Windows and receipt,
+   exact X.500 CN `Scott Converse`, matching signer subject/thumbprint, a nonempty matching
+   timestamp certificate subject and signed bytes different from the unsigned intake.
+5. Place **only that verified app** at the recipe's app input, then compile a new installer
+   with an explicit version and a **unique output directory**:
 
-### Checking this workflow without Azure
+   ```powershell
+   & '<ISCC.exe>' /DAppVersion=0.2.1 /O'<unique-output-directory>' `
+     packaging/windows/patent-forge-lite.iss
+   ```
 
-Everything the workflow decides before and after signing can be checked on this machine, because
-`scripts/check-release-workflow.py` reads `release.yml` itself and runs its own `run:` blocks under
-bash with the credentials and `curl` stubbed: the job graph, the pinned actions, the fail-closed
-signature checks, the receipt, the tag-versus-`Cargo.toml` agreement, five credential-preflight
-cases, five token-endpoint answers, and five receipt-gate cases against an installer (a synthetic
-one when `dist/` holds none, which is the case in CI). Run it after editing the workflow. What it
-cannot answer is whether the secret is current and whether Azure signs the file — that is the first
-`no_publish` dispatch.
+   Record the packaging commit separately from the app build commit. A later source-equivalent
+   commit does not change where an existing binary was built. Record shipped file hashes at
+   packaging time; source equivalence of Rust code alone says nothing about embedded docs.
+6. Nonexecutingly extract the new unsigned installer. Require the exact signed app hash, both
+   user docs, all notices/fonts/prompts, and **no evidence/unlisted file** before signing.
+7. Send this exact rebuilt installer to a **different** CivicCast draft intake, record its
+   unsigned hash, dispatch the same workflow and identify its exact run. Verify the returned
+   signed installer with the same checker, independent installer expectations and its own receipt.
+   Renaming is safe only when hashes are unchanged; the receipt keeps the intake filename.
+8. Re-extract the signed result and repeat the content checks. Verify app and installer with
+   Windows Authenticode and, when available, `signtool verify /pa /all /v`.
+   Preserve both receipts, exact checksum lines, intake/run identifiers and extraction proof.
+   A signature does not establish SmartScreen reputation or interactive acceptance.
 
+Signing or deleting draft intakes is an external write and requires authorization. This pass
+does not create a tag or public release. The receipt artifact has short retention: keep the
+verified bytes and receipts together rather than depending on a future re-download.
+
+## Read-only pre-publication gate
+
+The independently reviewed candidate record names the version, `source_revision`,
+`packaging_revision`, and `application`/`installer` entries. Each entry has `run`, `asset`,
+`unsigned_sha256`, `signed_sha256` and `bytes`. Keep it with the proof, not with credentials.
+
+```powershell
+pwsh -NoProfile -File scripts/check-publication.ps1 `
+  -CandidateRecord '<reviewed-candidate.json>' -IntendedTag v0.2.1 -SourceRef HEAD `
+  -Application '<verified-signed-app.exe>' -Installer '<verified-installer.exe>' `
+  -AppReceipt '<application-signing-receipt.json>' `
+  -InstallerReceipt '<installer-signing-receipt.json>' `
+  -ExtractedPayload '<fresh-extraction-of-that-exact-installer>'
+```
+
+It fails closed on tag/version/source disagreement, unknown or nonancestor build revisions,
+runtime or packaging drift (including dirty/untracked source), wrong receipt provenance, invalid
+signatures/checksums, a different embedded app, extra evidence or stale shipped docs.
+It reads artifacts and the extracted directory; it does not sign, install, tag or publish.
+
+`acceptance-check.ps1` is narrower: matrix and manifest must name the same **app source baseline**
+revision, their version must agree with Cargo, and runtime source must remain equivalent.
+Maintainer-only updates are allowed without pretending to rebuild. A passing acceptance check
+is **not** artifact hash verification, packaging-doc freshness or publication approval.
+
+## Publication is a separate, deferred action
+
+Before any authorized publication, require a clean source tree, successful CI on the exact intended
+commit, the pre-publication gate above, versioned release notes and both signature receipts.
+Use a new matching tag and refuse an existing release; do not use `--clobber`, replace v0.1.0,
+or infer permission from this runbook. Publish only verified named Windows assets/checksums and
+receipts; do not attach rejected candidates or unrelated platform artifacts.
+
+The historical `612ab07a…` installer and its 12/12 interactive upgrade proof apply only to those
+older single-signed bytes. The later rejected double-signed `3bc95cc0…` installer contained
+maintainer docs/evidence. Neither establishes acceptance of a newly packaged candidate.

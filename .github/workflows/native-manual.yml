@@ -43,6 +43,20 @@ jobs:
           host="$(rustc -vV | awk '/^host:/ {print $2}')"
           test "$host" = "${{ matrix.target }}"
       - run: cargo fmt --all -- --check
+      - name: Candidate workflow safety and negative cases
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/pfl-yaml-policy" PyYAML==6.0.3
+          PYTHONPATH="$RUNNER_TEMP/pfl-yaml-policy" python scripts/check-candidate-workflow.py
+      - name: Windows package allowlist and negative content tests
+        run: python scripts/check-windows-package.py --self-test
+      - name: Signing receipt policy regressions (no credentials or UI)
+        shell: pwsh
+        run: ./scripts/test-signing-policy.ps1
+      - name: Acceptance checker negative cases
+        shell: pwsh
+        run: ./scripts/test-acceptance-check.ps1
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # The native target is a different crate configuration: without these the desktop's
@@ -79,7 +93,8 @@ jobs:
           cp -R assets/fonts/. "$stage/fonts/"
           tar -czf "dist/$name.tar.gz" -C dist "$name"
           ( cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256" && cat "$name.tar.gz.sha256" )
-          export HOME="$(mktemp -d)"
+          HOME="$(mktemp -d)"
+          export HOME
           xvfb-run -a "$stage/pfl-desktop" > /tmp/pfl-linux-run.log 2>&1 &
           pid=$!
           sleep 10
@@ -106,12 +121,3 @@ jobs:
       - name: Acceptance matrix consistency
         shell: pwsh
         run: ./scripts/acceptance-check.ps1
-      - name: Release workflow checks
-        # The publishing pipeline can only be exercised with the signing credentials, so what is
-        # checked here is everything around them: the job graph, the fail-closed steps, the
-        # credential preflight and the receipt gate, run from the committed workflow text.
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          python3 -m pip install --quiet --user pyyaml
-          python3 scripts/check-release-workflow.py

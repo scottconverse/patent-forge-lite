@@ -8,6 +8,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+. "$PSScriptRoot/candidate-source-policy.ps1"
 if (-not $Acceptance) { $Acceptance = Join-Path $root 'docs\ACCEPTANCE.md' }
 if (-not (Test-Path $Acceptance)) { throw "missing $Acceptance" }
 
@@ -107,8 +108,8 @@ $header = [regex]::Match($text, '\| Revision \| `([0-9a-f]+)` \|')
 $citedRevision = if ($header.Success) { $header.Groups[1].Value } else { '' }
 $manifestRevision = [regex]::Match($manifest, '\| Revision \| `([0-9a-f]+)` \|')
 $manifestRev = if ($manifestRevision.Success) { $manifestRevision.Groups[1].Value } else { '' }
-Record 'the matrix names a revision the manifest knows' (
-    [bool]$citedRevision -and ($citedRevision -eq $head -or $citedRevision -eq $manifestRev)
+Record 'matrix and manifest name the same candidate source revision' (
+    [bool]$citedRevision -and $citedRevision -ceq $manifestRev
 ) "(matrix: $citedRevision, head: $head, manifest: $manifestRev)"
 
 $citedHashes = @([regex]::Matches($text, '\b[0-9a-f]{64}\b') | ForEach-Object { $_.Value } | Select-Object -Unique)
@@ -131,35 +132,22 @@ if (Test-Path $handoffPath) {
 # --- The installer must not fall behind shipped code --------------------------------------
 # The matrix and the manifest agreeing is not enough: the candidate once sat twelve commits
 # behind code that changed after its build. Fail when anything the installer carries has moved
-# since the manifest's revision. Docs-only later commits are allowed.
-$baseline = if ($env:PFL_FRESHNESS_BASELINE) { $env:PFL_FRESHNESS_BASELINE } else { $manifestRev }
-$shipped = @('crates', 'Cargo.toml', 'Cargo.lock', 'packaging', 'assets', 'prompts')
-$changed = @()
-$known = $false
-$previous = $ErrorActionPreference
-$ErrorActionPreference = 'Continue'
-if ($baseline -and $head) {
-    & git -C $root cat-file -e "$baseline^{commit}" 2>$null
-    $known = ($LASTEXITCODE -eq 0)
-}
-if ($known) {
-    $changed = @(& git -C $root diff --name-only "$baseline..$head" -- $shipped 2>$null |
-        # A test or an example is not inside the installer, so it cannot make one stale.
-        Where-Object { $_ -notmatch '[\\/]tests?[\\/]' -and $_ -notmatch '[\\/]examples?[\\/]' })
-}
-$ErrorActionPreference = $previous
-$LASTEXITCODE = 0
-if (-not $known) {
-    # A shallow clone cannot see the manifest's commit. Say so rather than passing: a check that
-    # cannot run must not read as a check that passed.
-    Record 'the installer is not behind shipped code' $false (
-        "(baseline '$baseline' is not in this clone; fetch full history)"
+# since the manifest's revision, including tracked/untracked local source. No environment bypass.
+# Documentation is NOT exempt from publication: check-publication.ps1 checks the embedded docs
+# separately. This structural matrix check proves only runtime-source equivalence.
+try {
+    $changed = @(Get-CandidateSourceChanges -Root $root -Baseline $manifestRev)
+    Record 'candidate runtime source matches the current tree' ($changed.Count -eq 0) (
+        "(source baseline: $manifestRev, head: $head) " + ($changed -join ', ')
     )
-} else {
-    Record 'the installer is not behind shipped code' ($changed.Count -eq 0) (
-        "(manifest: $baseline, head: $head, changed: $($changed.Count)) " + (($changed | Select-Object -First 5) -join ', ')
-    )
-}
+} catch { Record 'candidate runtime source matches the current tree' $false $_.Exception.Message }
+$cargo = Get-Content (Join-Path $root 'Cargo.toml') -Raw
+$crateVersion = [regex]::Match($cargo, '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"').Groups[1].Value
+$manifestVersion = [regex]::Match($manifest, '\| Candidate version \| `(\d+\.\d+\.\d+)` \|').Groups[1].Value
+Record 'matrix, manifest and Cargo agree on the version' (
+    [bool]$crateVersion -and $crateVersion -ceq $manifestVersion -and
+    $text -match ('\| Candidate version \| `?' + [regex]::Escape($crateVersion) + '(?:`|\s)')
+) "(Cargo: $crateVersion, manifest: $manifestVersion)"
 # --- Empty tables and stale "being worked" notes -----------------------------------------
 $matrixLines = Get-Content (Join-Path $root 'docs\ACCEPTANCE.md')
 $emptyTables = @()

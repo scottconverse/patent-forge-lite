@@ -13,14 +13,14 @@ Anything installed writes its JSON and, where relevant, its request log into
 | --- | --- |
 | Revision | `a7e4656` |
 | Candidate version | 0.2.1 — declared in `Cargo.toml` and named by the installer, so there is one version, not an override |
-| Published release | v0.1.0 only; this revision is **unpublished and unsigned** |
+| Published release | v0.1.0 only; Windows 0.2.1 is unpublished; exact app/installer provenance is in the manifest |
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| pass | 172 |
-| not verified | 2 |
+| pass | 171 |
+| not verified | 3 |
 | blocked — hardware | 0 |
 | blocked — key | 1 |
 | blocked — authorization | 4 |
@@ -54,8 +54,8 @@ Anything installed writes its JSON and, where relevant, its request log into
 | Both Word builders share one paragraph builder, and the package HTML carries the report's CSP and `lang` | unit + code | pass — F-068 |
 | The rail is a vertical tab list, the page area is a TabPanel, workflow tabs answer Enter/Space, and Quit is a labelled focusable button | installed harness (window measure) + code | pass — F-070 |
 | The installer offers no all-users override, and the matrix has no empty table | review | pass — F-077 |
-| No package carries `docs/evidence`, and the proof scripts write placeholder paths instead of the operator profile | run + code | pass — F-072 |
-| The release workflow is read-only by default, grants write only to the publish job, and pins every action to a commit SHA | review (`release.yml`) | pass — F-073 |
+| The Windows recipe allowlists user docs, excludes all evidence by construction, and its content checker rejects extra files or stale bytes | source policy + positive/negative payload tests (`check-windows-package.py`) | pass — supersedes F-072's incorrect wildcard-exclusion claim; historical packages did contain evidence |
+| The manual candidate workflow has only read permissions, no secrets/signing/publish job, and SHA-pinned actions | YAML semantics + unsafe-workflow negative cases (`check-candidate-workflow.py`) | pass — F-073, no public tag/release trigger |
 | The macOS plist is a template filled from the release version, not a hard-coded 0.1.0 | code (`bundle.sh`) | pass — F-071 |
 | The CSV carries a UTF-8 BOM, a publication-number column and the IDS vocabulary; only PatentsView records are marked verified | unit (`package`, `research_http`) | pass — F-067 |
 | A start refusal names the one control that is missing | unit (`gate_tests`) | pass — F-069 |
@@ -91,9 +91,9 @@ Anything installed writes its JSON and, where relevant, its request log into
 | The paid gate refuses with a real Cloud provider, sends nothing declined, and reaches the stand-in when approved | integration (`workflow`) | pass — F-028 |
 | Cloud stream faults are each refused: error frame, malformed frame, mid-stream end, output-limit stop, and a redirect that is not followed | integration (`cloud_frames`, 5 tests) | pass — F-028 |
 | A save refused because a request is in flight says so, and every button action repaints so the notice is visible | unit (`gate_tests`) + code | pass — F-029 |
-| CI runs the gate on every push and pull request, and a release tag cannot publish untested code | workflow config (`native-manual.yml`, `release.yml` verify job) | pass — F-036 |
+| CI runs the gate on every push and pull request; the manual candidate builder is verified and cannot publish anything | workflow config + negative workflow policy tests | pass — F-036; publication remains a separate authorized operation |
 | The acceptance check compares the matrix revision and hashes with the release manifest, refuses a restated HANDOFF count, and scans the reader-facing documents | run (`acceptance-check`, 10 checks) | pass — F-038 |
-| The user manual, README, STATUS and the published page describe this build: Cloud selectable, migration implemented-but-not-enabled, unsigned candidate, revisions and regeneration documented | review | pass — F-040, F-041, F-042, F-044 |
+| The user manual, README and STATUS distinguish the unpublished Windows candidate from published v0.1.0; revisions, regeneration and migration limits are documented | review | pass — F-040, F-041, F-042, F-044; signing/extraction is not interactive acceptance |
 | The revision diff trims the common prefix and suffix and caps the table, reporting an approximate comparison instead of allocating | unit (`bounds_tests`) | pass — F-022 |
 | References reach the model with title, assignee and dates, under the heading the prompt acts on; the prompt version records the change | unit (`reference_tests`) + `providers` | pass — F-027 |
 | The claim validator is bounded: a huge range cannot hang it and a claim number beyond the maximum is reported | unit (`parser_tests`) | pass — F-023 |
@@ -176,15 +176,15 @@ Anything installed writes its JSON and, where relevant, its request log into
 
 | Item | Evidence | Result |
 | --- | --- | --- |
-| One Windows installer from one revision, both profiles, SHA-256 recorded | run | pass — `docs/RELEASE-MANIFEST.md`, revision `e59f4be`, `d1a81645…`, 12115502 bytes, unsigned |
-| The release workflow builds the requested tag, versions the installer from it, requires versioned notes, and refuses to overwrite a published release without `replace: true` (never rewriting notes) | review + YAML parse | pass — F-005, F-006 |
-| A run that would publish refuses to start without the signing credentials, a tag must agree with `Cargo.toml`, and the installer is checked against its signing receipt before the release is created | run (`scripts/check-release-workflow.py`) | pass — 33 checks; evidence `docs/evidence/signing/2026-11-28/release-workflow.txt` |
-| Windows install, upgrade, rollback, uninstall, data retained | run, 11/11 twice | pass — `docs/evidence/upgrade/` |
-| Signature status recorded truthfully | review + `Get-AuthenticodeSignature` | pass — v0.1.0 signed; candidate unsigned |
+| Windows app build provenance and packaging provenance are distinct; hashes identify exact bytes, not a later HEAD | reviewed manifest + source equivalence check | pass — `docs/RELEASE-MANIFEST.md`; no installer is relabeled as built from a later documentation commit |
+| The candidate builder is manual/read-only and labels unsigned diagnostics; the pre-publication check requires intended tag/version/source agreement | YAML semantics + policy tests | pass — F-005, F-006; no automatic tag or release publishing |
+| Signing uses CivicCast's established intake; independent run/asset/unsigned and signed hash/size pins, exact publisher, timestamp and checksum line are required | receipt policy tests; scope `docs/evidence/signing/README.md` | pass — policy coverage is separate from exact-byte acceptance; no Azure setup here |
+| Final double-signed Windows candidate: interactive install, upgrade, rollback, uninstall and retained data | beta verification deferred | **not verified** — historical 12/12 is scoped by `docs/evidence/upgrade/HISTORICAL-20261129.md` to superseded single-signed `612ab07a…`, never the rebuilt candidate |
+| Signature status recorded truthfully | review + exact-run signature evidence | pass — published v0.1.0 unchanged; signed-but-rejected and final candidate bytes are distinguished in the manifest |
 | Licence metadata agrees with the committed licence | run, `cargo metadata` reports MIT for every crate (`license` field, not only a metadata key) | pass — F-045 |
-| macOS artifact of this revision | — | **blocked — authorization** — an unsigned, unnotarised `.app` of `bb68c0f` exists locally (`e852fc22…`); publishing it is Scott's decision |
-| Linux artifact of this revision | run in CI (`ubuntu-24.04`): release build, tarball, SHA-256 | pass — `patent-forge-lite-v0.2.1-linux-x64.tar.gz`, `7e9046ed…`, uploaded as a build artifact |
-| The shipped Linux binary starts on a real desktop display | run in CI under Xvfb with `mesa-vulkan-drivers` | pass — process alive after 10 s and its profile created; a human has still not used it interactively |
+| Historical macOS artifact, separate from this Windows candidate | — | **blocked — authorization** — an unsigned, unnotarised `.app` of `bb68c0f` exists locally (`e852fc22…`); no publication or current-Windows equivalence is implied |
+| Historical Linux artifact, separate from this Windows candidate | run in CI (`ubuntu-24.04`): release build, tarball, SHA-256 | pass — `patent-forge-lite-v0.2.1-linux-x64.tar.gz`, `7e9046ed…`, source `3535022`, uploaded as a build artifact |
+| Linux headless launch only, not a real interactive desktop | run in CI under Xvfb with `mesa-vulkan-drivers` | pass — process alive after 10 s; a human has still not used it interactively |
 | One provider registry defines every provider, its budget and its lists; a stored kind this build does not know opens as Replay instead of failing | unit (`registry`, `provider_kind_compat`) | pass — 13 tests, including list/registry agreement, slug round-trips and a captured 0.2.1 payload |
 | Per-surface provider assignment (three ranks), per-install provider overrides and operator connections persist; a connection row stores no credential; an older database opens unassigned | integration (`assignments`, 10 tests) | pass — CRUD, rank refusal, cascade, reopen, and a payload grep for credential shapes |
 | Effort reaches the provider: low/medium/high become an Anthropic thinking budget, and an unknown word is refused before any request | integration (`anthropic_effort`, 4 tests) | pass — 1024/4096/8192 in the body; no field when unset; unknown effort refused |
@@ -314,11 +314,11 @@ fixed with tests, two recorded with their reasons.
 
 1. **Version — decided: 0.2.1.** The crates, the installer's `AppVersion`, the manifest and
    `docs/RELEASE-NOTES-0.2.1.md` all say 0.2.1, so the artifact name is no longer an override.
-2. **Signing.** The Windows candidate is unsigned: the signing step has not been run against it.
-   The macOS app cannot be signed at all — there is no Apple certificate — so macOS ships unsigned
-   by policy, not by omission.
-3. **Publication.** Nothing is tagged or published. Publishing and the release notes are a
-   separate decision.
+2. **Signing route — decided.** CivicCast signs the app first and the rebuilt installer second.
+   No credentials or setup are required from Scott or in this repository. Exact runs/hashes and
+   any rejected candidate are in `docs/RELEASE-MANIFEST.md`; macOS has no Developer ID certificate.
+3. **Publication.** No new tag or release is created; published v0.1.0 is preserved.
+   Publication remains separate from signing, and human verification is deferred to beta.
 4. **PatentsView key.** One live query would close the last Phase C row.
 5. **Migration authorization and a real database copy.** That closes Phase E2.
 6. **Linux.** The artifact and a headless launch are now built and run in CI; a human has still
