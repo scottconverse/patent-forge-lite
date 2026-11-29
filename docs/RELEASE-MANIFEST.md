@@ -37,19 +37,41 @@ The signed app is reusable only
 after the exact run, intake asset, unsigned hash, signed hash/size, receipt and live
 Authenticode checks agree. A newer HEAD must never be substituted as its build revision.
 
-## Clean installer
+## Verified clean installer
 
-The replacement uses packaging commit `7e7d069`, embeds the verified signed app above, and
-ships only user docs plus required legal/prompt/font files. Its unsigned intake is
-`patent-forge-lite-0.2.1-x64-UNSIGNED.exe`, 7,753,409 bytes, SHA-256
-`6123789d0146564b79ae40246b5e582c4a7c933eed6d9892ee0d46d5a5983ba9`.
-Nonexecuting preflight found exactly 47 payload files (46 byte-compared with packaging commit
-`7e7d069c4774f2f81e48595415a94881718d5c71`, plus the exact signed app); the two user docs
-and required notices are present, evidence is absent, and the privacy heuristic found zero hits
-in 42 text files. A heuristic is not a general proof of absence of private data.
-Its own exact signing receipt and
-post-sign extraction must be recorded before it is called ready. Earlier signed installers
-below are not substitutes.
+| Item | Exact value |
+| --- | --- |
+| Delivery filename | `patent-forge-lite-0.2.1-x64.exe` |
+| Intake asset | `patent-forge-lite-0.2.1-x64-UNSIGNED.exe` |
+| CivicCast run | [46233688635](https://github.com/scottconverse/civiccast/actions/runs/46233688635) |
+| Signing workflow revision | `31be16ab8769853fc91679e9cdc4befdbeedb44d` |
+| Packaging revision | `7e7d069c4774f2f81e48595415a94881718d5c71` |
+| Unsigned SHA-256 | `6123789d0146564b79ae40246b5e582c4a7c933eed6d9892ee0d46d5a5983ba9` |
+| Unsigned bytes | 7,753,409 |
+| Signed SHA-256 | `ed2a1f3636ee3a78c61acef1afe611a3f66b45c952a4cc2088ae064b1545f3cc` |
+| Signed bytes | 7,769,048 |
+| Signature | Authenticode `Valid`, same exact Scott Converse publisher as the app, matching Microsoft timestamp; SignTool reported zero warnings/errors |
+
+Nonexecuting extraction before and after signing found exactly 47 payload files with 47/47
+identical hashes. All 46 non-app files equal the exact packaging revision, and the embedded app
+equals the signed `fcca3117…` bytes above. The only docs are API.md and USER-MANUAL.md; required
+notices, prompts, icon and licensed fonts are present; evidence and maintainer docs are absent.
+The privacy heuristic found zero hits in 42 text files, not a general proof of absence of
+private data or unknown secret formats.
+
+Evidence: `docs/evidence/signing/2026-11-29-clean-beta/verification-summary.json` and the adjacent
+installer `.sha256`. Both raw signing receipts are retained in the delivery ZIP. Independently
+reviewed machine-readable pins are in [RELEASE-CANDIDATE-0.2.1.json](RELEASE-CANDIDATE-0.2.1.json).
+The exact-payload check is run against a fresh clean checkout: a Git-equivalent older working
+copy can still have different physical line endings. Neither executable was installed or run.
+
+## Workstream delivery (not a public release)
+
+Shared File Space path: `patent-forge-lite/patent-forge-lite-0.2.1-windows-x64.zip`, revision 1,
+7,261,530 bytes, SHA-256 `c624ec1ea03f7adf49407a0ab8afee0225d301ba279d6bda743851953045b0e1`.
+It contains the installer, its checksum, application/installer signing receipts and the
+verification summary. The installer remains unpublished and untagged; human/live beta checks
+below remain open.
 
 ## Superseded or rejected installers (never publish)
 
