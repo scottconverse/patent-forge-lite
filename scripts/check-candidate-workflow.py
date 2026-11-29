@@ -6,7 +6,20 @@ from pathlib import Path
 import yaml
 
 
+RENDERER_GATE = ("node scripts/render-mermaid.cjs --self-test && "
+                 "node scripts/render-mermaid.cjs --check-figure-sources")
+
+
+def verify_documentation_gates(workflow):
+    steps = [step for job in workflow.get("jobs", {}).values() for step in job.get("steps", [])]
+    for command in ("python scripts/check-documentation.py --self-test", RENDERER_GATE):
+        matching = [step for step in steps if step.get("run", "").strip() == command]
+        if len(matching) != 1 or any(key in matching[0] for key in ("if", "continue-on-error")):
+            raise ValueError("documentation/figure gates must run once, unconditionally and fail closed")
+
+
 def verify(workflow):
+    verify_documentation_gates(workflow)
     if set(workflow.get("on", {})) != {"workflow_dispatch"}:
         raise ValueError("candidate builder must be manual only, never a tag/release trigger")
     if workflow.get("permissions") != {"contents": "read"}:
@@ -46,6 +59,8 @@ def main():
     root = Path(__file__).resolve().parents[1]
     workflow = yaml.load((root / ".github/workflows/release.yml").read_text(), Loader=yaml.BaseLoader)
     verify(workflow)
+    native = yaml.load((root / ".github/workflows/native-manual.yml").read_text(), Loader=yaml.BaseLoader)
+    verify_documentation_gates(native)
     mutations = [
         lambda w: w["on"].update({"push": {"tags": ["v*"]}}),
         lambda w: w.update(permissions={"contents": "write"}),
@@ -61,6 +76,10 @@ def main():
         lambda w: w["jobs"]["windows-unsigned"].update({"if": "false"}),
         lambda w: w["jobs"]["windows-unsigned"]["steps"][2].update({"if": "false"}),
         lambda w: w.update(env={"TOKEN": "${{ secrets.OTHER_TOKEN }}"}),
+        lambda w: next(s for s in w["jobs"]["verify"]["steps"] if s.get("run") == RENDERER_GATE).update(
+            run=RENDERER_GATE.replace(" && ", "\n")),
+        lambda w: next(s for s in w["jobs"]["verify"]["steps"]
+                       if s.get("run") == "python scripts/check-documentation.py --self-test").update(run="echo skipped"),
     ]
     for mutate in mutations:
         changed = copy.deepcopy(workflow)
@@ -71,6 +90,19 @@ def main():
             continue
         raise AssertionError("unsafe workflow mutation was accepted")
     print(f"PASS: YAML semantics and {len(mutations)} unsafe-workflow negative cases")
+    for kind in ("chain", "skip", "ignore"):
+        changed = copy.deepcopy(native)
+        step = next(s for s in changed["jobs"]["native"]["steps"] if s.get("run") == RENDERER_GATE)
+        if kind == "chain":
+            step["run"] = RENDERER_GATE.replace(" && ", "\n")
+        else:
+            step["if" if kind == "skip" else "continue-on-error"] = "true"
+        try:
+            verify_documentation_gates(changed)
+        except ValueError:
+            continue
+        raise AssertionError(f"unsafe native documentation gate accepted: {kind}")
+    print("PASS: 3 native documentation gate negative cases")
 
 
 if __name__ == "__main__":

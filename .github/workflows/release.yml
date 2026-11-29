@@ -23,9 +23,7 @@ jobs:
       - name: Documentation, links and product-version regressions
         run: python scripts/check-documentation.py --self-test
       - name: Offline manual figure source and safety regressions
-        run: |
-          node scripts/render-mermaid.cjs --self-test
-          node scripts/render-mermaid.cjs --check-figure-sources
+        run: node scripts/render-mermaid.cjs --self-test && node scripts/render-mermaid.cjs --check-figure-sources
       - name: macOS bundle version and target-path fixtures (no app launch)
         run: bash scripts/test-macos-bundle.sh
       - name: Candidate workflow safety and negative cases
