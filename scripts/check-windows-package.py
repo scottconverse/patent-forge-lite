@@ -4,46 +4,88 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
+FIGURES = tuple(f"manual-{i:02}.svg" for i in range(1, 7))
+PAYLOAD_FILE_COUNT = 53
 SOURCES = {
-    r"..\..\target\release\{#AppExe}",
-    "README.txt",
-    r"..\..\LICENSE",
-    r"..\..\LICENSE-PROMPTS",
-    r"..\..\LEGAL_NOTICE.md",
-    r"..\..\THIRD_PARTY_NOTICES.md",
-    r"..\..\docs\USER-MANUAL.md",
-    r"..\..\docs\API.md",
-    r"..\..\prompts\*",
-    r"..\..\assets\brand\patentforge.ico",
-    r"..\..\assets\brand\app-256.png",
-    r"..\..\assets\fonts\Barlow-Regular.ttf",
-    r"..\..\assets\fonts\Barlow-Bold.ttf",
-    r"..\..\assets\fonts\OFL.txt",
+    r"..\..\target\release\{#AppExe}": r"{app}",
+    "README.txt": r"{app}",
+    r"..\..\LICENSE": r"{app}",
+    r"..\..\LICENSE-PROMPTS": r"{app}",
+    r"..\..\LEGAL_NOTICE.md": r"{app}",
+    r"..\..\THIRD_PARTY_NOTICES.md": r"{app}",
+    r"..\..\docs\USER-MANUAL.md": r"{app}\docs",
+    r"..\..\docs\API.md": r"{app}\docs",
+    **{rf"..\..\docs\figures\{figure}": r"{app}\docs\figures" for figure in FIGURES},
+    r"..\..\prompts\*": r"{app}\prompts",
+    r"..\..\assets\brand\patentforge.ico": r"{app}",
+    r"..\..\assets\brand\app-256.png": r"{app}\assets",
+    r"..\..\assets\fonts\Barlow-Regular.ttf": r"{app}\fonts",
+    r"..\..\assets\fonts\Barlow-Bold.ttf": r"{app}\fonts",
+    r"..\..\assets\fonts\OFL.txt": r"{app}\fonts",
 }
+
+
+def check_figure(body: str, name: str) -> None:
+    # Local fragment references are needed for Mermaid markers; remote resources,
+    # active elements and document processing instructions are not.
+    def fail() -> None:
+        raise ValueError(f"offline SVG must not load resources or run scripts: {name}")
+
+    body = re.sub(r"\A<\?xml\s+[^?]*\?>", "", body, count=1)
+    if "<?" in body or re.search(r"<!DOCTYPE|<!ENTITY|@import", body, re.I):
+        fail()
+    try:
+        root = ElementTree.fromstring(body)
+    except ElementTree.ParseError as error:
+        raise ValueError(f"invalid SVG: {name}") from error
+    if root.tag != "{http://www.w3.org/2000/svg}svg":
+        raise ValueError(f"not an SVG document: {name}")
+    for element in root.iter():
+        if element.tag.rsplit("}", 1)[-1].lower() in {
+            "script", "iframe", "frame", "object", "embed", "link", "base",
+            "form", "audio", "video", "animate", "set", "animatecolor",
+            "animatemotion", "animatetransform",
+        }:
+            fail()
+        for key, value in element.attrib.items():
+            attr = key.rsplit("}", 1)[-1].lower()
+            if attr.startswith("on") or attr in {"base", "srcset", "stylehref", "ping", "poster"}:
+                fail()
+            if attr in {"href", "src"} and not re.fullmatch(r"#[\w:.-]+", value):
+                fail()
+    for value in re.findall(r"\burl\s*\(\s*([^)]*)\)", body, re.I):
+        if not re.fullmatch(r"#[\w:.-]+", value.strip().strip("'\"")):
+            fail()
 
 
 def inventory(recipe: str) -> dict[str, Path]:
     section = recipe.split("[Files]\n", 1)[1].split("\n[", 1)[0]
-    rows = re.findall(r'^Source: "([^"]+)"; DestDir: "([^"]+)";(.*)$', section, re.M)
-    if len(rows) != len(SOURCES) or {r[0] for r in rows} != SOURCES:
-        raise ValueError("Windows source allowlist changed; no recursive docs/evidence allowed")
+    rows = []
+    for line in map(str.strip, section.splitlines()):
+        if not line or line.startswith(";"):
+            continue
+        row = re.fullmatch(r'Source: "([^"]+)"; DestDir: "([^"]+)"; Flags: ([a-z ]+)', line)
+        if row is None:
+            raise ValueError("unrecognized Windows payload row")
+        rows.append(row.groups())
+    if len(rows) != len(SOURCES) or {source: dest for source, dest, _ in rows} != SOURCES:
+        raise ValueError("Windows source/destination allowlist changed; no recursive docs/evidence allowed")
     result = {}
     base = ROOT / "packaging/windows"
     for source, destination, flags in rows:
-        if not destination.startswith("{app}"):
-            raise ValueError("payload must stay inside the app directory")
         dest = destination.replace("{app}", "").strip("\\").replace("\\", "/")
         if "*" in source:
-            if source != r"..\..\prompts\*" or "recursesubdirs" not in flags:
+            if source != r"..\..\prompts\*" or flags != "ignoreversion recursesubdirs":
                 raise ValueError("only prompt templates may be recursive")
             for path in sorted((ROOT / "prompts").rglob("*")):
                 if path.is_file():
                     result[f"prompts/{path.relative_to(ROOT / 'prompts').as_posix()}"] = path
             continue
-        if "recursesubdirs" in flags:
-            raise ValueError("unexpected recursive payload")
+        if flags != "ignoreversion":
+            raise ValueError("unexpected package flags")
         path = (base / source.replace("{#AppExe}", "pfl-desktop.exe").replace("\\", "/")).resolve()
         name = f"{dest}/{path.name}".lstrip("/")
         if name in result:
@@ -51,16 +93,21 @@ def inventory(recipe: str) -> dict[str, Path]:
         if path.name != "pfl-desktop.exe" and not path.is_file():
             raise ValueError(f"missing package input {name}")
         result[name] = path
+    if len(result) != PAYLOAD_FILE_COUNT:
+        raise ValueError(f"expected {PAYLOAD_FILE_COUNT} files, found {len(result)}")
     for name in ("README.txt", "LICENSE", "LICENSE-PROMPTS", "LEGAL_NOTICE.md",
                  "THIRD_PARTY_NOTICES.md", "fonts/OFL.txt", "docs/API.md", "docs/USER-MANUAL.md"):
         if name not in result:
             raise ValueError(f"required user/legal file missing: {name}")
     for name, path in result.items():
-        if path.suffix.lower() not in (".md", ".txt"):
+        if path.suffix.lower() not in (".md", ".txt", ".svg"):
             continue
         body = path.read_text(encoding="utf-8-sig")
         if re.search(r"(?i)[a-z]:[\\/]+Users[\\/]", body):
             raise ValueError(f"private machine path in payload: {name}")
+        if path.suffix.lower() == ".svg":
+            check_figure(body, name)
+            continue
         for link in re.findall(r"\]\(([^)]+)\)", body):
             if ":" in link or link.startswith("#"):
                 continue
@@ -86,7 +133,16 @@ class PolicyTests(unittest.TestCase):
         self.recipe = (ROOT / "packaging/windows/patent-forge-lite.iss").read_text(encoding="utf-8")
 
     def test_source_and_required_links(self):
-        self.assertIn("docs/API.md", inventory(self.recipe))
+        expected = inventory(self.recipe)
+        self.assertIn("docs/API.md", expected)
+        self.assertEqual(len(expected), 53)
+        self.assertEqual(
+            {name for name in expected if name.startswith("docs/figures/")},
+            {f"docs/figures/{name}" for name in FIGURES},
+        )
+        manual = expected["docs/USER-MANUAL.md"].read_text(encoding="utf-8-sig")
+        links = re.findall(r"\]\((figures/manual-[0-9]{2}\.svg)\)", manual)
+        self.assertEqual(sorted(set(links)), [f"figures/{name}" for name in FIGURES])
 
     def test_recursive_evidence_is_refused(self):
         with self.assertRaises(ValueError):
@@ -95,6 +151,31 @@ class PolicyTests(unittest.TestCase):
     def test_missing_legal_notice_is_refused(self):
         with self.assertRaises(ValueError):
             inventory(self.recipe.replace('Source: "..\\..\\LEGAL_NOTICE.md"', '; Source: "..\\..\\LEGAL_NOTICE.md"'))
+
+    def test_figure_allowlist_cannot_expand_or_move(self):
+        for alternative in ("manual-00.svg", "manual-07.svg", "*.svg"):
+            with self.subTest(alternative=alternative), self.assertRaisesRegex(ValueError, "allowlist"):
+                inventory(self.recipe.replace("manual-01.svg", alternative))
+        with self.assertRaisesRegex(ValueError, "allowlist"):
+            inventory(self.recipe.replace(r"{app}\docs\figures", r"{app}\docs\evidence"))
+        with self.assertRaisesRegex(ValueError, "allowlist"):
+            inventory(self.recipe.replace("[Files]\n", '[Files]\n  Source: "private.txt"; DestDir: "{app}"; Flags: ignoreversion\n'))
+
+    def test_figures_must_be_static_and_offline(self):
+        def svg(content: str) -> str:
+            return f'<svg xmlns="http://www.w3.org/2000/svg">{content}</svg>'
+
+        check_figure(svg('<path marker-start="url(#arrow)"/>'), "figure.svg")
+        for body in (
+            svg("<script/>"),
+            svg('<g onclick="test()"/>'),
+            svg('<image href="https://example.test/image"/>'),
+            svg('<style>text { fill: url(https://example.test/style); }</style>'),
+            svg('<style>@import "style.css";</style>'),
+            '<?xml-stylesheet href="style.css"?>' + svg(""),
+        ):
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, "offline SVG"):
+                check_figure(body, "figure.svg")
 
     def test_extracted_allowlist_and_negative_content(self):
         expected = inventory(self.recipe)
@@ -111,9 +192,17 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_payload(expected, payload)
             forbidden.unlink()
-            (payload / "docs/API.md").write_text("stale content")
-            with self.assertRaises(ValueError):
+            unexpected_figure = payload / "docs/figures/manual-07.svg"
+            unexpected_figure.write_text("<svg/>", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "manual-07.svg"):
                 check_payload(expected, payload)
+            unexpected_figure.unlink()
+            for name in ("docs/API.md", "docs/figures/manual-01.svg"):
+                with self.subTest(name=name):
+                    (payload / name).write_text("stale content", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "packaged content differs"):
+                        check_payload(expected, payload)
+                    (payload / name).write_bytes(expected[name].read_bytes())
 
 
 if __name__ == "__main__":

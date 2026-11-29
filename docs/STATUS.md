@@ -1,12 +1,25 @@
 # Product status
 
-Updated 2026-11-29 UTC (2026-11-28 finishing pass).
+Updated 2026-11-29 UTC (documentation refresh).
 
 **0.2.1 is an unpublished Windows candidate; v0.1.0 remains the only published release.**
 Exact app/installer bytes, distinct source and packaging revisions, signing runs and remaining
 limits are in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 [ACCEPTANCE.md](ACCEPTANCE.md) is the evidence inventory, not a promise that every historical
 test was rerun on the candidate.
+
+## Source documentation versus signed bytes
+
+Current source includes corrected beginner/technical/provider guidance, architecture and six
+offline manual figures. The current Windows source allowlist has **53 files**. The original
+double-signed beta has **47 files**, older documentation and no offline figures; it is preserved
+with its original hashes and evidence, not relabeled as refreshed.
+
+A separately authorized private documentation-refresh installer/ZIP must be built, signed,
+extracted and verified from its own packaging commit. The manifest is the authority on whether
+that refreshed delivery exists. Until its exact proof is recorded, source changes are not a
+refreshed bundle. The old payload is expected to fail today's exact current-source check;
+the pinned historical packaging snapshot verifies its historical identity.
 
 The Rust workspace provides the GPUI desktop, CLI and compatibility API, four workflows,
 immutable runs/checkpoints, revisions and exports. Consent, local-only real data, cancellation
@@ -24,7 +37,8 @@ No Azure credentials or setup are required here or from Scott.
 drafts or public releases. Publication is a separate authorized decision, after the exact
 candidate checks in [PACKAGING.md](PACKAGING.md).
 
-The Windows installer now explicitly allowlists user docs and legal/font/prompt notices.
+The Windows source recipe explicitly allowlists the manual, API guide, six named offline
+figures and legal/font/prompt notices. No maintainer evidence is admitted.
 Historical packages using a recursive docs wildcard included evidence despite an exclusion;
 those bytes are rejected, not relabeled ready. Historical 12/12 upgrade evidence for the
 single-signed installer is not evidence for the rebuilt double-signed candidate.
@@ -34,12 +48,12 @@ single-signed installer is not evidence for the rebuilt double-signed candidate.
 - Interactive install/upgrade/rollback/uninstall of the final signed Windows bytes.
 - Isolated native-window input, clipboard, IME, save dialogs and GPU/driver behavior.
 - Live local-model journeys, paid calls T17–T19, Gemini sign-in T8 and live PatentsView use.
-- Installed or interactive acceptance on macOS and Linux. Their historical build/test,
+- Current-candidate installed or interactive acceptance on macOS and Linux. Their historical build/test,
   Mac hardware and Linux headless proofs are separate and do not certify this Windows candidate.
 - Real-data migration and any API cutover require their own authorization.
 
-No tag or public release was created by this finishing task. No new visible terminal, browser
-or application windows are needed for its silent source, signature and extraction checks.
+No tag or public release is created by this documentation task. Its checks are windowless;
+they do not launch the desktop or installer.
 
 ## Watch items
 

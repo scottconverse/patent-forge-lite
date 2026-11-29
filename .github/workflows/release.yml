@@ -20,6 +20,14 @@ jobs:
         run: rustup show
       - name: Format
         run: cargo fmt --all -- --check
+      - name: Documentation, links and product-version regressions
+        run: python scripts/check-documentation.py --self-test
+      - name: Offline manual figure source and safety regressions
+        run: |
+          node scripts/render-mermaid.cjs --self-test
+          node scripts/render-mermaid.cjs --check-figure-sources
+      - name: macOS bundle version and target-path fixtures (no app launch)
+        run: bash scripts/test-macos-bundle.sh
       - name: Candidate workflow safety and negative cases
         run: |
           python -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/pfl-yaml-policy" PyYAML==6.0.3
@@ -87,7 +95,10 @@ jobs:
             @{ file=$_.Name; sha256=$sha; bytes=$_.Length }
           })
           $docs = @{}
-          @('docs/USER-MANUAL.md','docs/API.md') | ForEach-Object { Get-Item -LiteralPath $_ } | ForEach-Object {
+          @('docs/USER-MANUAL.md','docs/API.md',
+            'docs/figures/manual-01.svg','docs/figures/manual-02.svg','docs/figures/manual-03.svg',
+            'docs/figures/manual-04.svg','docs/figures/manual-05.svg','docs/figures/manual-06.svg') |
+            ForEach-Object { Get-Item -LiteralPath $_ } | ForEach-Object {
             $path = [IO.Path]::GetRelativePath($PWD, $_.FullName).Replace('\','/')
             $docs[$path] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           }

@@ -61,6 +61,12 @@ Source: "..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 ; Explicit user-doc allowlist: no wildcard exclusion can accidentally include evidence.
 Source: "..\..\docs\USER-MANUAL.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\..\docs\API.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\..\docs\figures\manual-01.svg"; DestDir: "{app}\docs\figures"; Flags: ignoreversion
+Source: "..\..\docs\figures\manual-02.svg"; DestDir: "{app}\docs\figures"; Flags: ignoreversion
+Source: "..\..\docs\figures\manual-03.svg"; DestDir: "{app}\docs\figures"; Flags: ignoreversion
+Source: "..\..\docs\figures\manual-04.svg"; DestDir: "{app}\docs\figures"; Flags: ignoreversion
+Source: "..\..\docs\figures\manual-05.svg"; DestDir: "{app}\docs\figures"; Flags: ignoreversion
+Source: "..\..\docs\figures\manual-06.svg"; DestDir: "{app}\docs\figures"; Flags: ignoreversion
 Source: "..\..\prompts\*"; DestDir: "{app}\prompts"; Flags: ignoreversion recursesubdirs
 Source: "..\..\assets\brand\patentforge.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\assets\brand\app-256.png"; DestDir: "{app}\assets"; Flags: ignoreversion

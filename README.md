@@ -1,15 +1,19 @@
 # PatentForge Lite
 
 **A standalone, native patent research and drafting workspace.** Point it at an invention,
-and it walks four analyses in order — feasibility, claims, compliance and a full application
-draft — keeping every stage, every prompt and every report on your own machine.
+and it walks four analyses in order: feasibility, claims, compliance and a full application
+draft. Runs, prompts and reports stay in your local workspace. Off-machine inference and
+prior-art research require separate authorization and accept synthetic data only.
 
-Rust core · GPUI desktop · Windows, macOS and Linux · no browser, no account, no legacy services.
+Rust core · GPUI desktop · Windows, macOS and Linux · no browser shell or legacy services.
+Replay/local use needs no product account; optional off-machine providers need your own credentials.
 
 **Version 0.2.1** is the candidate in this repository: `Cargo.toml`, the installer and
 `docs/RELEASE-MANIFEST.md` all say 0.2.1, and it is **unpublished**. Windows app/installer signing
 and exact candidate limits are recorded in the manifest. The only published
-release is **v0.1.0**.
+release is **v0.1.0**. Current source documentation includes corrections and offline figures
+that are absent from the original 47-file signed beta. See the manifest for the original
+and any separately verified documentation-refresh bundle; a newer commit is not a rebuild.
 
 ---
 
@@ -59,19 +63,24 @@ Barlow type. Reports open as a document — not raw markdown.
 
 - **Windows 10/11 x64**, **macOS 13+ (arm64)** or **Linux x64** with a working GPU for the desktop.
 - **An inference runtime or recorded fixtures:**
-  - *Recorded replay* — bundled synthetic outputs. No model, no network, instant. Best for
+  - *Recorded replay* — bundled synthetic outputs. No model calls, instant. With research
+    left off, it needs no network. Best for
     learning the interface and for verifying behaviour deterministically.
   - *Local* — an existing [Ollama](https://ollama.com) installation. You choose the endpoint and
-    model; Lite never downloads or starts one for you.
+    model; Lite never downloads a model. Models discovery can start an already-installed
+    Ollama server; selecting configuration alone does not.
   - *Cloud* — an Anthropic key and a paid-call authorization. Available in the desktop: enter the key
     in Execution setup (session-only, never persisted), approve the paid request for each run, and the
     cost line states that the figure is unknown until the run reports usage.
 
 ## Install
 
-**Windows** — download `patent-forge-lite-<version>-x64.exe` from
-[Releases](https://github.com/scottconverse/patent-forge-lite/releases), run it, done. Per-user
-install, no administrator rights. Uninstalling does **not** delete your projects.
+### Public stable release: v0.1.0
+
+**Windows** — download `patent-forge-lite-0.1.0-x64.exe` and its `.sha256` from
+[v0.1.0](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
+Verify the checksum and expected valid publisher before running it. Installation is per-user,
+with no administrator rights. Uninstalling does **not** delete your projects.
 
 The published v0.1.0 installer is Authenticode-signed with Azure Trusted Signing (publisher
 **Scott Converse**). Windows distribution requires valid signatures on **both** the app and
@@ -79,24 +88,33 @@ installer; exact candidate hashes, receipts and deferred beta checks are recorde
 [`docs/RELEASE-MANIFEST.md`](docs/RELEASE-MANIFEST.md). The manual CI builder produces only
 unsigned diagnostics, never a public release. Do not bypass an invalid or unexpected publisher.
 
-**macOS / Linux** — download the archive for your platform from Releases and see
-[the user manual](docs/USER-MANUAL.md#macos-and-linux) for the two commands it takes. These
-builds are **unsigned**, so macOS Gatekeeper needs a right-click → Open the first time.
+**macOS / Linux** — use the exact stable archive names below and verify their accompanying
+`.sha256` files. These builds are **unsigned**; macOS requires explicit Gatekeeper approval.
+The source manual documents current 0.2.1 controls, not feature parity with v0.1.0.
 
 > **Platform support is not equal.** Windows has installed, interactive acceptance (signed for v0.1.0).
-> macOS and Linux have published, compiled artifacts and a passing test suite — but **no installed
-> or interactive acceptance has been performed on either**, so they are offered as artifacts, not
-> as verified support.
+> The public v0.1.0 macOS/Linux archives have compile/test evidence, not installed or interactive
+> acceptance. Later Mac hardware and Linux headless records are dated, separate proofs, not
+> current-candidate interactive support.
 
 ```bash
-# macOS (arm64)
-unzip patent-forge-lite-<version>-macos-arm64.zip
+# Public v0.1.0 macOS (arm64): archive root is the .app
+unzip patent-forge-lite-v0.1.0-macos-arm64.zip
 open "Patent Forge Lite.app"
 
-# Linux (x86_64)
-tar xzf patent-forge-lite-<version>-linux-x64.tar.gz
-./patent-forge-lite-v<version>-linux-x64/pfl-desktop
+# Public v0.1.0 Linux (x86_64): archive root is versioned
+tar xzf patent-forge-lite-v0.1.0-linux-x64.tar.gz
+./patent-forge-lite-v0.1.0-linux-x64/pfl-desktop
 ```
+
+### Supplied private Windows beta: 0.2.1
+
+The beta is **not** on public Releases. If you received a workstream ZIP, use the installer,
+checksum and signing receipts in that ZIP, not the stable download above. Follow
+[the beta installation instructions](docs/USER-MANUAL.md#2-set-up-install-and-what-ready-means)
+and confirm its exact identity in [the manifest](docs/RELEASE-MANIFEST.md).
+The original beta remains immutable; corrected documentation requires a separately signed
+installer and a separately named ZIP. Signature/extraction checks are not interactive acceptance.
 
 ## First five minutes
 
@@ -109,11 +127,15 @@ tar xzf patent-forge-lite-<version>-linux-x64.tar.gz
 4. Back to **Analysis** → pick a workflow → **Start new version**. In replay this is instant.
 5. Open **Report** → read it → **Export Word**.
 
-That whole path works offline with no model. When you want real analysis, point it at your local
+That path works offline with no model when research is off. When you want real analysis, point it at your local
 Ollama in Execution setup, choose **Full** setup profile, and switch the declaration to **Real
 invention data** — the run then records that a real invention was processed locally.
 
-The complete walkthrough — every screen, every control, every troubleshooting step — is the
+Use **Models** for provider discovery, connections, workflow/stage assignments, approved fallback
+and “Next run only.” Off-machine providers refuse real-invention data; hosted APIs also require
+paid approval. Configuring a provider does not authorize a run.
+
+The complete walkthrough, including provider-specific limits, is the
 **[user manual](docs/USER-MANUAL.md)**.
 
 ## Keyboard
@@ -149,6 +171,7 @@ cargo test --workspace            # the suite; the count is in docs/ACCEPTANCE.m
 cargo clippy --workspace --all-targets -- -D warnings
 cargo build -p pfl-desktop --features native
 cargo run   -p pfl-cli -- pipeline --workspace ./synthetic
+python scripts/check-documentation.py --self-test
 ```
 
 Crates: `pfl-domain` (contracts), `pfl-storage` (SQLite), `pfl-workflow` (four workflows, providers,
@@ -158,6 +181,10 @@ research with per-run opt-in), `pfl-api` (compatibility HTTP surface), `pfl-desk
 `pfl-cli` is **not included in the Windows installer**. Build it from source with
 `cargo build -p pfl-cli --release`. `serve` exposes the compatibility API over **recorded replay
 only** — it cannot reach a live provider.
+
+These surfaces share a service, not every exposed capability. The CLI is a synthetic
+replay/local-inference harness plus inspection/settings tools; HTTP start/resume/cancel/export
+routes are not `run`, `cancel` or `export` CLI subcommands.
 
 Toolchain is pinned to Rust 1.98.1 and GPUI to a single Zed revision; both are recorded in
 `Cargo.toml` and `docs/BUILD-EVIDENCE.md`. CI compiles, tests and lints on Windows x64, macOS arm64
@@ -169,18 +196,24 @@ and Linux x86_64.
 covering navigation, field disclosure, execution mode, a recorded run to completion, history,
 report rendering and shortcuts. `scripts/preflight.ps1` verifies a build before you trust it.
 
+The dependency-free doc/version/link and offline-figure source checks run in CI.
+With the installed Mermaid/Playwright stack configured as described in
+`scripts/render-mermaid.cjs`, run `node scripts/check-docs-page.cjs --self-test` for windowless
+local-page rendering, desktop/mobile layout and navigation checks. External requests are blocked;
+this is not proof that the deployed site's Mermaid CDN loads or renders identically.
+
 ## Honest status
 
 | Area | State |
 | --- | --- |
 | Core, four workflows, storage, exports, CLI, API | Implemented and tested |
-| Windows desktop | Built, launched, driven by hand and by automation |
-| macOS / Linux desktop | **Compile + test green in CI**; no installed or interactive acceptance yet |
+| Windows desktop | Historical builds launched/driven by hand and automation; final-beta interactive checks remain deferred |
+| macOS / Linux desktop | **Compile + test green in CI**; historical Mac hardware/Linux headless records, no current-candidate interactive acceptance |
 | Windows installer, v0.1.0 (published) | Built, installed, uninstalled and verified — **signed with Azure Trusted Signing** |
 | macOS / Linux packages, v0.1.0 | Built and published **unsigned** |
-| Windows installer, 0.2.1 (candidate) | **Unpublished**; exact app-first signing, extraction checks and remaining beta limits are in the release manifest |
-| Live local inference | Verified on one model (`phi4-mini`), all four workflows |
-| Live Cloud inference | Fail-closed; verified against a mock only |
+| Windows installer, 0.2.1 (private beta) | Original candidate is double-signed and **unpublished**; original versus documentation-refresh bytes and remaining beta limits are in the release manifest |
+| Live local inference | Historical verification on one model (`phi4-mini`), all four workflows; not rerun on final beta bytes |
+| Anthropic hosted inference | Fail-closed; verified against a mock, not a live paid endpoint |
 | Live prior-art research | USPTO PatentsView with a per-run opt-in; verified against a loopback stand-in, no live query yet |
 
 The full inventory is [docs/STATUS.md](docs/STATUS.md); every check and its evidence is
@@ -199,7 +232,7 @@ for Barlow (SIL OFL) and the GPUI dependency. Product disclaimers are reproduced
 
 ## The manual
 
-[docs/USER-MANUAL.md](docs/USER-MANUAL.md) is the full manual, written in four parts:
+[docs/USER-MANUAL.md](docs/USER-MANUAL.md) is the full manual, with five reader entry points:
 
 | Part | Section | What is there |
 | --- | --- | --- |
@@ -208,6 +241,10 @@ for Barlow (SIL OFL) and the GPUI dependency. Product disclaimers are reproduced
 | Day to day | [§4–§12](docs/USER-MANUAL.md#4-projects-and-invention-intake) | intake, execution mode, runs, reports, revisions, exports, backups, every refusal message |
 | Technical user | [§13](docs/USER-MANUAL.md#13-for-technical-users-command-line-and-api) | CLI and HTTP API, including the token and origin rules |
 | Architecture | [§16](docs/USER-MANUAL.md#16-architecture-for-technical-readers) | diagrams and the run lifecycle |
+
+The source manual retains all six canonical Mermaid blocks and links readable offline SVG
+figures in `docs/figures/`. A text-only viewer still shows Mermaid source; a Markdown reader
+that supports local images can show the figures without loading a CDN.
 
 ## Documents
 

@@ -1,6 +1,14 @@
 # Acceptance
 
-What this build does, and what proves it. One row per requirement, grouped by phase.
+Evidence inventory, not acceptance of every current artifact. One row per requirement,
+grouped by phase. Historical installed/mock/hardware rows retain their original scope.
+
+**Documentation refresh, 2026-11-29:** current source corrects the audit's D01–D11 and adds
+six offline manual figures. The source package now has 53 files; the immutable original signed
+beta has 47 files and older docs. [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) separately records
+original versus any verified refreshed installer/ZIP. A passing matrix check establishes neither
+current payload equality nor installed/interactive acceptance. Today's exact publication
+gate must refuse the old package against the refreshed source.
 
 **Evidence classes are not interchangeable.** `unit` is a test; `run` is a command whose
 output is recorded; `installed` is the packaged application driven on this machine;
@@ -19,8 +27,8 @@ Anything installed writes its JSON and, where relevant, its request log into
 
 | Status | Count |
 | --- | --- |
-| pass | 171 |
-| not verified | 3 |
+| pass | 172 |
+| not verified | 2 |
 | blocked — hardware | 0 |
 | blocked — key | 1 |
 | blocked — authorization | 4 |
@@ -56,7 +64,7 @@ Anything installed writes its JSON and, where relevant, its request log into
 | The installer offers no all-users override, and the matrix has no empty table | review | pass — F-077 |
 | The Windows recipe allowlists user docs, excludes all evidence by construction, and its content checker rejects extra files or stale bytes | source policy + positive/negative payload tests (`check-windows-package.py`) | pass — supersedes F-072's incorrect wildcard-exclusion claim; historical packages did contain evidence |
 | The manual candidate workflow has only read permissions, no secrets/signing/publish job, and SHA-pinned actions | YAML semantics + unsafe-workflow negative cases (`check-candidate-workflow.py`) | pass — F-073, no public tag/release trigger |
-| The macOS plist is a template filled from the release version, not a hard-coded 0.1.0 | code (`bundle.sh`) | pass — F-071 |
+| The macOS bundle derives its product version from Cargo, ignores the retired version override and uses the selected target binary | fixture behavior (`scripts/test-macos-bundle.sh`) + source (`bundle.sh`) | pass — F-071; not a new real Mac build or notarization |
 | The CSV carries a UTF-8 BOM, a publication-number column and the IDS vocabulary; only PatentsView records are marked verified | unit (`package`, `research_http`) | pass — F-067 |
 | A start refusal names the one control that is missing | unit (`gate_tests`) | pass — F-069 |
 | The revision doc comment sits on the revision type, the metadata fence outgrows any backtick run, every note line is quoted, and cells strip carriage returns | unit + code | pass — F-075, F-076 |
@@ -92,7 +100,7 @@ Anything installed writes its JSON and, where relevant, its request log into
 | Cloud stream faults are each refused: error frame, malformed frame, mid-stream end, output-limit stop, and a redirect that is not followed | integration (`cloud_frames`, 5 tests) | pass — F-028 |
 | A save refused because a request is in flight says so, and every button action repaints so the notice is visible | unit (`gate_tests`) + code | pass — F-029 |
 | CI runs the gate on every push and pull request; the manual candidate builder is verified and cannot publish anything | workflow config + negative workflow policy tests | pass — F-036; publication remains a separate authorized operation |
-| The acceptance check compares the matrix revision and hashes with the release manifest, refuses a restated HANDOFF count, and scans the reader-facing documents | run (`acceptance-check`, 10 checks) | pass — F-038 |
+| The acceptance check compares the matrix revision and hashes with the release manifest, refuses a restated HANDOFF count, and scans fixed stale phrases | run (`acceptance-check` structural checks) | pass — F-038; not semantic coverage of all docs or payload freshness |
 | The user manual, README and STATUS distinguish the unpublished Windows candidate from published v0.1.0; revisions, regeneration and migration limits are documented | review | pass — F-040, F-041, F-042, F-044; signing/extraction is not interactive acceptance |
 | The revision diff trims the common prefix and suffix and caps the table, reporting an approximate comparison instead of allocating | unit (`bounds_tests`) | pass — F-022 |
 | References reach the model with title, assignee and dates, under the heading the prompt acts on; the prompt version records the change | unit (`reference_tests`) + `providers` | pass — F-027 |
@@ -169,7 +177,7 @@ Anything installed writes its JSON and, where relevant, its request log into
 | Copy-first importer: fixture, preview counts, provenance warnings, preserved archive, re-runnable, source untouched, missing source refused | run, 16/16 twice | pass — `docs/evidence/migration/` |
 | Credentials redacted at import (column recorded, value never carried); re-entered per session | unit + run | pass — the proof scans the activated database bytes for the fixture's key material |
 | Read API contracts verified over loopback; CLI matrix and DSH compatibility documented | run, 13/13 twice | pass — `docs/API-CONTRACTS.md`, `docs/evidence/api/` |
-| HTTP write endpoints | — | **not verified** (they change state; nothing exercised them) |
+| HTTP write endpoints | integration (`crates/pfl-api/tests/api.rs`), workspace CI; same runtime source baseline | pass — create/intake/start/download-token/resume/cancel and auth refusal paths; not an installed API cutover |
 | A real PatentForge database | — | **blocked — authorization and a copy** |
 
 ## Phase F — packaging
@@ -211,7 +219,7 @@ Anything installed writes its JSON and, where relevant, its request log into
 | An assignment naming Claude, Codex or Gemini builds that program for the run; hosted key kinds still fall back to the configured mode | unit (`assigned_tests`) + consent matrix | pass — mapping accepts the three subscriptions and the three local servers; anthropic/openai deliberately not yet wired |
 | A provider can be named as the fallback (rank 1) from the Models page, and the page reads it back | installed, driven on this machine | pass — choosing a fallback wrote four rank-1 rows and the button read "Is fallback" |
 | A provider can be assigned to one stage, not only a workflow, and read back | run (`pfl-cli models --set-surface stage-prior-art --provider claude --rank 0`) | pass — the database held stage-prior-art rank 0 claude and rank 1 codex |
-| A reader can learn what the provider layer does, what it refuses, and what is missing, from `docs/PROVIDERS.md` | review | pass — the kinds, the consent rule, the ladder taxonomy, and the four known gaps are stated there |
+| A reader can learn what the provider layer does, what it refuses, and what is missing, from `docs/PROVIDERS.md` | review | pass — kinds, consent, authorized fallback, Models controls and the remaining wiring/live-verification limits are stated there |
 | An installed-but-stopped Ollama is started; a server that answers is never spawned; a spawn that never serves is a failure | unit (`ollama_supervision`, 5 tests) + wired into discovery | pass — every branch by fake probe/spawn; on this machine Ollama was already running and was left alone |
 | The Automatic order this machine would try is shown, not implied | run (`pfl-cli models` now reports `automatic`) | pass — this machine reports `automatic: ["claude"]`, which is the registry ladder filtered to what is reachable |
 | A run can carry the provider plan behind its choice, and an older run without one still parses and permits only its own provider | unit (`provider_plan_tests`, 3 tests) | pass — plan membership authorizes, a non-member is refused, an older payload parses with an empty plan |
@@ -235,8 +243,8 @@ Anything installed writes its JSON and, where relevant, its request log into
 | The bundled macOS app launches, creates its profile and quits cleanly — macOS 27.2.1 (2026-11-25) | installed: `open -n`; transcript `docs/evidence/macos/20261125T023619Z/` | pass — schema v1 with `run_sequences`, 0 projects/runs, quit via AppleScript |
 | The bundled macOS app opens an existing workspace — macOS 27.2.1 (2026-11-25) | installed: seeded 1 project / 4 runs, launched; transcript `docs/evidence/macos/20261125T023619Z/` | pass — process alive, counts unchanged; profile removed afterwards |
 | Interactive UI acceptance on macOS (driving the window) | — | **blocked — harness** — the UI harness is PowerShell/UIAutomation and does not run on macOS; AppleScript automation needs an Accessibility grant on that machine |
-| Documentation agreement at this revision | review | pass — the manual, README, STATUS, site, release notes and packaging describe this build; F-040 to F-048 are closed. All 13 mermaid diagrams parse through `scripts/render-mermaid.cjs` (`docs/evidence/diagrams/2026-11-28/render.txt`) — a local tool, and the landing page renders its own CDN copy, so this proves the sources parse, not how the page looks |
-| This matrix checks itself, in CI (13 checks): counts match rows, evidence paths exist, no stale claims, no single-stage promise, no empty table, no note claiming work is ongoing, and the installer is not behind shipped code | run (`scripts/acceptance-check.ps1`) + CI step | pass — the freshness rule was proven to fail by pointing it at an older baseline (29 shipped files reported), and the others were proven on injected bad counts, paths and claims |
+| Current source documentation checks, not historical installer freshness | focused positive/negative checks (`scripts/check-documentation.py`), semantic review + local `scripts/render-mermaid.cjs` | pass — D01–D11 source corrections; six offline figures. Local render is not proof of deployed Mermaid 10 loading or visual quality, and the old signed beta retains older docs |
+| This matrix checks itself in CI: row counts/evidence paths, fixed stale phrases, suffix wording, nonempty tables, matrix/manifest versions and candidate runtime-source equivalence | run (`scripts/acceptance-check.ps1`) + CI step | pass — negative cases reject bad counts, evidence paths, claims and runtime drift; this is not installer-doc freshness or publication approval |
 
 ## Open defects
 
@@ -327,7 +335,8 @@ fixed with tests, two recorded with their reasons.
 ## What this document does not claim
 
 - That the candidate is installed acceptance on macOS or Linux.
-- That any live provider has been contacted.
+- That this documentation refresh/final-beta validation contacted a live provider; historical probes retain their dated scope.
 - That a real legacy database has been migrated.
-- That the HTTP write surface works.
-- That every documentation page matches the build while F-040 to F-048 remain open.
+- That HTTP integration coverage is an installed or live API cutover.
+- That current source documentation is embedded in an older signed installer.
+- That local Mermaid rendering proves the live site's CDN loaded or looks identical.

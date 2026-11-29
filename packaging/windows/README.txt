@@ -1,11 +1,16 @@
 Patent Forge Lite 0.2.1 - Windows x64
 
-Start with docs/USER-MANUAL.md. Its optional command-line API reference is docs/API.md.
-The CLI is not included in this installer. Source and current release information:
+Start with the ten-minute walkthrough in docs/USER-MANUAL.md. The manual also covers
+advanced use and architecture. Its six SVG figures in docs/figures/ open offline in a
+browser or SVG viewer; no Mermaid plug-in or network is required. The optional CLI and
+API guide starts in the manual and links to docs/API.md. The CLI is not included.
+Source and current release information:
 https://github.com/scottconverse/patent-forge-lite
 
-Verify the installer and installed pfl-desktop.exe both have a Valid Windows
-Authenticode signature naming Scott Converse. A signature identifies the publisher;
+Before running the installer, compare its SHA-256 to the supplied checksum and
+check its Windows Authenticode signature. Verify the installed pfl-desktop.exe
+signature too. Both signatures must be Valid and name Scott Converse.
+A signature identifies the publisher;
 it does not guarantee SmartScreen reputation or the correctness of model output.
 Do not bypass a missing, invalid or unexpected publisher.
 

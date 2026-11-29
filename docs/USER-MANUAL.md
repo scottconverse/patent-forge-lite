@@ -1,10 +1,17 @@
 # PatentForge Lite — User Manual
 
-Version 0.2.1 (candidate; the published release is v0.1.0) · Windows, macOS, Linux.
-Current release hashes and candidate status are recorded in the source repository's release manifest.
+Applies to the **0.2.1 Windows beta source**. The supplied original beta is unpublished;
+**v0.1.0 remains the only public release**. These source docs can be newer than that immutable
+beta installer. Exact bytes and scope are recorded in the source repository's release manifest.
 
-This manual covers everything from installing the application to exporting a finished draft. If
-you only read one section, read [Your first analysis](#your-first-analysis).
+Start with [the ten-minute path](#0-new-here-the-ten-minute-path). Beginners can use synthetic
+replay without a model; day-to-day desktop users should read §§4–12; technical users should read
+§§13–16. Patent professionals must verify the output: this is research assistance, not legal advice,
+and drafts are **not for filing**.
+
+The six figures are local SVG files in `figures/`; they need no JavaScript or internet connection.
+Each has an alt description, a text summary and a direct link. Expand “Diagram source” only if
+you want the Mermaid text. Keep `figures/` beside this manual when copying it.
 
 ---
 
@@ -34,7 +41,15 @@ you only read one section, read [Your first analysis](#your-first-analysis).
 
 You need no account, no key and no model to watch the product work end to end. Recorded replay is a
 canned provider: the four analyses run for real, against stored responses, and nothing leaves the
-machine.
+machine when research is off and you do not invoke provider discovery/configuration probes.
+
+![Install, create a synthetic project, run feasibility, then read or export its report.](figures/manual-01.svg)
+
+[Open figure 1](figures/manual-01.svg). Replay needs no model; real invention analysis needs an
+authorized on-machine model. Feasibility comes before the other analyses.
+
+<details>
+<summary>Diagram source: first analysis</summary>
 
 ```mermaid
 flowchart LR
@@ -48,8 +63,11 @@ flowchart LR
     G -->|no| I[Try claims, compliance<br/>and the application]
 ```
 
-1. **Install** — §2. On Windows run the installer; on macOS drag the app out of the image and
-   right-click → Open the first time.
+</details>
+
+1. **Choose the right delivery** — §2. A private Windows beta tester uses the supplied
+   `patent-forge-lite-0.2.1-windows-x64.zip`, not a nonexistent public 0.2.1 download.
+   The public Releases page still supplies v0.1.0. On macOS extract the ZIP, not a disk image.
 2. **Launch it once.** The first launch creates your workspace and tells you where it is.
 3. **Create a project** and fill in the intake — title, description, technical field. The optional
    context fields make the output better but are not required.
@@ -60,8 +78,8 @@ flowchart LR
 6. **Read the report** in the reader, switch to Source if you want the raw Markdown, and export it
    as Markdown, HTML or Word.
 
-If something refuses and the reason is not obvious, §12 lists every refusal message this build
-produces and what it means.
+If something refuses and the reason is not obvious, §12 covers common refusal messages. Keep the
+exact status message when reporting a problem.
 
 ---
 
@@ -74,9 +92,11 @@ describe, then produces reports you can export.
 opinion about text you supplied; models invent citations, misstate law and are confidently wrong.
 Anything you file must be reviewed by a registered patent attorney.
 
-**What it will not do without your explicit action:** contact a model, spend money, download a
-model, read an existing PatentForge installation, or send your invention anywhere. Every one of
-those is a deliberate choice you make in the interface.
+**No analysis starts merely by opening a project.** Generation needs an explicit start/resume.
+Models → **Refresh** probes local servers and CLI sign-in status and may start an installed,
+stopped Ollama server; it does not pull, load or unload a model. Paid APIs need per-run approval.
+Replay generation is local, but separately enabling prior-art research can send a synthetic
+project's title or technical field to PatentsView even when the generation provider is replay.
 
 ### The four analyses
 
@@ -102,33 +122,46 @@ when it starts, so a later edit never quietly changes a saved result.
 
 ## 2. Set-up: install and what "ready" means
 
+![Replay needs no model; local needs a loopback model; Cloud needs a session key and approval.](figures/manual-02.svg)
+
+[Open figure 2](figures/manual-02.svg). Save an intake and declare its data before starting.
+Off-machine providers and research accept synthetic material only in this beta.
+
+<details>
+<summary>Diagram source: setup readiness</summary>
+
 ```mermaid
 flowchart TD
     S[Installer or archive] --> W[Workspace directory<br/>created on first launch]
     W --> D[SQLite database<br/>one file per workspace]
     D --> R{What will you run?}
     R -->|Recorded replay| OK[Ready: no model needed]
-    R -->|Local model| L[LM Studio or Ollama<br/>must be running on loopback]
-    R -->|Cloud| K[Model name plus a paid<br/>approval per run]
+    R -->|Local model| L[Loaded loopback model<br/>LM Studio, Ollama or llama.cpp]
+    R -->|Cloud API| K[Session key and model<br/>paid approval, synthetic only]
     L --> T[Pick the endpoint and model<br/>in Execution setup]
     K --> T
     T --> OK
 ```
+
+</details>
 
 You are ready when all four of these are true:
 
 - [ ] the application launches and shows the workspace path in Setup;
 - [ ] a project opens and its intake saves;
 - [ ] the mode you intend to use is selected, and its prerequisite is satisfied — nothing for
-      replay, a reachable loopback server for local, a model name and a paid approval for Cloud;
+      replay, a reachable loopback model for local, a session key/model and paid approval for Cloud;
 - [ ] the data declaration (synthetic or real) is set, because every start refuses without it.
 
 The rest of this section is the platform-specific install detail.
 
 ### Windows (x64)
 
-1. Download `patent-forge-lite-<version>-x64.exe` from the
-   [Releases page](https://github.com/scottconverse/patent-forge-lite/releases).
+1. **Private beta:** extract the supplied `patent-forge-lite-0.2.1-windows-x64.zip` and verify its
+   checksum and signing receipts before running `patent-forge-lite-0.2.1-x64.exe`.
+   The workstream delivery is `patent-forge-lite/patent-forge-lite-0.2.1-windows-x64.zip`;
+   it is not a public download URL. **Public release:** use `patent-forge-lite-0.1.0-x64.exe`
+   from the [v0.1.0 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
 2. Run it. It installs **for you only** — no administrator prompt — into
    `%LOCALAPPDATA%\Programs\PatentForge Lite`.
 3. Launch from the Start menu or the desktop shortcut.
@@ -137,24 +170,27 @@ For a distributed Windows build, verify **both** the installer and installed `pf
 have a valid Authenticode signature with publisher **Scott Converse**. Do not bypass an invalid,
 missing or unexpected publisher. SmartScreen may still warn about a correctly signed file while
 its reputation develops; signing does not guarantee that the warning disappears.
-The 0.2.1 candidate is not a public release. Interactive acceptance of the final signed bytes
-and live-provider checks are deferred to beta.
+The original 0.2.1 beta app and installer are signed separately. Interactive acceptance of those
+final bytes and live-provider checks remain beta-deferred; signing is not proof of those checks.
+Do not assume source-document corrections rebuilt or replaced the supplied original installer.
 
 ### macOS and Linux
 
-macOS (Apple silicon) and Linux (x86_64) builds are published **unsigned**: there is no Apple
+The public **v0.1.0** macOS (Apple silicon) and Linux (x86_64) archives are **unsigned**: there is no Apple
 Developer certificate or Linux package signature on them yet. That is a distribution decision, not
 a defect, but your OS will warn.
 
 **macOS 13 or newer:**
 
 ```bash
-unzip patent-forge-lite-<version>-macos-arm64.zip
+unzip patent-forge-lite-v0.1.0-macos-arm64.zip
 # First launch: right-click "Patent Forge Lite.app" → Open → Open.
 # After that, double-clicking works normally.
 ```
 
-If macOS says the app "is damaged", it is quarantine on an unsigned bundle:
+If macOS blocks an unsigned bundle, first verify the download and its expected provenance.
+An “is damaged” message is not proof that quarantine is the only cause. Only for a trusted,
+verified copy, remove quarantine if necessary:
 
 ```bash
 xattr -dr com.apple.quarantine "Patent Forge Lite.app"
@@ -163,8 +199,8 @@ xattr -dr com.apple.quarantine "Patent Forge Lite.app"
 **Linux x86_64:**
 
 ```bash
-tar xzf patent-forge-lite-<version>-linux-x64.tar.gz
-cd patent-forge-lite
+tar xzf patent-forge-lite-v0.1.0-linux-x64.tar.gz
+cd patent-forge-lite-v0.1.0-linux-x64
 ./pfl-desktop
 ```
 
@@ -182,18 +218,23 @@ To add a menu entry, copy `pfl-desktop.desktop` into `~/.local/share/application
 
 - **Analysis needs an inference runtime, unless you use replay.** See
   [Choosing how analysis runs](#5-choosing-how-analysis-runs).
-- Local inference expects an **already-installed Ollama** with a model you have pulled.
-  Lite never pulls models for you.
+- Local inference needs an **already-installed loopback server** (Ollama, LM Studio or an
+  OpenAI-compatible server) and a usable model. Discovery distinguishes loaded models from files
+  merely on disk where the server exposes that state. Lite never pulls, loads or unloads models.
+- The public v0.1.0 macOS/Linux archives have compile/test evidence, not installed or interactive
+  acceptance. Later Mac hardware app-launch and Linux headless records are separate, dated evidence,
+  not interactive acceptance of the current beta. No public 0.2.1 macOS/Linux package is implied.
 
 ---
 
 ## 3. The first launch
 
-The window opens on **Projects**. Nothing runs, nothing connects, no model is touched.
+The window opens on **Projects**. It does not start an analysis. Explicit configuration/model
+listing can probe endpoints; Models → Refresh can also start an installed Ollama server.
 
 Three regions matter:
 
-- **The rail on the left** — Projects, Intake, Analysis, History, Report, Setup, Quit.
+- **The rail on the left** — Projects, Intake, Analysis, History, Report, Models, Setup, Quit.
 - **The top bar** — the product name, and pills showing your current execution mode and, once a
   run is selected, the provider and model that produced it.
 - **The status bar** — the single most useful line in the application. When something is refused
@@ -255,14 +296,16 @@ them.
 
 ## 5. Choosing how analysis runs
 
-Open **Setup**. Nothing here sends a request by itself; it only decides what *may* run later.
+Open **Setup** to choose a mode and data declaration. Configuration and model-list actions can
+probe a server; they do not generate analysis. Models → Refresh also checks availability and
+may start an installed Ollama server. Do not equate “no generation” with “no network traffic.”
 
 ### Execution mode
 
 | Mode | What it does | Network | Cost |
 | --- | --- | --- | --- |
 | **Recorded replay** | Plays bundled synthetic model output for every stage | None | Free |
-| **Local** | Calls an Ollama endpoint you name, with a model you already have | Loopback only | Free |
+| **Local** | Calls an on-machine Ollama or OpenAI-compatible server (LM Studio, llama.cpp) | Loopback | No hosted token bill |
 | **Cloud** | Anthropic API — selectable on the Setup page, below the local runtime card | Yes | Paid, per run, approved each time |
 
 Start with replay. It is instant, deterministic and free, and it lets you learn the interface
@@ -281,8 +324,37 @@ To configure local inference:
    with `ollama list`.
 3. Click **Configure existing local runtime**.
 
-Local mode requires a loopback endpoint: `127.0.0.1`, `::1` or `localhost`. A remote runtime is
-refused at configuration time, because a remote endpoint is not on-machine inference.
+On-machine processing means a loopback endpoint: `127.0.0.1`, `::1` or `localhost`.
+The Ollama adapter refuses remote hosts. A remote OpenAI-compatible gateway is classified as
+Cloud, not Local, and requires paid approval plus synthetic data. A remote server is never a
+way to send a real invention through the Local declaration.
+
+### Models, assignments and fallback
+
+Open a project, then **Models → Refresh**. The catalogue shows local servers, subscription
+programs (Claude, Codex, Gemini), hosted-provider availability and unavailable reasons.
+Subscription programs use the operator's own sign-in and can send prompts off-machine; they
+are **not local inference**, even though their executable runs here.
+
+- **Use for every workflow** saves the provider at rank 0 for each of the project's four workflows.
+- **As fallback** saves rank 1 for those workflows. The configured ladder can try the next
+  constructible provider on quota, unavailability, lapsed sign-in, timeout, empty or unreadable
+  output. A content refusal, cancellation or unrecognized failure stops it.
+- **Next run only** consumes a one-shot override instead of changing project assignments.
+- **Report only** assigns feasibility's final-report stage. The CLI/store support finer stage
+  assignments; the window is not a full nineteen-stage picker.
+- **Automatic for every workflow** clears workflow assignments; it does not start a search for
+  a model, generate anything, or clear separate stage assignments. With no constructible workflow
+  assignment the configured execution mode remains the baseline.
+
+Configure a baseline mode in Setup even when using assignments. Review the saved provider/model
+and data declaration before starting. Fallback is configured behavior, not permission to bypass
+local-data or paid-call gates. Live assignment/fallback journeys remain beta verification work.
+
+The Models page can **Save connection** with a name/base URL and list saved endpoints. It is not
+a complete credential or connection picker: using `conn-<id>` assignments with a model requires
+the technical tools; an OS-store key reference is not resolved by this run path. Do not paste a
+key into the URL. No model is downloaded or loaded for you.
 
 ### Authorization
 
@@ -305,7 +377,21 @@ contained. A run with neither declaration is refused before any provider call.
 | **Full** | Local and Cloud both available. | Yes, for Local, Cloud and replay |
 
 Cloud calls additionally require explicit **paid** authorization for each run; without it, the run
-is refused before any request leaves the machine. There is no silent fallback between providers.
+is refused before generation. A single configured provider has no automatic fallback; an explicit
+assignment ladder can try its configured alternatives as described above.
+
+### Optional prior-art research
+
+In Setup, enter a session-only PatentsView key and choose **Configure PatentsView research**,
+then select **Use PatentsView research for this run** for a synthetic feasibility start.
+The service checks consent/prerequisites and duplicate requests before querying. Research runs
+**before run creation**, not once per model stage. It records returned references for downstream
+workflows and the IDS. A failed query is an error, not proof that no prior art exists.
+
+Research opt-in is separate from the generation provider: replay plus research can send the
+synthetic title/technical field to USPTO PatentsView. Turn research off for a fully offline
+replay journey. Real-invention research is refused. No live query of the original beta has
+been verified; validate every reference and do not infer patentability from a successful HTTP call.
 
 ---
 
@@ -382,9 +468,8 @@ Each export opens the native save dialog and **never overwrites an existing file
 exists, the export is refused rather than clobbering it. Exports always describe the *saved* run
 identity: the version, run id and input snapshot inside the file match what you selected.
 
-Word exports keep heading structure. A fresh model may produce text that no office application has
-seen before; if Word ever offers to "repair" a file, send us the `.docx` — we test this path, and a
-repair prompt would be a bug.
+Word exports keep heading structure. If Word offers to "repair" a file, report it as a bug with
+a synthetic reproduction if possible. Do not send a real invention or confidential report.
 
 ---
 
@@ -436,6 +521,9 @@ be empty: an export never overwrites an existing package.
 **List installed models** asks the configured runtime what it actually has and fills the model
 field from that list. It reports the count, says plainly when the runtime holds no models, and
 says when the runtime cannot be reached — an unreachable runtime is never shown as an empty one.
+
+---
+
 ## 9. History and versions
 
 **History** lists every saved run for the selected project, newest first: version, analysis,
@@ -460,8 +548,9 @@ are stored with it.
 | `Tab` / `Shift+Tab` | Move between fields and controls |
 | `Enter` / `Space` | Activate the focused control |
 
-Every focusable control shows a visible focus ring, and every control is reachable by keyboard
-alone. On macOS substitute `Cmd` for `Ctrl` where your platform expects it.
+Buttons implement keyboard focus and Enter/Space activation; text fields support focus traversal.
+These controls still need exact-candidate native keyboard/accessibility acceptance. On macOS use
+the platform's primary modifier (`Cmd`) where supported.
 
 ---
 
@@ -496,11 +585,11 @@ you also want the data gone.
 | "Lean setup is Cloud-only…" | Profile is Lean, mode is Local | Setup → choose **Full** |
 | "Finish or cancel active work before changing execution mode" | A run is live | Wait, or cancel it, then change mode |
 | "cloud/paid providers require explicit paid-provider authorization" | Cloud run without consent | A Cloud run is refused by design; authorize paid use or use local |
-| A stage fails with `Ollama HTTP 5xx` | Provider rejected the call | Check the endpoint/model and the runtime's own log; nothing is retried and no fallback is attempted |
+| A stage fails with `Ollama HTTP 5xx` | Provider rejected the call | Check the endpoint/model and runtime log; one configured provider is not retried automatically. Only an explicitly configured ladder can attempt an eligible fallback |
 | Cloud mode is missing | The Cloud card is below the fold in Execution setup | Scroll the page; enter a model and key, then configure |
-| Stage fails on macOS/Linux: "could not open display" / Vulkan error | No usable GPU/display in that session | Run inside a real desktop session, not a headless one |
-| Word shows a repair prompt | Genuine bug in `.docx` writing | Send the file; this path is tested |
-| macOS: "app is damaged" | Quarantine on an unsigned build | `xattr -dr com.apple.quarantine "Patent Forge Lite.app"` |
+| Application fails at launch on macOS/Linux: "could not open display" / Vulkan error | No usable GPU/display in that session | Run inside a real desktop session, not a headless one |
+| Word shows a repair prompt | Genuine bug in `.docx` writing | Report a synthetic reproduction; do not send confidential invention text |
+| macOS blocks an unsigned app | Quarantine or another integrity/provenance issue | Verify the archive before changing quarantine; see §2. Do not bypass an untrusted download |
 | Windows SmartScreen warning | Reputation can be limited even for a signed file | Verify the exact download hash and valid Scott Converse signature; do not bypass an unknown or invalid publisher |
 
 If the status bar shows a message you do not understand, that exact text is the most useful thing
@@ -510,17 +599,25 @@ you can report.
 
 ## 13. For technical users: command line and API
 
+![CLI replay and inspection tools and HTTP commands use the same service, runner, storage and exporters.](figures/manual-03.svg)
+
+[Open figure 3](figures/manual-03.svg). Shared core does not mean identical CLI, API and desktop
+features; HTTP actions shown are not invented CLI subcommands.
+
+<details>
+<summary>Diagram source: CLI and API boundaries</summary>
+
 ```mermaid
 flowchart LR
     subgraph CLI[pfl-cli]
-      C1[models]
-      C2[run / resume / cancel]
-      C3[inspect / export]
+      C1[models / settings]
+      C2[replay / pipeline / live / resume]
+      C3[inspect / revisions / package]
     end
     subgraph API[HTTP, opt-in]
       A1[GET reads]
-      A2[POST mutating]
-      A3[download tokens]
+      A2[POST start / resume / cancel]
+      A3[export / download tokens]
     end
     CLI --> SVC[Application service]
     API --> SVC
@@ -529,9 +626,13 @@ flowchart LR
     SVC --> EXP[Markdown / HTML / Word]
 ```
 
-Everything the window can do, the CLI can do headlessly, and the HTTP surface exposes the same
-application service behind an opt-in token. Two rules bite in practice: a token in the query string
-authorises **reads only**, and a mutating request carrying a foreign `Origin` is refused.
+</details>
+
+The CLI shares the core but is **not desktop feature parity**: it is a synthetic replay/local
+inference harness plus inspection/settings/document tools. There are no `run`, `cancel` or
+`export` CLI commands. The HTTP API separately exposes start/resume/cancel and export; the shipped
+`serve` host is replay-only. A query-string token authorises **reads only**, and a mutating request
+with a foreign `Origin` is refused.
 
 `pfl-cli` **is not included in the Windows installer** — build it from source:
 
@@ -539,25 +640,35 @@ authorises **reads only**, and a mutating request carrying a foreign `Origin` is
 cargo build -p pfl-cli --release
 ```
 
-It drives the same core and is useful for automation and for verifying an installation.
+The examples assume the built binary (`target/release/pfl-cli.exe` on Windows,
+`target/release/pfl-cli` elsewhere) is on your `PATH`. Use a new, empty directory for each new
+synthetic workspace. `serve` needs the marker/database created by replay or pipeline first:
 
 ```bash
-pfl-cli pipeline --workspace ./synthetic        # all four analyses on synthetic input, then reopen
-pfl-cli replay   --workspace ./synthetic        # one feasibility run
-pfl-cli inspect  --database <path>              # read-only inventory of a profile
-pfl-cli live --workspace ./w --endpoint http://127.0.0.1:11434 --model phi4-mini:latest
-pfl-cli serve    --workspace ./w --addr 127.0.0.1:4330
+pfl-cli pipeline --workspace ./synthetic-api    # initializes marker/database and runs all workflows
+pfl-cli inspect --database ./synthetic-api/patent-forge-lite.sqlite
+pfl-cli serve --workspace ./synthetic-api --addr 127.0.0.1:4330
+```
+
+In separate, new workspaces (not prerequisites for the API example):
+
+```bash
+pfl-cli replay --workspace ./synthetic-one      # one synthetic feasibility run
+# The next command makes real LOCAL model calls with synthetic input only:
+pfl-cli live --workspace ./synthetic-local --endpoint http://127.0.0.1:11434 --model phi4-mini:latest
+```
 
 Other commands: `import-replay`, `pause-fixture`, `resume`, `models`, `usage`, `revisions`,
 `diff`, `save-revision`, `package`, `validate-claims`, `legacy-fixture`, `legacy-preview`,
 `migrate` and `settings`. Run `pfl-cli` with no command to print the full list; boolean flags
 such as `--mark-chosen` may appear anywhere in the argument list.
-```
 
 `serve` exposes the compatibility HTTP API (health, projects, runs, events, report, export) over
-**recorded replay only** — it cannot reach a live provider. Set `PFL_API_TOKEN` to require
-`Authorization: Bearer <token>`; without it the API is open on the loopback address only.
-Endpoints and auth semantics are documented in [API.md](API.md).
+**recorded replay only** — it cannot reach a live provider. Configure `PFL_API_TOKEN` and send it as
+`Authorization: Bearer <token>`. Authenticated GETs also accept the configured token in the query,
+but do not expose a long-lived token in links; prefer scoped, single-use, run/format-bound export
+tokens. Tokenless mode is a separate loopback Host-check policy. See [API.md](API.md) for the exact
+endpoints, authentication forms and binding restrictions.
 
 `live` performs **real inference**. It requires an endpoint and model you name, uses synthetic input
 only, and never downloads a model.
@@ -568,7 +679,7 @@ Both `pipeline` and `live` accept:
 
 ```
 --references refs.json          # manual prior-art records
---research-endpoint https://…   # opt-in live retrieval (documented JSON contract)
+--research-endpoint http://127.0.0.1:4331/search  # loopback verification service only
 ```
 
 `refs.json` is a JSON array of records; any parse error is refused rather than becoming an empty
@@ -582,20 +693,24 @@ set:
 
 The set is recorded in the feasibility run and inherited by every downstream workflow; the
 Information Disclosure Statement is assembled from those records only. `--research-endpoint` points
-at any service implementing the documented contract: `GET {endpoint}?q=&limit=` returning that same
-JSON array. A failed search is an error, never an empty result.
+at a **loopback-only** service implementing `GET {endpoint}?q=&limit=` returning that same JSON
+array. Remote hosts are refused. This is not a way to configure arbitrary live search:
+the desktop's live adapter is PatentsView with a session-only key and separate opt-in.
+A failed search is an error, never an empty result.
 
 ---
 
 ## 14. Privacy and safety
 
-- **Nothing leaves the machine in replay mode.** No network calls at all.
-- **Local mode** talks only to the endpoint you configure. Keep it on loopback unless you have a
-  reason not to.
-- **Cloud mode** sends the prompt and invention text to Anthropic, only when you authorized a paid
-  run for that run.
+- **Replay generation is local.** For a fully offline journey, leave research disabled and do not
+  invoke provider discovery/configuration probes. Replay plus opted-in research is not offline.
+- **On-machine inference requires loopback.** Remote Ollama endpoints are refused. A remote
+  OpenAI-compatible endpoint is Cloud-classified, not Local, regardless of the machine running it.
+- **Off-machine providers** include Anthropic/hosted APIs and subscription CLIs. This beta refuses
+  real-invention data for all of them. Metered APIs additionally require approval for each run.
 - **Research is opt-in.** USPTO PatentsView is available with a session-only key and a per-run opt-in;
-  results are recorded as verified references and flow into the IDS. A query that fails is an error,
+  results are recorded as source-verified references and flow into the IDS (not legal validation).
+  Even a replay provider can be combined with research on synthetic data. A query that fails is an error,
   never an empty result. Without opt-in, no query is made. Supplied references are used verbatim, and
   the model is told it may not invent citations. It sometimes does anyway. Verify.
 - **Secrets** are never written into reports, events or the database. Do not paste credentials into
@@ -607,17 +722,19 @@ JSON array. A failed search is an error, never an empty result.
 ## 15. Known limits
 
 - Windows distribution requires the app and installer to be signed and verified separately. Local diagnostic builds are unsigned and are not for publication. macOS and Linux artifacts do not have Windows Authenticode signatures; macOS is not Developer ID signed or notarised.
-- macOS and Linux are offered as **artifacts**, not verified support: no installed or interactive
-  acceptance has been performed on either platform.
+- macOS and Linux are offered as **artifacts**, not equally verified support. The public v0.1.0
+  archives have compile/test evidence, not installed or interactive acceptance. Later Mac hardware
+  app-launch and Linux headless records are separate dated proofs, not current-candidate interactive
+  beta acceptance.
 - Cloud execution is **available in the desktop** with a session-only key and per-run paid approval; `pfl-cli serve` remains **replay-only**.
 - `pfl-cli` is **not bundled** in the installer.
-- No installed/interactive acceptance has been performed on macOS or Linux yet.
 - Real-invention runs are **Local-only**: replay is synthetic by construction, Cloud refuses real
   data, and prior-art search refuses it too, so on-machine inference is the only path for a real
   invention.
 - A provider stream that ends before its terminal frame is recorded as **Truncated**, never as
   Completed; the partial text is not committed as a result.
-- Cloud inference is fail-closed and has only been verified against a mock, not a live endpoint.
+- Hosted Cloud inference has mock coverage; exact final-beta paid live-provider acceptance remains
+  deferred. Historical provider records are not proof for these signed candidate bytes.
 - Live research is USPTO PatentsView with a session-only key and per-run opt-in; the generic HTTP
   contract and the fixture source remain for local use. No live query has been verified from this
   build yet, so treat retrieval as unproven until one is.
@@ -631,6 +748,14 @@ JSON array. A failed search is an error, never an empty result.
 
 The application is a Rust workspace: a domain crate that both the desktop and the CLI link, a
 workflow runner that owns jobs, storage over SQLite, provider adapters, and a GPUI desktop.
+
+![Desktop, CLI and API use the service; research is conditional before launch; the runner uses providers and SQLite.](figures/manual-04.svg)
+
+[Open figure 4](figures/manual-04.svg). The view does not own execution. Research, when configured
+and authorized for feasibility, happens in the service before creating the run.
+
+<details>
+<summary>Diagram source: application components</summary>
 
 ```mermaid
 flowchart TB
@@ -654,14 +779,25 @@ flowchart TB
     HTTP --> SVC
     SVC --> WF
     WF --> PROV
-    WF --> RES
+    SVC -.opt-in, before launch.-> RES
     WF --> DB
     SVC --> EXP
     DB --> EXP
 ```
 
+</details>
+
 A run is an immutable input plus a sequence of checkpoints. The runner writes a checkpoint per
-stage, so an interruption costs the unfinished stage and not the run.
+stage, so an interruption costs the unfinished stage and not the run. Counts are **6 / 4 / 4 / 5**
+for feasibility / claims / compliance / application.
+
+![Authorize, optionally research before creation, then generate and checkpoint each workflow stage and persist its outcome.](figures/manual-05.svg)
+
+[Open figure 5](figures/manual-05.svg). A duplicate start reuses its run without another query.
+Research is optional, pre-launch and feasibility-only, not a mandatory per-stage operation.
+
+<details>
+<summary>Diagram source: run lifecycle</summary>
 
 ```mermaid
 sequenceDiagram
@@ -669,28 +805,46 @@ sequenceDiagram
     participant S as Application service
     participant R as Runner
     participant P as Provider
+    participant Q as Prior-art source
     participant D as SQLite
     U->>S: Start (project, workflow, authorization)
-    S->>S: gate: mode, data declaration, paid approval
-    S->>R: create run (immutable input)
-    loop each of the six stages
+    S->>S: authorize, prerequisites, duplicate check
+    opt configured and opted-in synthetic feasibility start
+        S->>Q: query before run creation
+        Q-->>S: references or error
+    end
+    S->>D: create run with immutable input
+    S->>R: launch owned attempt
+    loop each workflow stage (6 / 4 / 4 / 5)
         R->>P: generate (stage, upstream)
         P-->>R: text + usage
         R->>D: checkpoint (text, provider, sequence)
     end
-    R->>D: terminal outcome + report
-    S-->>U: events, then the snapshot
+    R->>D: terminal outcome, report only if complete
+    S-->>U: sequenced events and snapshots
 ```
 
+</details>
+
 Storage keeps `runs` five columns wide so a build from before the provider work can still read and
-insert rows; the event counter lives in `run_sequences` beside it.
+insert rows; the event counter lives in `run_sequences` beside it. Event sequences are per run,
+not globally unique: `(run_id, sequence)` is the composite key. Revision lineage to its base run
+is stored in the revision payload; that logical edge below is not a separate SQL FK column.
+
+![Projects own runs and intake revisions; events have a composite run ID and sequence key; each run has a sequence counter.](figures/manual-06.svg)
+
+[Open figure 6](figures/manual-06.svg). This is a selected schema/lineage view, not every settings,
+provider or migration table.
+
+<details>
+<summary>Diagram source: selected storage relationships</summary>
 
 ```mermaid
 erDiagram
     projects ||--o{ runs : "has"
     runs ||--o{ events : "appends"
     runs ||--|| run_sequences : "counter"
-    runs ||--o{ document_revisions : "exports"
+    runs ||--o{ document_revisions : "base run in payload"
     projects ||--o{ intake_revisions : "edits"
     runs {
       text id PK
@@ -700,16 +854,18 @@ erDiagram
       text payload
     }
     run_sequences {
-      text run_id PK
+      text run_id PK,FK
       int last_sequence
     }
     events {
-      text run_id FK
+      text run_id PK,FK
       int sequence PK
       text payload
     }
 ```
 
-Nothing in the desktop layer executes a provider: the session actor owns a long-lived Tokio runtime
-and the real runner, and the view layer only sends requests and renders replies. That separation is
+</details>
+
+Nothing in the GPUI view layer executes a provider: the desktop's session actor owns a long-lived
+Tokio runtime and the real service/runner, while views send requests and render replies. That separation is
 why the headless tests can cover the run path without a window.

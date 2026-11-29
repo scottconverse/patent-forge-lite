@@ -1,13 +1,14 @@
 # Historical notes — v0.1.0 and earlier candidates
 
-The release workflow publishes `docs/RELEASE-NOTES-<version>.md` and refuses to publish when it is
-missing. The current release notes are `docs/RELEASE-NOTES-0.2.1.md`; this file is kept for the
-history it records.
+**Historical snapshots, not current release instructions.** Current source/private-beta notes
+are [RELEASE-NOTES-0.2.1.md](RELEASE-NOTES-0.2.1.md). Today's manual diagnostic workflow cannot
+sign or publish; [PACKAGING.md](PACKAGING.md) is the current runbook. No public release body,
+asset or tag is changed by retaining these source snapshots.
 
-Built from revision `9e5d168`. Nothing here is published, tagged or signed; the artifact
-and its SHA-256 are recorded in `docs/RELEASE-MANIFEST.md`. The release workflow publishes
-`docs/RELEASE-NOTES-<version>.md` and refuses when it is missing, so this file is the draft
-record rather than a fallback.
+The first section records the draft at revision `9e5d168`, before signing/publication.
+Its unsigned/unverified statements apply to that snapshot only, not current 0.2.1 status.
+The v0.1.0 section below records the earlier public release. Use the exact current manifest,
+not either snapshot, to identify any present private candidate.
 
 ## New since 0.1.0
 
@@ -87,7 +88,7 @@ administrator rights) and uninstalling never deletes your projects.
 
 These are limitations of the shipped build, not future ideas:
 
-- **Cloud is selectable with a paid approval per run.** The engine has an Anthropic adapter with a fail-closed paid-call
+- **Cloud UI is absent in v0.1.0.** The engine has an Anthropic adapter with a fail-closed paid-call
   gate, but the application offers only Recorded replay and Local. There is no key entry and no
   Cloud run path in the UI.
 - **The Lean setup profile has no usable mode**, because it is Cloud-only and Cloud is not in the
@@ -118,6 +119,5 @@ Analysis needs an inference runtime unless you use recorded replay. Local mode e
 already-installed [Ollama](https://ollama.com) and a model you have pulled; Lite never downloads
 models or starts a runtime for you.
 
-See the [user manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
-for the complete walkthrough, and [docs/STATUS.md](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/STATUS.md)
-for the honest inventory of what is and is not proven.
+The [source user manual](USER-MANUAL.md) and [current status](STATUS.md) now describe 0.2.1;
+they are not a version-pinned v0.1.0 walkthrough. Preserve the published v0.1.0 identity.

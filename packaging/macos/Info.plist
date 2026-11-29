@@ -2,9 +2,8 @@
 <!--
   Patent Forge Lite macOS bundle definition.
 
-  Unsigned, not notarized. v0.1.0 was built by the release workflow; this file is the
-  template the bundler fills in, and `bundle.sh` replaces the version placeholder from the
-  PFL_VERSION environment variable or the tag.
+  Unsigned, not notarized. bundle.sh fills both version fields from
+  [workspace.package].version in Cargo.toml.
   The deployment target below is Lite's chosen floor and must be verified on a
   real runner; the legacy tray's macOS 15 minimum does not apply because Lite has
   no tray-resident lifecycle yet.
@@ -25,7 +24,7 @@
     <key>CFBundleShortVersionString</key>
     <string>__PFL_VERSION__</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>__PFL_VERSION__</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>NSHighResolutionCapable</key>

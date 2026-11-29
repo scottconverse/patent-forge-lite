@@ -1,5 +1,9 @@
 # Native desktop
 
+Applies to the **0.2.1 beta source**. Source capability, historical native acceptance and
+acceptance of the exact supplied signed beta are different things. See [STATUS.md](STATUS.md)
+and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) for current evidence and immutable artifact scope.
+
 ## Brand
 
 The desktop follows the PatentForge visual identity guide:
@@ -51,8 +55,8 @@ Report and Setup; `Ctrl+S` saves; `Ctrl+Q` quits; `Tab`/`Shift+Tab` traverse fie
 
 ## Accessibility and automated acceptance
 
-The interface publishes a real AccessKit tree, so Windows UI Automation (and any
-screen reader) sees the app as structure rather than one opaque window:
+The interface publishes an AccessKit tree for Windows UI Automation and compatible
+assistive technology, rather than only an opaque window. Source roles include:
 
 - Navigation, action buttons, project cards and history rows expose
   `Role::Button` with accessible names and stable `AutomationId`s (`nav-analysis`,
@@ -79,7 +83,7 @@ Two notes for anyone extending this:
    assistive technology unless it sits inside a role'd element, which is why run
    state and notices carry explicit `Role::Status` labels.
 
-'## Report rendering
+## Report rendering
 
 Saved reports render as a document, not raw Markdown: headings keep their
 hierarchy, `**Label:** body` pairs keep the bold lead-in while the body wraps
@@ -93,7 +97,7 @@ bullets, numbered items, fenced code, pipe tables, rules, emphasis runs, unknown
 syntax preserved). Rendering lives in `report_document()` and is deliberately
 block-level: layout risk stays low and text always wraps.
 
-## Launch options'
+## Launch options
 
 ```
 pfl-desktop --replay             select synthetic recorded responses (starts nothing)
@@ -113,14 +117,24 @@ Desktop source currently provides:
 
 - Project list/create/open, saved intake and all nine optional invention-context controls.
 - A custom native text input using the portable Unicode/grapheme editor, UTF-16 IME handling, selection, clipboard, undo/redo, focus and native wrapped text.
-- Explicit synthetic replay or existing-local-runtime configuration. No default or startup inference, runtime spawn, download, model pull or legacy scan.
+- Explicit replay, existing-local-runtime and session-only Cloud/PatentsView configuration.
+  No startup inference or legacy scan. Models → Refresh probes servers/sign-ins and can start an
+  installed-but-stopped Ollama server; no runtime installation or model pull/load/unload.
 - An application-lifetime async session around the shared SQLite store and `WorkflowService`. It serializes UI commands while workflow-owned jobs continue independently.
 - Durable event replay, stage/status/stream display, cancellation, explicit matching-provider resume, saved reports and version history.
-- A native save dialog passing the exact selected run to shared-core Markdown/HTML export. Existing destination files are rejected, never silently overwritten.
+- Native save dialogs for selected-run Markdown/HTML/Word export; revisions/diffs, package export
+  and suffix regeneration. Existing destinations are rejected, never silently overwritten.
+- Models catalogue, workflow choice/fallback, one-run override, final-report-stage assignment,
+  and basic saved-connection name/URL controls. Credentials/picker and live-routing evidence
+  remain limited as described in [PROVIDERS.md](PROVIDERS.md).
 
-The real peers are now integrated into this crate. On Windows x86_64 with the pinned toolchain, `cargo fmt`, `cargo test -p pfl-desktop` (8 editor, 8 state, 7 session) and `cargo clippy -p pfl-desktop --features native --all-targets -- -D warnings` all pass, `cargo check -p pfl-desktop --features native` passes against the real GPUI revision, and `cargo build -p pfl-desktop --features native` produced a linked `pfl-desktop.exe`. That first real compile found one genuine GPUI API mismatch (`FocusHandle::focus` now requires `cx`), which is fixed. The session and its tests are no longer gated behind the native feature, so the actor and single-owner lock tests run headlessly.
-
-No desktop window or GPU trial has been launched, and native keyboard/IME, dialog, rendering and installed behavior remain **not run**. A linked binary is not interactive acceptance; those checks still require an authorized isolated session.
+The actor and profile-lock tests run without the native feature; they use the real shared core.
+Windows has historical native/UIA evidence, but exact final signed beta input, GPU, dialogs,
+install/upgrade/rollback and live-provider checks remain deferred. macOS/Linux build/test evidence
+does not establish installed or interactive support for the public v0.1.0 archives or current
+candidate. Later Mac hardware app-launch and Linux headless records are separate dated proofs,
+not current-beta interactive acceptance. Dated logs retain their recorded revision, not an
+implied rerun after these source-document changes.
 
 ## Safe entry point and execution
 
@@ -138,7 +152,17 @@ Normal startup opens only the dedicated Lite data profile, takes its OS-backed l
 
 The database is `projects.sqlite3`; its sibling lock is held for the process/session lifetime and released by the OS on death. A second owner cannot mark a live owner's runs interrupted. No legacy data/configuration, locks, credentials, ports or processes are reused.
 
-Choose execution in **Execution setup**. Replay requires explicitly synthetic input. Local inference additionally requires a configured on-machine endpoint, an already-installed model and explicit authorization. Configuring never generates. Cloud and paid providers are fail-closed for this slice, with no fallback. Full/Lean are later distribution profiles of this one product, not implemented package claims.
+Choose a baseline mode in **Execution setup**. Replay requires synthetic input; on-machine Local
+requires loopback/model and explicit authorization. Remote Ollama is refused; a remote
+OpenAI-compatible gateway is Cloud-classified. Hosted APIs and subscription CLIs refuse real data;
+metered APIs require paid approval. Configuring/probing is not generation. Configured workflow
+fallback ladders are implemented; single-provider mode does not silently select another destination.
+Full/Lean are setup policies in this one application: Lean refuses Local, Full permits it.
+They are not separate verified installer packages.
+
+Research is separate from generation mode. Configured, opted-in synthetic feasibility research
+queries PatentsView before creating the run, including with replay generation. For offline replay,
+disable research and avoid discovery/configuration probes. Real-invention research is refused.
 
 ## Editing, navigation and reports
 
@@ -152,7 +176,10 @@ The read-only report surface supports selection/copy and Page Up/Down/document-e
 
 Legacy synthetic import is a separate explicit harness operation, never an ordinary startup side effect. Reconstructed historical request metadata is not proof of original prompt inputs. Resume must retain compatible saved provider/model/prompt identity; an incompatible imported run needs an explicit new version instead.
 
-This first slice closes the app when its last window closes and asks the core to shut down its own jobs. It does not implement a tray-resident background lifecycle yet. Quit/interruption must leave recoverable state and cannot terminate independently owned Ollama, PatentForge or DSH.
+The app closes when its last window closes and asks the core to shut down its jobs. There is no
+tray-resident background mode. Quit/interruption leaves committed stages recoverable and does
+not terminate independently owned Ollama, PatentForge or DSH. The explicit discovery-started
+Ollama server is also left running.
 
 The quit guard counts every job this application still owns, in any project or historical run, not only the run the current view shows; navigation never cancels work, so leaving a running analysis behind a different view still warns. `ApplicationSession::active_jobs()` is that app-wide count, and it is covered by a headless test that starts a job, opens an unrelated project, and then asserts the count only drops once the run is terminal.
 

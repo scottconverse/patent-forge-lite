@@ -97,8 +97,8 @@
   .gallery figure{margin:0}
   .gallery figcaption{font-size:.85rem;color:var(--paper-dim);margin-top:10px}
 
-  .install{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-  @media(max-width:900px){.install{grid-template-columns:1fr}}
+  .install{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  @media(max-width:900px){.install{grid-template-columns:minmax(0,1fr)}}
   .platform{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:24px}
   .platform h3{margin-bottom:4px}
   .platform .state{font-size:.8rem;color:var(--hot);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px}
@@ -137,6 +137,7 @@
       <a href="#analyses">Analyses</a>
       <a href="#how">How it works</a>
       <a href="#install">Install</a>
+      <a href="#architecture">Architecture</a>
       <a href="#status">Status</a>
       <a href="USER-MANUAL.md">Manual</a>
       <a class="btn btn-primary" href="https://github.com/scottconverse/patent-forge-lite/releases/latest">Download</a>
@@ -152,7 +153,7 @@
       <p class="lede">
         A standalone desktop application that takes an invention description through four
         real analyses — feasibility, claims, compliance and a full application draft — and
-        hands you documents you can open, edit and file. No browser, no account, no legacy
+        hands you draft documents you can open, edit and review, not file without legal review. No browser, no legacy
         services.
       </p>
       <div class="cta">
@@ -161,8 +162,8 @@
       </div>
       <div class="trust">
         <span>Signed Windows installer (Azure Trusted Signing)</span>
-        <span>Works fully offline in replay</span>
-        <span>Windows is the only interactively verified platform</span>
+        <span>Replay is offline with research off</span>
+        <span>Published v0.1.0 Windows has interactive acceptance</span>
         <span>Open source</span>
       </div>
     </div>
@@ -224,7 +225,7 @@
       </div>
       <div class="step">
         <h3>Choose what does the thinking</h3>
-        <p>Recorded replay (instant, offline, free) or your own Ollama model on this machine. Configuration alone never sends anything. Cloud is implemented in the engine but not yet selectable in the application.</p>
+        <p>Replay needs no model calls. Local loopback models, signed-in subscription CLIs and hosted APIs are listed in Models. Anthropic Cloud is selectable with a session-only key and per-run paid approval. Configuration alone does not authorize a run; off-machine providers accept synthetic data only.</p>
       </div>
       <div class="step">
         <h3>Run and keep</h3>
@@ -250,7 +251,7 @@
       </div>
       <div class="card">
         <h3>Fail-closed providers</h3>
-        <p>No silent fallback, no background calls, no model downloads. Cloud requires per-run paid consent; local requires an on-machine endpoint.</p>
+        <p>No unapproved fallback or model downloads. Automatic uses only its recorded authorized provider plan. Hosted APIs require per-run paid consent; Local requires an on-machine endpoint. Real-invention data is refused off-machine and for external research.</p>
       </div>
       <div class="card">
         <h3>Accessible and keyboard-first</h3>
@@ -263,8 +264,8 @@
 <section id="install">
   <div class="wrap">
     <div class="section-head">
-      <h2>Install</h2>
-      <p>Per-user, no administrator rights, and uninstalling never deletes your projects.</p>
+      <h2>Install the public stable release: v0.1.0</h2>
+      <p>Download exact assets and their checksums from <a href="https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0">v0.1.0</a>. Windows installs per-user without administrator rights; uninstalling preserves projects. The current source manual describes 0.2.1, not every v0.1.0 feature.</p>
     </div>
     <div class="install">
       <div class="platform">
@@ -277,16 +278,23 @@
         <h3>macOS arm64</h3>
         <div class="state">Unsigned · artifacts only</div>
         <p class="small">Unzip, then right-click → Open the first time. Requires macOS 13+.</p>
-        <pre>unzip patent-forge-lite-0.1.0-macos-arm64.zip
+        <pre>unzip patent-forge-lite-v0.1.0-macos-arm64.zip
 open "Patent Forge Lite.app"</pre>
       </div>
       <div class="platform">
         <h3>Linux x86_64</h3>
         <div class="state">Unsigned · artifacts only</div>
         <p class="small">Extract and run. Needs a working GPU and the usual desktop libraries.</p>
-        <pre>tar xzf patent-forge-lite-0.1.0-linux-x64.tar.gz
+        <pre>tar xzf patent-forge-lite-v0.1.0-linux-x64.tar.gz
 ./patent-forge-lite-v0.1.0-linux-x64/pfl-desktop</pre>
       </div>
+    </div>
+    <div class="notice" style="margin-top:22px">
+      <strong>Received a private 0.2.1 Windows beta ZIP?</strong>
+      It is not on public Releases. Use that ZIP's installer, checksum and receipts, and check
+      <a href="RELEASE-MANIFEST.md">the exact candidate manifest</a> before execution.
+      The original double-signed beta retains its original documentation; a documentation-refresh
+      installer has a different hash and separately named ZIP. Signing is not interactive acceptance.
     </div>
     <p class="small muted" style="margin-top:22px">
       Analysis needs an inference runtime unless you use replay. Local mode expects an
@@ -299,8 +307,9 @@ open "Patent Forge Lite.app"</pre>
   <div class="wrap">
     <div class="section-head">
       <h2>New here? Ten minutes, no account and no model</h2>
-      <p>Recorded replay is a canned provider: the four analyses run for real against stored responses and nothing
-         leaves the machine. It is the fastest way to see what the product does before pointing it at a model.</p>
+      <p>Recorded replay runs the workflows against stored synthetic responses, with no model call.
+         Leave optional research off for a fully offline walkthrough. Opted-in external research is a separate
+         synthetic-only request. The steps below describe current 0.2.1 source/private-beta controls.</p>
     </div>
     <pre class="mermaid">
 flowchart LR
@@ -314,7 +323,7 @@ flowchart LR
     G -->|no| I[Try claims, compliance<br/>and the application]
     </pre>
     <ol style="margin-top:22px">
-      <li><strong>Install</strong> for your platform, below.</li>
+      <li><strong>Install</strong> the supplied beta as explained above, or note the older stable release's limits.</li>
       <li><strong>Launch once</strong> — the first launch creates the workspace and tells you where it is.</li>
       <li><strong>Create a project</strong> and fill the intake: title, description, technical field. The nine optional
           context fields improve the output but are not required.</li>
@@ -339,8 +348,8 @@ flowchart TD
     W --> D[SQLite database<br/>one file per workspace]
     D --> R{What will you run?}
     R -->|Recorded replay| OK[Ready: no model needed]
-    R -->|Local model| L[LM Studio or Ollama<br/>running on loopback]
-    R -->|Cloud| K[Model name plus a paid<br/>approval for each run]
+    R -->|Local model| L[Loaded loopback model<br/>LM Studio / Ollama / llama.cpp]
+    R -->|Cloud| K[Session key, model and paid approval<br/>synthetic data only]
     L --> T[Pick endpoint and model<br/>in Execution setup]
     K --> T
     T --> OK
@@ -349,7 +358,7 @@ flowchart TD
       <li>the application launches and shows the workspace path;</li>
       <li>a project opens and its intake saves;</li>
       <li>the mode you intend to use is selected and its prerequisite is satisfied — nothing for replay, a reachable
-          loopback server for local, a model name and a paid approval for Cloud;</li>
+          loopback server for local, a session key, model and paid approval for Cloud;</li>
       <li>the data declaration is set, because every start refuses without it.</li>
     </ul>
     <p><a class="btn btn-ghost" href="https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md#2-set-up-install-and-what-ready-means">Set-up in the manual</a></p>
@@ -360,21 +369,25 @@ flowchart TD
   <div class="wrap">
     <div class="section-head">
       <h2>For technical users</h2>
-      <p>Everything the window can do, the CLI can do headlessly, and an opt-in HTTP surface exposes the same
-         application service. Two rules bite in practice: a token in the query string authorises reads only, and a
-         mutating request carrying a foreign Origin is refused.</p>
+      <p>The CLI is a synthetic replay/local-inference harness plus inspection/settings tools, not desktop feature
+         parity. The opt-in HTTP API uses the same service; shipped <code>serve</code> is replay-only.
+         When a token is configured, mutations need its bearer header. Query authentication is GET-only:
+         exports accept the long-lived read token or a scoped one-use download token; bearer also works.
+         Authenticated mutations reject a foreign Origin. Tokenless mode requires no credential, checks
+         the loopback Host and has no separate Origin check. Prefer bearer/scoped tokens over a long-lived
+         URL token, which can leak through history and logs. See the API contracts for the exact branches.</p>
     </div>
     <pre class="mermaid">
 flowchart LR
     subgraph CLI[pfl-cli]
-      C1[models]
-      C2[run / resume / cancel]
-      C3[inspect / export]
+      C1[models / settings]
+      C2[replay / pipeline / live / resume]
+      C3[inspect / revisions / package]
     end
     subgraph API[HTTP, opt-in]
       A1[GET reads]
-      A2[POST mutating]
-      A3[download tokens]
+      A2[POST start / resume / cancel]
+      A3[export / download tokens]
     end
     CLI --> SVC[Application service]
     API --> SVC
@@ -416,13 +429,14 @@ flowchart TB
     HTTPp --> SVC
     SVC --> WF
     WF --> PROV
-    WF --> RES
+    SVC -. authorized feasibility start before run creation .-> RES
     WF --> DB
     SVC --> EXP
     DB --> EXP
     </pre>
     <p>A run is an immutable input plus a checkpoint per stage, so an interruption costs the unfinished stage and not
-       the run. Storage keeps <code>runs</code> five columns wide so a build from before the provider work can still
+       the run. Feasibility has 6 stages, claims 4, compliance 4 and application 5. Research is separately authorized,
+       synthetic-only and performed by the service before creating a feasibility run. Storage keeps <code>runs</code> five columns wide so a build from before the provider work can still
        read and insert rows, with the event counter in <code>run_sequences</code> beside it.</p>
     <p><a class="btn btn-ghost" href="https://github.com/scottconverse/patent-forge-lite/blob/main/docs/ARCHITECTURE.md">Architecture</a>
        <a class="btn btn-ghost" href="https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md#16-architecture-for-technical-readers">Diagrams in the manual</a></p>
@@ -433,18 +447,21 @@ flowchart TB
   <div class="wrap">
     <div class="section-head">
       <h2>Status, honestly</h2>
-      <p>v0.1.0 is the published release. The repository also carries a 0.2.1 candidate: its installer is built, unsigned
-      and unpublished, its hash is in the release manifest, and nothing in this page should be read as claiming 0.2.1 shipped. This page separates what has been proven from what has not.</p>
+      <p>v0.1.0 remains the only public release. The original private 0.2.1 beta has a signed app inside a signed
+      installer, not an unsigned candidate. Current source docs include a documentation refresh; only the
+      <a href="RELEASE-MANIFEST.md">exact manifest</a> establishes whether refreshed signed bytes exist.
+      Neither source updates nor signing establish final installed/interactive acceptance. No 0.2.1 public release or tag is implied.</p>
     </div>
     <table>
       <thead><tr><th>Area</th><th>State</th></tr></thead>
       <tbody>
         <tr><td>Core engine, four analyses, storage, exports, CLI, API</td><td><span class="ok">Implemented and tested</span></td></tr>
-        <tr><td>Windows desktop</td><td><span class="ok">Built, launched, driven by hand and by automation</span></td></tr>
-        <tr><td>Windows installer</td><td><span class="ok">Built, signed, installed, uninstalled, verified</span></td></tr>
+        <tr><td>Windows desktop</td><td><span class="ok">Historical builds launched/driven by hand and automation; final-beta interactive checks remain deferred</span></td></tr>
+        <tr><td>Windows installer, public v0.1.0</td><td><span class="ok">Built, signed, installed, uninstalled, verified for those historical bytes</span></td></tr>
+        <tr><td>Windows installer, private 0.2.1</td><td><span class="part">Original double-signed beta verified by hash/signature/extraction; final interactive install/upgrade/rollback/uninstall remains deferred. Refreshed-doc provenance is separate.</span></td></tr>
         <tr><td>macOS &amp; Linux desktop</td><td><span class="part">Compiles and passes tests in CI; no interactive acceptance yet</span></td></tr>
-        <tr><td>macOS &amp; Linux packages</td><td><span class="part">Published unsigned; no installed or interactive acceptance yet</span></td></tr>
-        <tr><td>Local inference</td><td><span class="ok">Verified against Ollama on one model</span></td></tr>
+        <tr><td>macOS &amp; Linux packages, public v0.1.0</td><td><span class="part">Published unsigned; no installed or interactive acceptance for those release artifacts. Later Mac hardware/Linux headless records are separate.</span></td></tr>
+        <tr><td>Local inference</td><td><span class="ok">Historical Ollama verification on one model, not rerun on final beta bytes</span></td></tr>
         <tr><td>Cloud inference</td><td><span class="part">Selectable in the desktop with a session-only key and per-run paid approval; verified against a loopback stand-in, not a live endpoint</span></td></tr>
         <tr><td>Live prior-art research</td><td><span class="part">USPTO PatentsView with a session-only key and per-run opt-in; no live query verified yet</span></td></tr>
       </tbody>
@@ -475,7 +492,8 @@ flowchart TB
 
 <script type="module">
   // The diagrams above are ordinary text until this loads: a reader offline, or with scripting off,
-  // still sees the shape of each flow. The CDN is the only external request this page makes.
+  // still sees the source of each flow. Local verification uses the installed Mermaid renderer;
+  // it does not establish that this CDN's Mermaid 10 loaded or that its layout is identical.
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
   mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'strict' });
 </script>

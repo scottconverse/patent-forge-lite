@@ -1,25 +1,42 @@
 # Architecture
 
+Applies to the **0.2.1 beta source**, not to every historical artifact. Public v0.1.0 remains
+unchanged; the original supplied 0.2.1 Windows beta is unpublished and immutable. Source-doc
+updates do not rebuild it. See [current status](STATUS.md), [packaging](PACKAGING.md) and
+[exact-byte provenance](RELEASE-MANIFEST.md) for what was built, signed or actually exercised.
+Protocol/foundation labels such as `CONTRACT-V0.md` are not application release versions.
+
 ## Product and current boundary
 
-Patent Forge Lite is a separate application and repository that coexists with PatentForge. Shared contracts live in `pfl-domain`, persistence in `pfl-storage`, durable execution/providers/research in `pfl-workflow`, the legacy-compatible HTTP surface in `pfl-api`, desktop presentation in `pfl-desktop`, and the synthetic harness in `pfl-cli`. All four analysis workflows (feasibility, claims, compliance, application) are implemented on these crates; live inference, live research, packaging and cross-platform acceptance remain open.
+PatentForge Lite is a separate application that coexists with PatentForge. `pfl-domain` owns
+contracts, `pfl-storage` SQLite, `pfl-workflow` execution/providers/research/documents,
+`pfl-api` the compatibility HTTP surface, `pfl-desktop` GPUI presentation and its session
+actor, and `pfl-cli` the synthetic harness plus inspection/settings/document tools.
 
-Rust owns persistence, workflow execution, provider policy, research, editing, exports and lifecycle. GPUI owns the native desktop. Windows, macOS and Linux are first-class targets from the first build milestone. Do not introduce a browser-hosted interface or require legacy application services as a delivery shortcut.
+All four workflows are implemented: feasibility **6** stages, claims **4**, compliance **4**,
+application **5**. Provider transports include replay, loopback Ollama/OpenAI-compatible servers,
+subscription CLIs and hosted HTTP. PatentsView is an optional live-research adapter; a transport's
+existence is not a successful live-model or live-query acceptance result.
+
+Rust owns persistence, policy, reports, revisions and exports. GPUI is native, not a browser shell.
+Windows x64, macOS arm64 and Linux x86_64 are build targets, not equally verified platforms.
 
 ## Logical boundaries
 
 | Area | Responsibility |
 | --- | --- |
-| GPUI desktop | Projects, invention form, setup/settings, workflow selection, analysis progress, report reader, history, input, focus, selection, clipboard, undo and navigation. |
+| GPUI desktop | Projects, invention form, Models/assignments, setup/settings, workflow selection, progress, report reader, history and native editing/navigation. |
 | Application service | Shared typed commands, queries and events for desktop and the compatibility API. Validation, authorization and idempotency live below the view layer. |
 | Workflow runner | Own jobs independently of windows; immutable run inputs, upstream snapshots, cancellation, checkpointing, resume, attempts, rerun versions and terminal outcomes. |
 | Storage | SQLite repositories, versioned schema, durable relationships, history, usage and transactional checkpoints. Keep secrets out of ordinary event payloads and logs. |
-| Provider and research adapters | Replay, Ollama, authorized Cloud inference and opted-in research. Enforce destinations, data purpose, spend approval, cancellation and explicit known/unknown usage. |
+| Provider and research adapters | Replay; loopback Ollama/OpenAI-compatible inference; signed-in Claude/Codex/Gemini programs; hosted APIs; opt-in PatentsView. Generation and research are separate network decisions. |
 | Import/export adapters | Authorized copy-first legacy import, Markdown/HTML/Word formats, Unicode and edit/version preservation. |
-| Platform adapters | Application paths and identity, single instance, dialogs, credential access, tray/menu, runtime discovery and owned-process shutdown. |
-| Compatibility API | Opt-in, authenticated and configurable binding through the same application service, without imposing the old private service topology. |
+| Platform adapters | Application identity/paths, OS profile lock, dialogs, local discovery and explicit Ollama server startup. No tray-resident lifecycle or model installation/loading. |
+| Compatibility API | Opt-in HTTP through the same service. `pfl-cli serve` hosts replay only; bearer/query/origin rules and non-loopback binding limits are described in [API.md](API.md). |
 
-The coordinator/integration owner controls shared contracts, workspace manifests, lockfile, Git operations and resource-heavy builds. Workers own disjoint modules. The desktop's portable `editor` and `state` modules contain no provider execution; its application-session actor owns a long-lived Tokio runtime and uses the real `WorkflowService`. Navigation changes presentation, not runner ownership.
+The portable desktop `editor` and `state` modules contain no provider execution. The session actor
+owns a long-lived Tokio runtime and the real `WorkflowService`. Navigation changes presentation,
+not runner ownership. The CLI shares the core but does not expose every desktop action as a command.
 
 ## Diagrams
 
@@ -33,12 +50,14 @@ flowchart LR
     Desktop --> Workspace[(SQLite workspace on disk)]
     CLI --> Workspace
     API --> Workspace
-    Desktop -.optional.-> Local[LM Studio / Ollama on loopback]
-    Desktop -.opt-in, paid.-> Cloud[Cloud provider]
-    Desktop -.opt-in.-> Research[Prior-art research]
+    Desktop -.authorized local.-> Local[LM Studio / Ollama / llama.cpp<br/>loopback server]
+    Desktop -.synthetic, paid approval.-> Cloud[Hosted HTTP API]
+    Desktop -.synthetic, own sign-in.-> Subscription[Claude / Codex / Gemini CLI]
+    Desktop -.separate research opt-in.-> Research[USPTO PatentsView]
 ```
 
-Component boundaries, in the order a request travels.
+Component boundaries. An authorized feasibility start may query research before creating the run;
+research is not a model-stage call beneath the runner.
 
 ```mermaid
 flowchart TB
@@ -46,7 +65,7 @@ flowchart TB
     Session --> Service[Application service]
     Service --> Runner[Workflow runner]
     Runner --> Providers[Provider adapters]
-    Runner --> Research[Research adapters]
+    Service -.opt-in, before launch.-> Research[Research adapters]
     Runner --> Store[Storage]
     Service --> Exports[Exporters]
     Store --> Db[(SQLite)]
@@ -56,24 +75,41 @@ flowchart TB
 
 The domain contract identifies project, run, version, attempt and stage. Snapshot invention input, prompt version, provider/model and research policy for each new run. Intake includes all nine legacy optional context fields, not only title/description; collapsed optional controls must preserve their values. Use secret references, not credential material.
 
-Commands cover preparation/estimate, authorized idempotent start, cancellation, checkpoint resume, rerun-as-version and export. Queries cover snapshots, history and saved artifacts. Subscriptions replay sequenced events after a known sequence number and never start or resume work.
+Commands cover authorized idempotent start, cancellation, checkpoint resume, rerun-as-version,
+suffix regeneration, revision selection and export. Usage-based cost estimates may be unknown.
+Queries cover snapshots/history/artifacts; sequenced event polling never starts or resumes work.
+The service checks consent/prerequisites and duplicate starts before optional research, snapshots
+its references, creates the immutable run, then launches the owned attempt.
 
-Persist a completed checkpoint before announcing its durable completion. Navigation changes subscriptions, not execution ownership. Reopening a project must not issue another model request. Distinguish cancelling, cancelled, failed, interrupted and completed states. An interruption before the first completed stage must remain recoverable.
+Completed checkpoint text, usage and checkpoint event commit together. Streaming deltas are not a
+completed result. Reopening a project issues no generation. Outcomes distinguish cancelling,
+cancelled, failed, interrupted, truncated and completed. A missing terminal frame or disallowed
+stop reason is incomplete, not successful. Interruption before stage 1 is recoverable.
 
-Closing a window and explicitly quitting are different operations. Quit must checkpoint or mark interruption and stop only application-owned work. Never terminate an independently managed Ollama instance or an existing PatentForge/DSH process.
+The current last-window close quits the app; there is no tray mode. Shutdown cancels and awaits
+owned attempts, preserving committed stages. Quit warns about active work across all projects.
+It does not terminate an independently managed Ollama/PatentForge/DSH process; even an Ollama
+server started by Models → Refresh is left running.
 
 ## Desktop delivery
 
-The first slice covers the project browser, intake/editor, running view, saved report/history, settings/setup and export interaction. Later slices add the remaining research and drafting views without dropping them from scope.
+The desktop includes the four workflows, project intake, history, report rendered/source views,
+Markdown/HTML/Word export, revisions/diffs, package export, suffix regeneration, Models,
+assignments/one-run override and session-only Cloud/PatentsView configuration.
 
-The desktop source uses a custom `EntityInputHandler` backed by a portable grapheme-safe buffer, UTF-16/IME composition, undo/redo and native shaped/wrapped text. Saved reports use the same surface read-only, with selection, copying and document scrolling, not an HTML iframe. Verify actual OS input, focus, clipboard and long-report behavior in an authorized native session; portable tests do not establish that evidence.
+Native input uses `EntityInputHandler`, a grapheme-safe buffer, UTF-16/IME composition, undo/redo
+and shaped/wrapped text. Reports render through a native Markdown block renderer; source view
+uses the read-only text surface. Neither is an HTML iframe. Headless editor tests do not establish
+OS input/clipboard/GPU behavior on the final beta bytes.
 
-Full and Lean will share the same implementation and candidate revision as later distribution work:
+Full and Lean are implemented setup policies in the same application, not separate verified packages:
 
-- **Lean:** Cloud-first setup, no automatic Ollama acquisition.
-- **Full:** Local/Cloud choice, system/model readiness, existing-model reuse and explicitly authorized runtime/model acquisition.
+- **Lean:** refuses Local inference; replay and off-machine modes remain subject to normal consent.
+- **Full:** allows Local and Cloud modes. Models → Refresh may start installed-but-stopped Ollama.
 
-Do not make a Full launch install software, pull a model or send invention data implicitly. Readiness checks must distinguish inspection from authorized side effects.
+No profile installs runtimes or pulls, loads or unloads models. Discovery probes availability,
+whereas starting a server is a side effect of the explicit Refresh action, not normal startup.
+See [providers](PROVIDERS.md) for implemented assignment controls and remaining limits.
 
 ## Coexistence and data safety
 
@@ -81,25 +117,70 @@ Select distinct application/bundle identifiers, install destinations, writable d
 
 The first desktop uses application ID `com.scottconverse.patentforgelite` and a dedicated `patent-forge-lite` directory under the platform's per-user data base. A held OS file lock, not a stale create-only sentinel, excludes another owner of the same Lite profile before startup recovery. It is unrelated to legacy locks and ports.
 
-Legacy import is an explicit later operation: authorized consistent backup including committed WAL data, migration of a separate copy, a schema ledger, validation, then atomic activation. Repeating or interrupting import must preserve a usable original and avoid duplicate records. Preserve relationships, history, edits, settings and model references. If credential import fails, retain the original ciphertext and offer re-entry without blocking project recovery.
+Legacy preview/copy-first migration and repeat/interruption protection are implemented and tested
+on synthetic fixtures. Real-data import/cutover is not authorized by ordinary startup or these
+tests. Reconstructed historical metadata is not proof of original per-run prompts/providers.
 
 Existing integrations remain on PatentForge until an explicit compatibility/cutover decision. HTTP contract parity alone does not prove compatibility with launchers that expect legacy executables and multiple processes.
 
 Synthetic migration fixtures can demonstrate imported projects/history without touching private installations. Legacy history may lack original per-run prompt/provider snapshots; reconstructed import metadata must not be presented as proof of the original request, and incompatible imported runs cannot be silently resumed with new prompts or destinations.
 
+## Data/privacy policy
+
+Exactly one synthetic/real declaration is required. Real inventions are restricted to on-machine
+Local inference: replay produces synthetic text, and off-machine APIs, subscription CLIs and
+research refuse real data. Remote Ollama is refused; a remote OpenAI-compatible gateway is
+Cloud-classified, not “remote Local.” Metered APIs need fresh paid approval per run/resume/regeneration.
+Subscription CLIs own their sign-in state; application API keys remain session-only.
+
+Replay generation is offline, **not an unconditional promise that selecting Replay prevents every
+network action**. Separately opted-in synthetic research sends a title/technical field to
+PatentsView; discovery/configuration probes can also contact endpoints. Turn research off and
+avoid discovery/probes for a fully offline replay demonstration. Generic HTTP research is a
+loopback-only verification adapter.
+
 ## Platform and distribution evidence
 
-| Target | Starting coverage and open evidence |
+| Target | Current distribution and evidence boundary |
 | --- | --- |
-| Windows | Native build and acceptance required. Legacy installer bootstrap headers do not establish application CPU coverage. Select and verify the Rust target rather than inferring it from the old installer. |
-| macOS | Preserve confirmed arm64 coverage. Legacy minimum-OS metadata conflicts; resolve support floors through native validation and an explicit support decision. Intel/universal expansion is not established by existing evidence. |
-| Linux | Preserve confirmed x86_64 coverage. Validate actual OS/driver requirements and desktop-session behavior, rather than assuming AppImage creation proves compatibility. |
+| Windows x64 | Public v0.1.0 and private original 0.2.1 beta use separately signed app/installer bytes; exact final-beta interactive checks remain deferred. |
+| macOS arm64 | Public v0.1.0 unsigned ZIP; no installed/interactive acceptance. Source build metadata is separate from unchanged public archives. |
+| Linux x86_64 | Public v0.1.0 unsigned tar archive; no installed/interactive acceptance. GPU/desktop behavior is not proved by headless tests. |
 
-Pin Rust and GPUI before implementation builds. Derive OS and graphics requirements from that revision and actual results. Do not silently raise a promised support floor.
+Rust and GPUI are pinned in the repository. Target declarations and historical CI results do not
+prove installed support. Use [the manual](USER-MANUAL.md#2-set-up-install-and-what-ready-means)
+for actual archive names/layout; DMG/AppImage delivery is not the shipped package contract.
 
-Build all three platforms from the start. Existing workflow runner labels are not evidence of available or authorized runners. Obtain native runner access and isolated interactive sessions before promising installed results, while independent work continues.
+Windows signing ownership is established: the existing CivicCast intake signs the app first and
+installer second. The repository's manual CI builder produces unsigned diagnostics only.
+Publication/tagging is a separate authorized operation; source-document edits authorize neither.
 
-Package Full and Lean from one integrated revision into Windows Setup EXEs, macOS DMGs and Linux AppImages. Separate private artifact preparation from signing, tagging, upload and publication. Windows signing-policy ownership and macOS signing/notarization remain later decisions. Preserve any applicable maintainer review and signing approval requirements.
+## Offline diagrams and reproducible maintenance
+
+The manual embeds six checked-in, self-contained SVGs under `docs/figures/manual-01.svg` through
+`manual-06.svg` and retains their Mermaid source. The installer allowlists these user figures,
+not maintainer evidence or the renderer/dependencies.
+
+Use an existing Mermaid UMD bundle and Playwright/Chromium installation, with no online renderer:
+
+```powershell
+$env:MERMAID_BUNDLE = '<installed-mermaid>/dist/mermaid.min.js'
+$env:PLAYWRIGHT_MODULE = '<installed-node_modules>/playwright'
+$env:CHROME_PATH = '<installed-chromium>/chrome.exe'
+node scripts/render-mermaid.cjs --self-test
+node scripts/render-mermaid.cjs --check-figure-sources
+node scripts/render-mermaid.cjs --write-manual-figures README.md docs/ARCHITECTURE.md docs/USER-MANUAL.md docs/index.html
+node scripts/render-mermaid.cjs --check-manual-figures README.md docs/ARCHITECTURE.md docs/USER-MANUAL.md docs/index.html
+```
+
+Run from the repository root. The source check needs no browser; it checks source hashes, local
+embeds/alt text and safety strings, not render geometry. Generation uses Mermaid 12.3.0 with
+deterministic IDs and rough-shape seeds, text labels, fixed rendering settings, and no timestamps
+or network requests. Use the same Mermaid/Chromium/font
+versions to reproduce bytes; a deliberate tool upgrade may change layout and requires review.
+The tool rejects unsafe SVGs, empty targets and render failures. It does not claim that the site's
+separate CDN renderer or GPUI has been visually tested. A future diagram edit must regenerate and
+check the six offline figures as well as render every active Markdown/HTML target.
 
 ## Validation and legal constraints
 
@@ -107,4 +188,6 @@ Use synthetic/recorded adapters first, then real authorized local inference thro
 
 Keep core tests, native builds, native interaction, live providers, packages and installed results separately identified. Headless browser tests do not validate GPUI or OS integration. Do not turn renderer selection into a framework trial or GPU benchmark project.
 
-No source license is selected here. Review applicable licenses and notices before bringing in legacy material. Preserve prompt text/provenance, required attribution, prompt-license obligations, notices and disclaimers; source and prompt licensing must not be conflated.
+The application source is **MIT** (`LICENSE`), prompt templates **CC BY-SA 4.0**
+(`LICENSE-PROMPTS`), and Barlow fonts **SIL OFL**. Preserve separate attribution/notices and prompt
+provenance. Output is research assistance, not legal advice; drafts are not for filing.

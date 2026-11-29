@@ -1,5 +1,9 @@
 # Workflow execution
 
+Applies to the **0.2.1 beta source**. This is the current execution contract; dated foundation
+notes and earlier test logs retain their own revision scope. Public v0.1.0 and the supplied
+original beta installer are not rebuilt by a documentation change.
+
 ## The four workflows
 
 One run belongs to exactly one workflow. Stage numbering restarts at 1 inside each
@@ -41,9 +45,10 @@ Async facade methods:
   `save_intake(ProjectId, Intake)`, `settings()`, `save_settings(Settings)`.
 - `start_project(ProjectId, String, Authorization)` snapshots current intake,
   provider and embedded prompts, then starts with the supplied idempotency key.
-- `start(NewRun)`, `resume(RunId)`, `rerun(RunId, NewRun)`, `cancel(RunId)`,
+- `start(NewRun)`, `resume(RunId, Authorization)`, `rerun(RunId, NewRun)`, `cancel(RunId)`,
   `execute(Command)`. Rerun creates a complete new version with a source link;
-  stage-selective reruns remain later parity.
+  `regenerate_from(RunId, Stage, Authorization)` regenerates a suffix in a new version.
+  Earlier committed stages are carried unchanged; arbitrary sparse-stage regeneration is not supported.
 - Read-only `run(RunId)`, `history(ProjectId)`, `report(RunId)` and
   `events(Subscribe)`. Events are durable cursor polling, not a task-owning stream.
 - `recover_interrupted()` only during app startup before commands; reads never
@@ -67,7 +72,7 @@ request future before permitting replacement.
 Inputs, exact provider destination/model, authorization and prompt hashes are
 immutable per run. Resume rejects a different provider or prompt snapshot.
 Completed stages form a contiguous prefix; resumed attempts reuse that prefix,
-including interruption before stage 1 and after stage 6 but before finalization.
+including interruption before stage 1 and after the workflow's last stage but before finalization.
 The same run ID/version remains selected. New idempotency keys are explicit new
 runs, not an implicit effect of navigation or subscription.
 
@@ -98,14 +103,18 @@ recorded delays and gated synthetic providers to cover cancellation races.
 installations, launch/stop runtimes, inspect secrets, pull models or make requests.
 Actual calls use cancellable direct `/api/chat` NDJSON with the selected model,
 no tools, no research calls, no redirects/proxies, and no alternate destination.
-HTTP credentials/query/fragment in the endpoint are rejected. A remote endpoint
-is explicitly remote even though the inference-provider kind is `Local`;
-`is_on_machine()` distinguishes loopback. No model availability is fabricated.
+HTTP credentials/query/fragment in the endpoint are rejected. **Remote Ollama endpoints are
+refused**; `is_on_machine()` reports the validated loopback destination. No availability is fabricated.
+
+`OpenAiCompatibleProvider` covers LM Studio, llama.cpp and compatible `/v1` gateways. A loopback
+URL is Local; a remote URL is Cloud-classified, not “remote Local.” Claude/Codex/Gemini CLI
+adapters use the operator's programs/sign-ins but send prompts off-machine. Models/assignments,
+one-run overrides and configured fallback are described in [PROVIDERS.md](PROVIDERS.md).
 
 Every entry path needs an explicit data declaration: synthetic test material or a
 real-invention acknowledgement, never both. A real-invention run is local-only: Cloud
-and prior-art research both refuse it, because either would send the invention off the
-machine.
+and subscription CLIs and prior-art research refuse it, because they would send invention text
+or a revealing title/technical field off-machine.
 
 Local inference additionally requires explicit authorization for the immutable
 endpoint/model. Cloud requires a paid approval **for that run**, carried in the run's own
@@ -113,15 +122,20 @@ authorization and checked by the service: a stored approval is not reused by res
 regeneration, both of which take a fresh one. Credential presence never authorizes a call,
 and a run without the approval boolean is refused before any provider request.
 
-Research is opt-in per run. Without the opt-in no query is made; with it the recorded
+Research is separately opt-in per run, including when generation uses replay. Without the opt-in
+no query is made; with it the recorded
 references are snapshotted into the run input and rendered under "USPTO Prior Art Results".
-The query happens only after authorization and the idempotency check pass, so a refused
-start sends nothing, and shutdown can cancel a query in flight.
+The query happens only for configured, opted-in feasibility starts, after authorization and the
+idempotency check but **before run creation/launch**. Shutdown can cancel a query in flight.
+Replay generation alone is offline; replay plus research is not. The generic HTTP source is
+loopback-only verification; PatentsView is the live adapter. Live query acceptance of the
+original beta remains deferred.
 
 NDJSON output preserves UTF-8 across network boundaries; real token counts come
-from Ollama completion fields and remain unknown when absent. This slice's
-domain has no monetary ledger; it must not present unknown costs as free.
-Local generation uses the explicit first-slice 32,000 output-token cap; Cloud uses 16,000, which is above the largest prompt target. A richer
+from Ollama completion fields and remain unknown when absent. `cost.rs` supports usage-based
+estimates and rate labels; missing usage/rates yield unknown, not zero. Pre-run cost is not
+invented, and historical rates need verification before paid use.
+The Ollama adapter uses a 32,000 output-token cap; Anthropic uses 16,000, above the largest prompt target. A richer
 immutable inference-settings contract is later parity.
 
 ## Reports and boundaries

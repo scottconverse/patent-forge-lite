@@ -39,12 +39,25 @@ about their install, signing or live-provider behavior.
 - `pfl-desktop.exe`, the verified signed app;
 - `README.txt` from `packaging/windows/README.txt`;
 - `docs/USER-MANUAL.md` and `docs/API.md` (the manual's relative API link resolves);
+- exactly `docs/figures/manual-01.svg` through `docs/figures/manual-06.svg`, named individually
+  in the recipe (not `manual-*.svg`, which would admit `00`, `07` or other unreviewed files);
 - root MIT/CC licences, legal notice and third-party notices;
 - prompt templates with their attribution, icons and Barlow fonts with `fonts/OFL.txt`.
 
 No recursive docs wildcard is permitted. Maintainer handoffs, manifests, signing instructions,
 screenshots and **all `docs/evidence`** stay out of the installer. The old Inno `Excludes`
 pattern did not exclude evidence; source inspection alone was not proof. Verify extraction.
+
+The current source payload is **53 files**. The original double-signed beta's **47 files**
+and packaging revision `7e7d069c4774f2f81e48595415a94881718d5c71` remain a historical
+exact-byte record. That installer has older docs and no figures. Verify its historical
+identity with the validator/source at that pinned revision; it is supposed to fail the
+live current-source check after this refresh. Never add a comparator exception to bless it.
+
+The refreshed private ZIP, if independently verified, is separately named and recorded
+in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md). Do not overwrite the original ZIP, receipts,
+candidate record or verification summary. Freeze the reviewed manual/API/figures and installer
+inputs in a clean packaging commit before building; later proof-only commits do not rebuild them.
 
 ```powershell
 python scripts/check-windows-package.py --self-test
@@ -102,7 +115,7 @@ deliberately deferred to beta.
    commit does not change where an existing binary was built. Record shipped file hashes at
    packaging time; source equivalence of Rust code alone says nothing about embedded docs.
 6. Nonexecutingly extract the new unsigned installer. Require the exact signed app hash, both
-   user docs, all notices/fonts/prompts, and **no evidence/unlisted file** before signing.
+   user docs and six figures, all notices/fonts/prompts, and **no evidence/unlisted file** before signing.
 7. Send this exact rebuilt installer to a **different** CivicCast draft intake, record its
    unsigned hash, dispatch the same workflow and identify its exact run. Verify the returned
    signed installer with the same checker, independent installer expectations and its own receipt.

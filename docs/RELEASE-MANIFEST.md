@@ -1,7 +1,23 @@
-# Windows candidate manifest
+# Windows beta manifest: exact original and documentation-refresh scope
 
 This is exact-byte provenance, not a claim that every artifact was built from the current HEAD.
 The only public release remains **v0.1.0**, unchanged. No new tag/release is created by this pass.
+
+## Documentation-refresh source, 2026-11-29
+
+The source recipe now carries **53 files**, including six offline manual SVGs and corrected
+manual/API content. The original signed installer and ZIP recorded below contain **47 files**
+with older docs and no figures. Their hashes, receipts, candidate pins and evidence are
+preserved unchanged as historical proof, not reassigned to the refreshed source.
+
+A separate private documentation-refresh build/signing has been authorized. Its exact packaging
+commit, signed installer hash, receipts, extraction proof and separately named
+`patent-forge-lite-0.2.1-windows-x64-docs-refresh.zip` will be recorded only after independent
+verification. **This source update alone is not proof that a refreshed signed bundle exists.**
+The original payload is expected to fail today's exact current-source validator. For historical
+verification use its pinned `7e7d069` packaging source/validator, not a weakened live comparator.
+
+## Original 47-file beta provenance (immutable)
 
 | Field | Value |
 | --- | --- |
@@ -20,7 +36,7 @@ The acceptance gate checks runtime-source equivalence, not identity of the insta
 `check-publication.ps1` additionally checks packaging revision, exact extracted payload bytes,
 intended tag/version and both signatures against independently known intake values.
 
-## Verified signed application
+## Original verified signed application
 
 | Item | Exact value |
 | --- | --- |
@@ -37,7 +53,7 @@ The signed app is reusable only
 after the exact run, intake asset, unsigned hash, signed hash/size, receipt and live
 Authenticode checks agree. A newer HEAD must never be substituted as its build revision.
 
-## Verified clean installer
+## Original verified clean installer
 
 | Item | Exact value |
 | --- | --- |
@@ -65,13 +81,13 @@ reviewed machine-readable pins are in [RELEASE-CANDIDATE-0.2.1.json](RELEASE-CAN
 The exact-payload check is run against a fresh clean checkout: a Git-equivalent older working
 copy can still have different physical line endings. Neither executable was installed or run.
 
-## Workstream delivery (not a public release)
+## Original workstream delivery (not a public release)
 
 Shared File Space path: `patent-forge-lite/patent-forge-lite-0.2.1-windows-x64.zip`, revision 1,
 7,261,530 bytes, SHA-256 `c624ec1ea03f7adf49407a0ab8afee0225d301ba279d6bda743851953045b0e1`.
 It contains the installer, its checksum, application/installer signing receipts and the
 verification summary. The installer remains unpublished and untagged; human/live beta checks
-below remain open.
+below remain open. This original ZIP does not contain the documentation refresh.
 
 ## Superseded or rejected installers (never publish)
 

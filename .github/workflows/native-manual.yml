@@ -43,6 +43,16 @@ jobs:
           host="$(rustc -vV | awk '/^host:/ {print $2}')"
           test "$host" = "${{ matrix.target }}"
       - run: cargo fmt --all -- --check
+      - name: Documentation, links and product-version regressions
+        run: python scripts/check-documentation.py --self-test
+      - name: Offline manual figure source and safety regressions
+        run: |
+          node scripts/render-mermaid.cjs --self-test
+          node scripts/render-mermaid.cjs --check-figure-sources
+      - name: macOS bundle version and target-path fixtures (no app launch)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: bash scripts/test-macos-bundle.sh
       - name: Candidate workflow safety and negative cases
         if: runner.os == 'Linux'
         shell: bash

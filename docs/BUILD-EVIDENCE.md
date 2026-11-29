@@ -1,5 +1,16 @@
 # Build and acceptance evidence
 
+**Historical development log.** Sections below retain the revisions, versions, measurements
+and limitations recorded on their dates. “Not run,” unsigned/0.2.0 candidate, HTTP writes
+unverified and planned-platform statements are not current status and do not describe the
+final private beta or refreshed documentation package.
+
+For current scope use [STATUS.md](STATUS.md), [ACCEPTANCE.md](ACCEPTANCE.md),
+[API-CONTRACTS.md](API-CONTRACTS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
+In particular, HTTP writes have integration coverage; the older E4 script measured reads only.
+Original versus refreshed 0.2.1 bytes and current interactive/live deferrals are recorded
+separately. No historical test count or package hash here is reassigned to a newer commit.
+
 ## Foundation
 
 Base bootstrap: `bb48ae813242bd3ed4403d5da9aeecaf901d80a4`.
