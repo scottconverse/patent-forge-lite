@@ -10,12 +10,51 @@ manual/API content. The original signed installer and ZIP recorded below contain
 with older docs and no figures. Their hashes, receipts, candidate pins and evidence are
 preserved unchanged as historical proof, not reassigned to the refreshed source.
 
-A separate private documentation-refresh build/signing has been authorized. Its exact packaging
-commit, signed installer hash, receipts, extraction proof and separately named
-`patent-forge-lite-0.2.1-windows-x64-docs-refresh.zip` will be recorded only after independent
-verification. **This source update alone is not proof that a refreshed signed bundle exists.**
+A separate private documentation-refresh bundle is now verified and delivered, as recorded below.
+It is **not a public release or tag**, and the final interactive/live beta checks remain deferred.
 The original payload is expected to fail today's exact current-source validator. For historical
 verification use its pinned `7e7d069` packaging source/validator, not a weakened live comparator.
+
+## Verified 53-file documentation-refresh delivery
+
+| Item | Exact value |
+| --- | --- |
+| Version / variant | `0.2.1` / `docs-refresh` |
+| Packaging commit | `0bf6050556b58523cfade075ee8a4fae34e37bca` |
+| Application | Reused exact signed `fcca3117…` app below, run [46228096460](https://github.com/scottconverse/civiccast/actions/runs/46228096460); no app rebuild or new build-commit attestation |
+| Installer intake | `patent-forge-lite-0.2.1-x64-docs-refresh-UNSIGNED.exe` |
+| Unsigned SHA-256 / bytes | `e2aa7b2a1017e912d5c468e548425c972d92b635e177e0045f57d26a65a9f72c` / 7,776,293 |
+| Installer signing run | [46279550689](https://github.com/scottconverse/civiccast/actions/runs/46279550689), successful |
+| Signing workflow revision | `d5ef02d87a55ba5d19850dfa6f63fdcdb7a79bac` |
+| Delivery installer | `patent-forge-lite-0.2.1-x64.exe` |
+| Signed SHA-256 / bytes | `61a142318cff555eae0881222bcbbf57cde6fbf34facc53b830709aade81e388` / 7,791,928 |
+| PE file / product version | `0.2.1` / `0.2.1` |
+| Returned signing artifact | `15317805816`, archive SHA-256 `65aefdcda871231d64586455dbd359c54936c4e1ca8dff709120cb8e141977d5` |
+| Signatures | App and installer independently Authenticode `Valid`, exact Scott Converse publisher, matching per-file receipt certificate and Microsoft timestamp; SignTool zero errors/warnings |
+
+Independent fresh nonexecuting extraction of the exact unsigned and signed installers found
+**53/53 identical payload hashes**, also equal to the pre-signing inventory. The signed app is
+the independently pinned app; **52/52 non-app files equal the frozen packaging source**.
+All six standalone SVGs opened offline headlessly with JavaScript disabled and zero non-file
+requests. No evidence/unlisted file shipped. The privacy heuristic found zero hits in 48
+text/SVG files; it is not a scan of binaries or unknown secret formats.
+
+The full read-only `check-publication.ps1` passed with independent run/asset/hash/size pins,
+actual signatures, checksums and a fresh extraction. The old 47-file candidate is refused
+against current packaging; no freshness comparison was weakened.
+
+Shared File Space: **`patent-forge-lite/patent-forge-lite-0.2.1-windows-x64-docs-refresh.zip`**,
+revision 1, **7,284,551 bytes**, SHA-256
+`a0c82dfce9f42dc900aa77017a852a1a066be28d1533d7c187dd9211fadf9d8d`.
+Its five entries are the installer, its checksum, both raw signing receipts and the verification
+summary. Shared ZIP hash/size, exact entry set, contained installer hash/size and support-file
+bytes were independently verified. The original ZIP below remains unchanged.
+
+Pins: [RELEASE-CANDIDATE-0.2.1-DOCS-REFRESH.json](RELEASE-CANDIDATE-0.2.1-DOCS-REFRESH.json).
+Sanitized evidence: [verification summary](evidence/signing/2026-11-29-docs-refresh/verification-summary.json)
+and [installer checksum](evidence/signing/2026-11-29-docs-refresh/patent-forge-lite-0.2.1-x64.exe.sha256).
+Neither executable was installed or run. Later metadata-only commits do not change this
+packaging commit or the delivered bytes.
 
 ## Original 47-file beta provenance (immutable)
 

@@ -1,0 +1,68 @@
+{
+  "result": "PASS",
+  "version": "0.2.1",
+  "variant": "docs-refresh",
+  "packaging_revision": "0bf6050556b58523cfade075ee8a4fae34e37bca",
+  "signing_workflow_revision": "d5ef02d87a55ba5d19850dfa6f63fdcdb7a79bac",
+  "signing_workflow_blob": "ec3a5b4a3edcc7e1c2f16b958a6a78b92de8e78a",
+  "signer_artifact": {
+    "id": 15317805816,
+    "archive_digest": "sha256:65aefdcda871231d64586455dbd359c54936c4e1ca8dff709120cb8e141977d5"
+  },
+  "application": {
+    "run": "46228096460",
+    "asset": "pfl-desktop-0.2.1-UNSIGNED.exe",
+    "unsigned_sha256": "6f4d346d54be5326a511ccb8cfa0bfa4ae14cc7001ead6c47e881e5fa13ce838",
+    "signed_sha256": "fcca311785bd973edddcc975c7e6d2c2759e5e3edf7b96f3722604b0a0e15bf8",
+    "bytes": 22299408,
+    "authenticode": "Valid",
+    "exact_publisher": true,
+    "microsoft_timestamp": true,
+    "signtool": "PASS",
+    "receipt_matches": true
+  },
+  "installer": {
+    "run": "46279550689",
+    "asset": "patent-forge-lite-0.2.1-x64-docs-refresh-UNSIGNED.exe",
+    "unsigned_sha256": "e2aa7b2a1017e912d5c468e548425c972d92b635e177e0045f57d26a65a9f72c",
+    "signed_sha256": "61a142318cff555eae0881222bcbbf57cde6fbf34facc53b830709aade81e388",
+    "bytes": 7791928,
+    "authenticode": "Valid",
+    "exact_publisher": true,
+    "microsoft_timestamp": true,
+    "signtool": "PASS",
+    "receipt_matches": true,
+    "pe_file_version": "0.2.1",
+    "pe_product_version": "0.2.1"
+  },
+  "extraction": {
+    "method": "innounp 2.71.4, no execution",
+    "payload_files": 53,
+    "payload_file_hashes_equal_before_and_after_signing": 53,
+    "non_app_files_equal_to_packaging_snapshot": 52,
+    "docs": [
+      "docs/API.md",
+      "docs/USER-MANUAL.md"
+    ],
+    "figures": [
+      "docs/figures/manual-01.svg",
+      "docs/figures/manual-02.svg",
+      "docs/figures/manual-03.svg",
+      "docs/figures/manual-04.svg",
+      "docs/figures/manual-05.svg",
+      "docs/figures/manual-06.svg"
+    ],
+    "offline_figure_open_count": 6,
+    "offline_figure_non_file_requests": 0,
+    "figure_javascript_disabled": true,
+    "evidence_files": 0,
+    "privacy_heuristic_counts": {
+      "windows_user_home_path": 0,
+      "posix_user_home_path": 0,
+      "credential_shaped_token": 0
+    },
+    "text_files_scanned": 48,
+    "privacy_limitations": "Text heuristics only; not a scan of binaries/images or unknown secret formats."
+  },
+  "interactive_verification": "Deferred to beta. Neither the installer nor the application was executed."
+}

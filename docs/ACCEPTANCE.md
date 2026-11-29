@@ -6,7 +6,7 @@ grouped by phase. Historical installed/mock/hardware rows retain their original 
 **Documentation refresh, 2026-11-29:** current source corrects the audit's D01–D11 and adds
 six offline manual figures. The source package now has 53 files; the immutable original signed
 beta has 47 files and older docs. [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) separately records
-original versus any verified refreshed installer/ZIP. A passing matrix check establishes neither
+original versus the independently verified refreshed 53-file installer/ZIP. A passing matrix check establishes neither
 current payload equality nor installed/interactive acceptance. Today's exact publication
 gate must refuse the old package against the refreshed source.
 
@@ -188,7 +188,7 @@ Anything installed writes its JSON and, where relevant, its request log into
 | The candidate builder is manual/read-only and labels unsigned diagnostics; the pre-publication check requires intended tag/version/source agreement | YAML semantics + policy tests | pass — F-005, F-006; no automatic tag or release publishing |
 | Signing uses CivicCast's established intake; independent run/asset/unsigned and signed hash/size pins, exact publisher, timestamp and checksum line are required | receipt policy tests; scope `docs/evidence/signing/README.md` | pass — policy coverage is separate from exact-byte acceptance; no Azure setup here |
 | Final double-signed Windows candidate: interactive install, upgrade, rollback, uninstall and retained data | beta verification deferred | **not verified** — historical 12/12 is scoped by `docs/evidence/upgrade/HISTORICAL-20261129.md` to superseded single-signed `612ab07a…`, never the rebuilt candidate |
-| Signature status recorded truthfully | exact-run signatures/checksums; `docs/evidence/signing/2026-11-29-clean-beta/verification-summary.json` | pass — clean installer `ed2a1f36…` and embedded app verified; published v0.1.0 unchanged; rejected bytes remain distinguished |
+| Signature status recorded truthfully | exact-run signatures/checksums; original `docs/evidence/signing/2026-11-29-clean-beta/verification-summary.json` and refresh `docs/evidence/signing/2026-11-29-docs-refresh/verification-summary.json` | pass — original `ed2a1f36…` preserved; refreshed `61a14231…` has 53 verified payload files and the same exact signed app; neither is interactive acceptance; published v0.1.0 unchanged |
 | Licence metadata agrees with the committed licence | run, `cargo metadata` reports MIT for every crate (`license` field, not only a metadata key) | pass — F-045 |
 | Historical macOS artifact, separate from this Windows candidate | — | **blocked — authorization** — an unsigned, unnotarised `.app` of `bb68c0f` exists locally (`e852fc22…`); no publication or current-Windows equivalence is implied |
 | Historical Linux artifact, separate from this Windows candidate | run in CI (`ubuntu-24.04`): release build, tarball, SHA-256 | pass — `patent-forge-lite-v0.2.1-linux-x64.tar.gz`, `7e9046ed…`, source `3535022`, uploaded as a build artifact |

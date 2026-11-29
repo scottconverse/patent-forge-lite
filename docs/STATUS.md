@@ -15,11 +15,14 @@ offline manual figures. The current Windows source allowlist has **53 files**. T
 double-signed beta has **47 files**, older documentation and no offline figures; it is preserved
 with its original hashes and evidence, not relabeled as refreshed.
 
-A separately authorized private documentation-refresh installer/ZIP must be built, signed,
-extracted and verified from its own packaging commit. The manifest is the authority on whether
-that refreshed delivery exists. Until its exact proof is recorded, source changes are not a
-refreshed bundle. The old payload is expected to fail today's exact current-source check;
-the pinned historical packaging snapshot verifies its historical identity.
+The separately authorized private documentation-refresh installer/ZIP is now built, double-signed,
+freshly extracted and independently verified from packaging commit `0bf6050`: 53/53 pre/post
+hashes, 52 source-file byte matches and six offline figures. Its installer starts `61a14231…`;
+the new ZIP is `patent-forge-lite-0.2.1-windows-x64-docs-refresh.zip`.
+The manifest records full identities/receipts and distinguishes the unchanged original ZIP.
+This is private delivery, not installed acceptance or public publication. The old payload is
+expected to fail today's exact current-source check; the pinned historical packaging snapshot
+verifies its historical identity.
 
 The Rust workspace provides the GPUI desktop, CLI and compatibility API, four workflows,
 immutable runs/checkpoints, revisions and exports. Consent, local-only real data, cancellation
