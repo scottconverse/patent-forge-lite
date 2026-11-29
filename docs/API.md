@@ -16,14 +16,16 @@ case the first stdout line is a JSON banner containing the exact address:
 
 ## Authentication
 
-The behaviour matches `backend/src/auth.guard.ts` exactly:
+The surface keeps the legacy response shape, with these local-safety restrictions:
 
-- If `PFL_API_TOKEN` is unset, every route is open. This preserves the legacy
-  single-user local default.
+- If `PFL_API_TOKEN` is unset, requests require a loopback `Host`. The CLI refuses
+  a routable bind without a configured token; remote access is not a supported product mode.
 - If it is set, every `/api` route requires `Authorization: Bearer <token>`.
-- A `?token=` query parameter is also accepted. A generated download token is
-  **single use** and expires after **five minutes**; the long-lived token in the
-  query string keeps working for backward compatibility.
+- The long-lived `?token=` is accepted on GET reads only, never on a mutation.
+  A generated download token is **single use**, expires after **five minutes**,
+  and opens only the exact run and export format it was minted for.
+- A mutating request carrying a foreign `Origin` or a cross-site/same-site
+  `Sec-Fetch-Site` is refused.
 - Missing credentials return `401` with
   `Authentication required. Set Authorization: Bearer <token> header.`
 - Wrong credentials return `401` with `Invalid authentication token.`
@@ -34,7 +36,7 @@ The behaviour matches `backend/src/auth.guard.ts` exactly:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Liveness. Shape: `{status:"ok", service:"patentforge-backend", timestamp}`. |
-| POST | `/api/health/download-token` | Mint a single-use download token. |
+| POST | `/api/health/download-token` | Mint a single-use download token bound to `runId` and `format`. |
 | GET | `/api/projects` | List projects. |
 | POST | `/api/projects` | Create a project from `{intake}`. |
 | GET | `/api/projects/{id}` | Read one project. |

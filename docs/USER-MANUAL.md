@@ -1,6 +1,7 @@
 # PatentForge Lite — User Manual
 
-Version 0.2.1 (candidate; the published release is v0.1.0) · Windows, macOS, Linux. The version in `Cargo.toml`, the installer and `docs/RELEASE-MANIFEST.md` is 0.2.1.
+Version 0.2.1 (candidate; the published release is v0.1.0) · Windows, macOS, Linux.
+Current release hashes and candidate status are recorded in the source repository's release manifest.
 
 This manual covers everything from installing the application to exporting a finished draft. If
 you only read one section, read [Your first analysis](#your-first-analysis).
@@ -132,10 +133,12 @@ The rest of this section is the platform-specific install detail.
    `%LOCALAPPDATA%\Programs\PatentForge Lite`.
 3. Launch from the Start menu or the desktop shortcut.
 
-Windows SmartScreen will show "Windows protected your PC" for this candidate, because nothing in
-it is signed or notarised. Click **More info → Run anyway**. Do not expect a publisher name: an
-unsigned file has no verified publisher, so the prompt reports an unknown publisher. The signed
-v0.1.0 release is the only Windows build with a verified publisher.
+For a distributed Windows build, verify **both** the installer and installed `pfl-desktop.exe`
+have a valid Authenticode signature with publisher **Scott Converse**. Do not bypass an invalid,
+missing or unexpected publisher. SmartScreen may still warn about a correctly signed file while
+its reputation develops; signing does not guarantee that the warning disappears.
+The 0.2.1 candidate is not a public release. Interactive acceptance of the final signed bytes
+and live-provider checks are deferred to beta.
 
 ### macOS and Linux
 
@@ -498,7 +501,7 @@ you also want the data gone.
 | Stage fails on macOS/Linux: "could not open display" / Vulkan error | No usable GPU/display in that session | Run inside a real desktop session, not a headless one |
 | Word shows a repair prompt | Genuine bug in `.docx` writing | Send the file; this path is tested |
 | macOS: "app is damaged" | Quarantine on an unsigned build | `xattr -dr com.apple.quarantine "Patent Forge Lite.app"` |
-| Windows SmartScreen warning | Unsigned-reputation, expected | More info → Run anyway, publisher should read Scott Converse |
+| Windows SmartScreen warning | Reputation can be limited even for a signed file | Verify the exact download hash and valid Scott Converse signature; do not bypass an unknown or invalid publisher |
 
 If the status bar shows a message you do not understand, that exact text is the most useful thing
 you can report.
@@ -603,7 +606,7 @@ JSON array. A failed search is an error, never an empty result.
 
 ## 15. Known limits
 
-- Windows, macOS and Linux candidate builds are **unsigned**. The accepted v0.1.0 Windows release was signed with Azure Trusted Signing; a new revision is not signed without approval.
+- Windows distribution requires the app and installer to be signed and verified separately. Local diagnostic builds are unsigned and are not for publication. macOS and Linux artifacts do not have Windows Authenticode signatures; macOS is not Developer ID signed or notarised.
 - macOS and Linux are offered as **artifacts**, not verified support: no installed or interactive
   acceptance has been performed on either platform.
 - Cloud execution is **available in the desktop** with a session-only key and per-run paid approval; `pfl-cli serve` remains **replay-only**.

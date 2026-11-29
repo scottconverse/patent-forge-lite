@@ -8,9 +8,9 @@
 ; matching the application's own per-user data model. The profile directory
 ; %LOCALAPPDATA%\patent-forge-lite is never touched by install or uninstall.
 ;
-; UNSIGNED BY DEFAULT. Signing must follow whichever policy Scott selects
-; (GitHub-hosted SignPath or Azure Trusted Signing); this file performs no signing
-; and implies no decision. Add SignTool directives only after that choice.
+; No signing happens here. For a distributable installer, verify the CivicCast-signed
+; application first, embed those exact bytes, then sign and verify the installer.
+; See docs/PACKAGING.md. Recursive maintainer docs/evidence must never be shipped.
 
 #define AppName "Patent Forge Lite"
 ; The version can be overridden from the command line (ISCC /DAppVersion=...), so a
@@ -53,12 +53,14 @@ RestartApplications=no
 
 [Files]
 Source: "..\..\target\release\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "README.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE-PROMPTS"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LEGAL_NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\docs\*"; DestDir: "{app}\docs"; Flags: ignoreversion recursesubdirs; Excludes: "..\..\docs\evidence\*"
+; Explicit user-doc allowlist: no wildcard exclusion can accidentally include evidence.
+Source: "..\..\docs\USER-MANUAL.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\..\docs\API.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\..\prompts\*"; DestDir: "{app}\prompts"; Flags: ignoreversion recursesubdirs
 Source: "..\..\assets\brand\patentforge.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\assets\brand\app-256.png"; DestDir: "{app}\assets"; Flags: ignoreversion
