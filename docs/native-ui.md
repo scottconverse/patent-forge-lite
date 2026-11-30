@@ -1,7 +1,8 @@
 # Native desktop
 
-Applies to the **0.2.1 beta source**. Source capability, historical native acceptance and
-acceptance of the exact supplied signed beta are different things. See [STATUS.md](STATUS.md)
+Applies to the **0.2.1 source**. Windows x64 v0.2.1 is public; macOS/Linux binaries remain
+older public v0.1.0. Source capability, historical native acceptance and exact-release
+interactive acceptance are different things. See [STATUS.md](STATUS.md)
 and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) for current evidence and immutable artifact scope.
 
 ## Brand
@@ -129,11 +130,12 @@ Desktop source currently provides:
   remain limited as described in [PROVIDERS.md](PROVIDERS.md).
 
 The actor and profile-lock tests run without the native feature; they use the real shared core.
-Windows has historical native/UIA evidence, but exact final signed beta input, GPU, dialogs,
-install/upgrade/rollback and live-provider checks remain deferred. macOS/Linux build/test evidence
+Windows has historical native/UIA evidence. Exact-release silent host setup/removal passed
+without launching the app; input, GPU, dialogs, interactive install/upgrade/rollback and
+live-provider checks remain unverified. macOS/Linux build/test evidence
 does not establish installed or interactive support for the public v0.1.0 archives or current
-candidate. Later Mac hardware app-launch and Linux headless records are separate dated proofs,
-not current-beta interactive acceptance. Dated logs retain their recorded revision, not an
+source. Later Mac hardware app-launch and Linux headless records are separate dated proofs,
+not current-release interactive acceptance. Dated logs retain their recorded revision, not an
 implied rerun after these source-document changes.
 
 ## Safe entry point and execution

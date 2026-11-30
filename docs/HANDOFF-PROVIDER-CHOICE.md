@@ -1,5 +1,10 @@
 # FULL HANDOFF — PatentForge Lite provider-choice session
 
+**Historical session record, including verbatim document snapshots below.** Its old release
+claims are not current instructions. Windows x64 v0.2.1 is now public; macOS/Linux binaries
+remain v0.1.0. Use [STATUS.md](STATUS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md)
+for current publication and exact-byte scope. The historical body is preserved.
+
 You are taking over an autonomous session that ran 58 rounds and then **marked itself blocked**.
 This document is written for you: a new AI session, with no memory of what happened. It contains the
 mission, the constraints, what was built and by which commit, what was tried and failed, the traps

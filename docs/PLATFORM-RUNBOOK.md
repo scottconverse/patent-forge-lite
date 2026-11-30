@@ -1,8 +1,11 @@
-# Platform runbook: 0.2.1 candidate
+# Platform runbook: 0.2.1 source and versioned distribution
 
-The only public release is **v0.1.0**. The private Windows x64 beta, the historical macOS
-bundle/launch, and the Linux CI tarball and smoke test are different evidence. None makes
-0.2.1 a public release or establishes interactive acceptance for the exact beta.
+**Windows x64 v0.2.1 is [public and signed](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
+The older public macOS arm64/Linux x64 binaries remain **v0.1.0 and unsigned**; no 0.2.1
+release binaries exist for them. The Windows silent-host install/removal, historical Mac
+bundle/launch and Linux CI smoke test are different evidence, not equivalent interactive passes.
+The [host record](evidence/install/2026-11-29-windows-host/summary.md) reports setup/removal
+exit 0/0, no app launch and user-data folder presence only, not a clean-guest pass.
 
 ## What CI does and does not prove
 
@@ -77,9 +80,9 @@ Checks to run, same shape as macOS:
 ## Signature status
 
 Published macOS and Linux artifacts do not have distribution signatures; macOS has no
-Developer ID signature or notarization. The **private Windows 0.2.1 beta** contains a
+Developer ID signature or notarization. The **public Windows v0.2.1 release** contains a
 separately Authenticode-signed app and installer. The [release manifest](RELEASE-MANIFEST.md)
-identifies the exact candidate and its nonexecuting verification. Windows CI's manual
+identifies the exact release and its signature/payload and bounded host verification. Windows CI's manual
 diagnostic output is unsigned and cannot substitute for those exact bytes.
 
 ## What would unblock these rows

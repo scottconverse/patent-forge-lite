@@ -58,7 +58,38 @@ async function main() {
     await page.waitForFunction(() => location.hash === '#install');
     assert.equal(await page.locator('#install .platform').count(), 3);
     assert.equal(await page.locator('#install .notice').count(), 1);
+    const releases = 'https://github.com/scottconverse/patent-forge-lite/releases/';
+    const windows = `${releases}download/v0.2.1/patent-forge-lite-0.2.1-x64.exe`;
+    async function checkReleaseLinks() {
+      assert.equal(await page.locator('#windows-download').getAttribute('href'), windows);
+      assert.equal(await page.locator('#legacy-platform-downloads').getAttribute('href'), `${releases}tag/v0.1.0`);
+      for (const [platform, url] of [
+        ['windows', windows],
+        ['macos', `${releases}download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip`],
+        ['linux', `${releases}download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz`],
+      ]) {
+        const card = page.locator(`#install [data-platform="${platform}"]`);
+        assert.equal(await card.locator(`a[href="${url}"]`).count(), 1);
+        assert.equal(await card.locator(`a[href="${url}.sha256"]`).count(), 1);
+      }
+      const notice = await page.locator('#install .notice').innerText();
+      assert(notice.includes('without launching the app') && notice.includes("folder's presence"));
+      assert(notice.includes('not a clean-guest or interactive acceptance pass'));
+    }
+    await checkReleaseLinks();
     if (process.argv.includes('--self-test')) {
+      for (const [selector, wrong] of [
+        ['#windows-download', `${releases}download/v0.1.0/patent-forge-lite-0.1.0-x64.exe`],
+        ['#legacy-platform-downloads', `${releases}latest`],
+      ]) {
+        const link = page.locator(selector);
+        const original = await link.getAttribute('href');
+        await link.evaluate((node, href) => node.setAttribute('href', href), wrong);
+        await assert.rejects(checkReleaseLinks);
+        await link.evaluate((node, href) => node.setAttribute('href', href), original);
+      }
+      await checkReleaseLinks();
+      console.log('PASS: stale Windows and misdirected macOS/Linux CTA mutations rejected');
       // Reproduce the original long-filename regression in memory, never edit the page.
       await page.addStyleTag({ content: '.install{grid-template-columns:repeat(3,1fr)} @media(max-width:900px){.install{grid-template-columns:1fr}}' });
       for (const width of [1200, 390]) {
@@ -68,6 +99,7 @@ async function main() {
     }
     console.log(JSON.stringify({
       result: 'PASS', navigation: 'architecture/install clicked', localDiagrams: 4,
+      releaseLinks: 'Windows v0.2.1 and older macOS/Linux v0.1.0 with exact checksums',
       externalRequestsBlocked: blockedRequests, productionCdnExecuted: false,
     }));
   } finally {

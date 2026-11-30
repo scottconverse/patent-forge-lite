@@ -1,8 +1,9 @@
 # Product status
 
-Updated 2026-11-29 UTC (documentation refresh).
+Updated 2026-11-29 UTC (after Windows publication and the silent host setup/removal check).
 
-**0.2.1 is an unpublished Windows candidate; v0.1.0 remains the only published release.**
+**[Windows x64 v0.2.1 is public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1), with a signed app and installer.**
+macOS arm64/Linux x64 remain on older public **v0.1.0 unsigned archives**, not 0.2.1 binaries.
 Exact app/installer bytes, distinct source and packaging revisions, signing runs and remaining
 limits are in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 [ACCEPTANCE.md](ACCEPTANCE.md) is the evidence inventory, not a promise that every historical
@@ -10,19 +11,31 @@ test was rerun on the candidate.
 
 ## Source documentation versus signed bytes
 
-Current source includes corrected beginner/technical/provider guidance, architecture and six
-offline manual figures. The current Windows source allowlist has **53 files**. The original
+The published Windows installer has corrected beginner/technical/provider guidance, architecture and six
+offline manual figures. The Windows source allowlist still has **53 files**. The original
 double-signed beta has **47 files**, older documentation and no offline figures; it is preserved
 with its original hashes and evidence, not relabeled as refreshed.
 
-The separately authorized private documentation-refresh installer/ZIP is now built, double-signed,
+The separately authorized documentation-refresh installer/ZIP was built, double-signed,
 freshly extracted and independently verified from packaging commit `0bf6050`: 53/53 pre/post
 hashes, 52 source-file byte matches and six offline figures. Its installer starts `61a14231…`;
 the new ZIP is `patent-forge-lite-0.2.1-windows-x64-docs-refresh.zip`.
-The manifest records full identities/receipts and distinguishes the unchanged original ZIP.
-This is private delivery, not installed acceptance or public publication. The old payload is
-expected to fail today's exact current-source check; the pinned historical packaging snapshot
-verifies its historical identity.
+The exact installer was published at tag `v0.2.1`, source commit
+[519ad6b](https://github.com/scottconverse/patent-forge-lite/commit/519ad6b8195a4708f085e0e2ad7fd3e7689d1ddc).
+The manifest records public links, full identities/receipts and the unchanged original ZIP.
+Current source corrects the tagged manual/API/README publication wording; the copies inside the
+signed installer are immutable. Verify that payload against the clean `v0.2.1` snapshot,
+not newer source docs. The strict live comparator must reject both stale historical payloads
+and an unchanged release checked against newer shipped-doc inputs; no exception is added.
+
+## Exact Windows host result
+
+The [silent host record](evidence/install/2026-11-29-windows-host/summary.md) reports
+**setup exit 0 and uninstall exit 0** for the public 7,791,928-byte installer. Both actual
+signatures and the installed app hash matched; user registration/shortcuts were created
+and removed. No app or interactive wizard was launched. The pre-existing user-data
+folder remained present; its project contents were not read or compared.
+This is **not a clean-guest or interactive acceptance pass**. The Sandbox attempt was inconclusive.
 
 The Rust workspace provides the GPUI desktop, CLI and compatibility API, four workflows,
 immutable runs/checkpoints, revisions and exports. Consent, local-only real data, cancellation
@@ -46,17 +59,18 @@ Historical packages using a recursive docs wildcard included evidence despite an
 those bytes are rejected, not relabeled ready. Historical 12/12 upgrade evidence for the
 single-signed installer is not evidence for the rebuilt double-signed candidate.
 
-## Deliberately deferred to beta
+## Still unverified for the exact release
 
-- Interactive install/upgrade/rollback/uninstall of the final signed Windows bytes.
+- Interactive installation, app first launch, upgrade/rollback and interactive uninstall.
+  Silent host setup/removal above does not close these or establish project-content preservation.
 - Isolated native-window input, clipboard, IME, save dialogs and GPU/driver behavior.
 - Live local-model journeys, paid calls T17–T19, Gemini sign-in T8 and live PatentsView use.
 - Current-candidate installed or interactive acceptance on macOS and Linux. Their historical build/test,
-  Mac hardware and Linux headless proofs are separate and do not certify this Windows candidate.
+  Mac hardware and Linux headless proofs are separate and do not certify this Windows release.
 - Real-data migration and any API cutover require their own authorization.
 
-No tag or public release is created by this documentation task. Its checks are windowless;
-they do not launch the desktop or installer.
+Scott authorized publication as-is without the proposed human beta. This later documentation
+task changes no release tag/body/assets and launches neither the desktop nor installer.
 
 ## Watch items
 

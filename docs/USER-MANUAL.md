@@ -1,8 +1,12 @@
 # PatentForge Lite — User Manual
 
-Applies to the **0.2.1 Windows beta source**. The supplied original beta is unpublished;
-**v0.1.0 remains the only public release**. These source docs can be newer than that immutable
-beta installer. Exact bytes and scope are recorded in the source repository's release manifest.
+Applies to the **0.2.1 source and public Windows x64 release**. macOS arm64 and Linux x64
+remain on older public **v0.1.0** archives, not 0.2.1 binaries.
+The published Windows installer contains the immutable
+[tagged manual](https://github.com/scottconverse/patent-forge-lite/blob/v0.2.1/docs/USER-MANUAL.md),
+whose older private-beta publication wording is corrected here without rebuilding the installer.
+See the [release manifest](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/RELEASE-MANIFEST.md)
+for exact bytes and verification limits; it is a maintainer record, not an installed file.
 
 Start with [the ten-minute path](#0-new-here-the-ten-minute-path). Beginners can use synthetic
 replay without a model; day-to-day desktop users should read §§4–12; technical users should read
@@ -65,9 +69,9 @@ flowchart LR
 
 </details>
 
-1. **Choose the right delivery** — §2. A private Windows beta tester uses the supplied
-   `patent-forge-lite-0.2.1-windows-x64.zip`, not a nonexistent public 0.2.1 download.
-   The public Releases page still supplies v0.1.0. On macOS extract the ZIP, not a disk image.
+1. **Choose the right delivery** — §2. Windows x64 uses the public
+   `patent-forge-lite-0.2.1-x64.exe` and its checksum. macOS/Linux still use their older
+   public v0.1.0 archives. On macOS extract the ZIP, not a disk image.
 2. **Launch it once.** The first launch creates your workspace and tells you where it is.
 3. **Create a project** and fill in the intake — title, description, technical field. The optional
    context fields make the output better but are not required.
@@ -125,7 +129,7 @@ when it starts, so a later edit never quietly changes a saved result.
 ![Replay needs no model; local needs a loopback model; Cloud needs a session key and approval.](figures/manual-02.svg)
 
 [Open figure 2](figures/manual-02.svg). Save an intake and declare its data before starting.
-Off-machine providers and research accept synthetic material only in this beta.
+Off-machine providers and research accept synthetic material only in this version.
 
 <details>
 <summary>Diagram source: setup readiness</summary>
@@ -157,11 +161,11 @@ The rest of this section is the platform-specific install detail.
 
 ### Windows (x64)
 
-1. **Private beta:** extract the supplied `patent-forge-lite-0.2.1-windows-x64.zip` and verify its
-   checksum and signing receipts before running `patent-forge-lite-0.2.1-x64.exe`.
-   The workstream delivery is `patent-forge-lite/patent-forge-lite-0.2.1-windows-x64.zip`;
-   it is not a public download URL. **Public release:** use `patent-forge-lite-0.1.0-x64.exe`
-   from the [v0.1.0 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
+1. Download [patent-forge-lite-0.2.1-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe)
+   and its [.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe.sha256).
+   Verify the checksum and the two signing receipts on the
+   [v0.2.1 Windows release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1)
+   before execution. The original private 47-file ZIP is not this public 53-file installer.
 2. Run it. It installs **for you only** — no administrator prompt — into
    `%LOCALAPPDATA%\Programs\PatentForge Lite`.
 3. Launch from the Start menu or the desktop shortcut.
@@ -170,13 +174,23 @@ For a distributed Windows build, verify **both** the installer and installed `pf
 have a valid Authenticode signature with publisher **Scott Converse**. Do not bypass an invalid,
 missing or unexpected publisher. SmartScreen may still warn about a correctly signed file while
 its reputation develops; signing does not guarantee that the warning disappears.
-The original 0.2.1 beta app and installer are signed separately. Interactive acceptance of those
-final bytes and live-provider checks remain beta-deferred; signing is not proof of those checks.
-Do not assume source-document corrections rebuilt or replaced the supplied original installer.
+The public 0.2.1 app and installer are signed separately. Silent setup and removal on the
+Windows host both returned exit `0`, without an app launch. Only the pre-existing user-data
+folder's presence was checked; no project contents were read or compared.
+This was not a clean-guest, first-launch or interactive acceptance pass; upgrade, rollback
+and live-provider checks remain unverified for these exact bytes.
+Online manual/API publication corrections do not change the tagged copies inside the signed installer.
+The historical `patent-forge-lite-0.1.0-x64.exe` remains on
+[v0.1.0](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
 
 ### macOS and Linux
 
-The public **v0.1.0** macOS (Apple silicon) and Linux (x86_64) archives are **unsigned**: there is no Apple
+The public **v0.1.0** macOS (Apple silicon) and Linux (x86_64) archives are **unsigned**.
+Download the [macOS ZIP](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip)
+and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip.sha256),
+or [Linux tarball](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz)
+and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz.sha256).
+There are no public 0.2.1 binaries for these platforms. There is no Apple
 Developer certificate or Linux package signature on them yet. That is a distribution decision, not
 a defect, but your OS will warn.
 
@@ -223,7 +237,7 @@ To add a menu entry, copy `pfl-desktop.desktop` into `~/.local/share/application
   merely on disk where the server exposes that state. Lite never pulls, loads or unloads models.
 - The public v0.1.0 macOS/Linux archives have compile/test evidence, not installed or interactive
   acceptance. Later Mac hardware app-launch and Linux headless records are separate, dated evidence,
-  not interactive acceptance of the current beta. No public 0.2.1 macOS/Linux package is implied.
+  not interactive acceptance of 0.2.1. No public 0.2.1 macOS/Linux package is implied.
 
 ---
 
@@ -725,7 +739,7 @@ A failed search is an error, never an empty result.
 - macOS and Linux are offered as **artifacts**, not equally verified support. The public v0.1.0
   archives have compile/test evidence, not installed or interactive acceptance. Later Mac hardware
   app-launch and Linux headless records are separate dated proofs, not current-candidate interactive
-  beta acceptance.
+  acceptance.
 - Cloud execution is **available in the desktop** with a session-only key and per-run paid approval; `pfl-cli serve` remains **replay-only**.
 - `pfl-cli` is **not bundled** in the installer.
 - Real-invention runs are **Local-only**: replay is synthetic by construction, Cloud refuses real
@@ -733,8 +747,8 @@ A failed search is an error, never an empty result.
   invention.
 - A provider stream that ends before its terminal frame is recorded as **Truncated**, never as
   Completed; the partial text is not committed as a result.
-- Hosted Cloud inference has mock coverage; exact final-beta paid live-provider acceptance remains
-  deferred. Historical provider records are not proof for these signed candidate bytes.
+- Hosted Cloud inference has mock coverage; exact-release paid live-provider acceptance remains
+  unverified. Historical provider records are not proof for these signed Windows bytes.
 - Live research is USPTO PatentsView with a session-only key and per-run opt-in; the generic HTTP
   contract and the fixture source remain for local use. No live query has been verified from this
   build yet, so treat retrieval as unproven until one is.

@@ -1,9 +1,11 @@
-# PatentForge Lite 0.2.1: private beta and source notes
+# PatentForge Lite 0.2.1: Windows release and source notes
 
-**Unpublished, untagged. v0.1.0 is still the only public release.** These notes describe
-0.2.1 source capabilities, not a new public download or installed acceptance. Exact original
-and documentation-refresh artifacts, when verified, are identified separately in
-[RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
+**[Windows x64 v0.2.1 is public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
+Both the app and 53-file installer are signed. macOS arm64/Linux x64 remain on the older
+public v0.1.0 unsigned archives. Scott authorized the exact refreshed Windows candidate
+as-is without the proposed human beta, rebuild or re-sign.
+These current source notes do not edit the public release body, tag or signed bytes.
+Exact original and refreshed provenance is in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 
 ## What the source provides
 
@@ -34,17 +36,19 @@ The manual retains six canonical Mermaid blocks and adds six offline SVG figures
 The macOS recipe derives the product version from the workspace and validates the input binary path.
 
 Those changes do **not** rewrite the original signed 47-file beta or its receipts/hashes.
-The refreshed Windows source allowlist has 53 files. A separately built and signed installer
-and separately named private ZIP are required to deliver these docs; use only the exact
-refresh record in the manifest, not this source note, as proof that refreshed bytes exist.
+The public Windows installer has 53 files, including six offline figures, and is the exact
+previously verified documentation-refresh installer. Later source publication corrections
+in the manual/API/README do not change their immutable tagged copies inside the installer.
+Use the manifest's release/hash record to identify the public bytes.
 
 ## Distribution and signing
 
 | Surface | Status |
 | --- | --- |
-| Public Releases | v0.1.0 only; its assets/checksums are unchanged |
+| Public Windows x64 v0.2.1 | Signed app and installer; direct EXE/checksum and both receipts on the release page |
+| Public macOS arm64 / Linux x64 | Older v0.1.0 unsigned archives; unchanged, no public 0.2.1 binaries |
 | Original private Windows 0.2.1 | Double-signed app/installer, exact historical 47-file payload; does not contain refreshed docs |
-| Documentation-refresh Windows 0.2.1 | Separate 53-file source packaging; delivery/signature/extraction status belongs to the manifest |
+| Documentation-refresh Windows 0.2.1 | Exact 53-file installer now published; the separate private ZIP and original beta remain unchanged |
 | macOS / Linux 0.2.1 | Build recipes/CI artifacts and dated hardware/headless evidence, not new public release assets or equivalent Windows acceptance |
 
 `release.yml` is a manual, read-only **unsigned diagnostic builder**. It cannot sign, tag,
@@ -55,14 +59,18 @@ CivicCast intake signs the app first and the installer containing it second. See
 
 ## Verified scope and remaining limits
 
+- The exact public installer passed silent host setup and removal, exit **0/0**.
+  No app was launched. The pre-existing user-data folder remained present; project contents
+  were not read or compared. The [bounded record](evidence/install/2026-11-29-windows-host/summary.md)
+  is not a clean-guest or interactive acceptance pass; the Sandbox attempt was inconclusive.
 - HTTP create/intake/start/download-token/resume/cancel paths have integration tests.
   This is not a live installed API cutover; the stock CLI `serve` remains synthetic replay-only.
 - CLI, HTTP and desktop share the service, not every exposed capability. There are no
   generic `run`, `cancel` or `export` CLI verbs; see [API-CONTRACTS.md](API-CONTRACTS.md).
-- Live local/paid/sign-in/research checks for final candidate bytes remain beta-deferred.
+- Live local/paid/sign-in/research checks for the exact public Windows bytes remain unverified.
   Earlier single-model and subscription probes are dated evidence, not refreshed-candidate proof.
 - Neither original nor refreshed signatures/extraction establish interactive installation,
   upgrade, rollback, uninstall, native input/IME/dialogs or GPU behavior.
 - macOS/Linux compile/test and historical hardware/headless proofs are scoped in
   [PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md); do not infer current installed/interactive support.
-- No tag, release or manual diagnostic workflow dispatch is part of this documentation refresh.
+- No tag, release edit, new binary or manual diagnostic dispatch is part of this later documentation update.

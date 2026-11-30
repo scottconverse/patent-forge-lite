@@ -1,17 +1,45 @@
-# Windows beta manifest: exact original and documentation-refresh scope
+# Windows release manifest: public v0.2.1 and immutable historical betas
 
 This is exact-byte provenance, not a claim that every artifact was built from the current HEAD.
-The only public release remains **v0.1.0**, unchanged. No new tag/release is created by this pass.
+**[Windows x64 v0.2.1 is public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
+macOS arm64/Linux x64 remain on older public v0.1.0 unsigned archives. All v0.1.0 assets are unchanged.
 
-## Documentation-refresh source, 2026-11-29
+## Public Windows release, 2026-11-29
 
-The source recipe now carries **53 files**, including six offline manual SVGs and corrected
+Published at **2026-11-29T16:39:56Z**, release ID **462498086**, not a draft or prerelease.
+The annotated `v0.2.1` tag dereferences to
+[519ad6b8195a4708f085e0e2ad7fd3e7689d1ddc](https://github.com/scottconverse/patent-forge-lite/commit/519ad6b8195a4708f085e0e2ad7fd3e7689d1ddc).
+Scott explicitly chose publication of the exact refreshed installer as-is without the proposed
+human beta. No rebuild or re-sign was performed for publication.
+
+Exactly four uploaded assets were independently downloaded anonymously with HTTP 200;
+their local hashes/sizes matched the approved candidate and GitHub digests:
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [patent-forge-lite-0.2.1-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe) | 7,791,928 | `61a142318cff555eae0881222bcbbf57cde6fbf34facc53b830709aade81e388` |
+| [patent-forge-lite-0.2.1-x64.exe.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe.sha256) | 98 | `41f8b25aa385aa73d9a70811d6ac86f013dc373abc867b2da02258895818bd34` |
+| [application-signing-receipt.json](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/application-signing-receipt.json) | 651 | `5f57dede5e072a823597b73a9833e66c7f3efbee7b0c25f933714f681d302f44` |
+| [installer-signing-receipt.json](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/installer-signing-receipt.json) | 673 | `4cadeff78a3d9e024db310e03c53df5dca3859360f5e582a9775c54b99d00660` |
+
+The [separate host record](evidence/install/2026-11-29-windows-host/summary.md) later verified
+silent setup and uninstall, exit **0/0**, without launching the app. It checked the
+pre-existing user-data folder's presence only, not project contents. The Sandbox attempt
+was inconclusive; neither a clean-guest nor interactive acceptance pass is claimed.
+
+## Frozen documentation-refresh packaging, 2026-11-29
+
+The published recipe carries **53 files**, including six offline manual SVGs and corrected
 manual/API content. The original signed installer and ZIP recorded below contain **47 files**
 with older docs and no figures. Their hashes, receipts, candidate pins and evidence are
 preserved unchanged as historical proof, not reassigned to the refreshed source.
 
-A separate private documentation-refresh bundle is now verified and delivered, as recorded below.
-It is **not a public release or tag**, and the final interactive/live beta checks remain deferred.
+A separate private documentation-refresh bundle was verified and delivered, as recorded below.
+Its exact installer is now the public Windows release above; the private ZIP itself was not uploaded.
+Current source publication wording in the manual/API/README can be newer than the tagged copies.
+The signed installer, candidate pins and original verification evidence are unchanged.
+To verify published payload bytes, use a clean checkout of `v0.2.1`, not newer `main` docs.
+The live exact-byte comparator must reject a mismatch; it has no published-release exemption.
 The original payload is expected to fail today's exact current-source validator. For historical
 verification use its pinned `7e7d069` packaging source/validator, not a weakened live comparator.
 
@@ -53,8 +81,9 @@ bytes were independently verified. The original ZIP below remains unchanged.
 Pins: [RELEASE-CANDIDATE-0.2.1-DOCS-REFRESH.json](RELEASE-CANDIDATE-0.2.1-DOCS-REFRESH.json).
 Sanitized evidence: [verification summary](evidence/signing/2026-11-29-docs-refresh/verification-summary.json)
 and [installer checksum](evidence/signing/2026-11-29-docs-refresh/patent-forge-lite-0.2.1-x64.exe.sha256).
-Neither executable was installed or run. Later metadata-only commits do not change this
-packaging commit or the delivered bytes.
+Those signing/extraction checks installed or ran neither executable. The later silent-host
+setup/removal is separately scoped above; it did not launch the app.
+Later documentation commits do not change this packaging commit or the delivered bytes.
 
 ## Original 47-file beta provenance (immutable)
 
@@ -152,7 +181,8 @@ The published v0.1.0 signed Windows asset remains SHA-256
 ## Scope and limits
 
 - Signature/receipt checks and nonexecuting extraction are not installed or interactive acceptance.
-- Final install/upgrade/rollback, native input/GPU behavior and live-provider use are beta-deferred.
+- Silent host setup/removal of the public installer passed without an app launch.
+  Interactive install/upgrade/rollback, native input/GPU behavior and live-provider use remain unverified.
 - No local model, paid provider, sign-in or live PatentsView query is exercised by these checks.
 - Windows only. The Linux tarball `7e9046edaa7a112a6915ecdd19423ff7d2817cefe54a9ef3aba66ef3fdcd3a07`
   was built from `3535022` and launched headlessly; the Mac hardware record is at

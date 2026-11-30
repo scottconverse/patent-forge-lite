@@ -8,12 +8,12 @@ prior-art research require separate authorization and accept synthetic data only
 Rust core · GPUI desktop · Windows, macOS and Linux · no browser shell or legacy services.
 Replay/local use needs no product account; optional off-machine providers need your own credentials.
 
-**Version 0.2.1** is the candidate in this repository: `Cargo.toml`, the installer and
-`docs/RELEASE-MANIFEST.md` all say 0.2.1, and it is **unpublished**. Windows app/installer signing
-and exact candidate limits are recorded in the manifest. The only published
-release is **v0.1.0**. Current source documentation includes corrections and offline figures
-that are absent from the original 47-file signed beta. See the manifest for the original
-and any separately verified documentation-refresh bundle; a newer commit is not a rebuild.
+**Version 0.2.1** is the [public stable Windows x64 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
+Both its app and installer are signed. macOS arm64 and Linux x64 remain on the older
+public **v0.1.0** unsigned archives; there are no public 0.2.1 binaries for those platforms.
+The [release manifest](docs/RELEASE-MANIFEST.md) identifies the exact 53-file Windows payload.
+Current online docs correct publication wording in the immutable tagged manual; they do not
+rebuild or replace the published installer or its six offline figures.
 
 ---
 
@@ -75,24 +75,38 @@ Barlow type. Reports open as a document — not raw markdown.
 
 ## Install
 
-### Public stable release: v0.1.0
+### Windows x64: public stable v0.2.1
 
-**Windows** — download `patent-forge-lite-0.1.0-x64.exe` and its `.sha256` from
-[v0.1.0](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
+Download [patent-forge-lite-0.2.1-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe)
+and its [.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe.sha256).
 Verify the checksum and expected valid publisher before running it. Installation is per-user,
-with no administrator rights. Uninstalling does **not** delete your projects.
+with no administrator rights. The user-data directory is separate from the installed program.
 
-The published v0.1.0 installer is Authenticode-signed with Azure Trusted Signing (publisher
-**Scott Converse**). Windows distribution requires valid signatures on **both** the app and
-installer; exact candidate hashes, receipts and deferred beta checks are recorded in
+The installer is **7,791,928 bytes**, SHA-256
+`61a142318cff555eae0881222bcbbf57cde6fbf34facc53b830709aade81e388`.
+Both the app and installer are Authenticode-signed (publisher **Scott Converse**).
+The [release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1)
+also supplies their separate signing receipts; provenance and remaining limits are in
 [`docs/RELEASE-MANIFEST.md`](docs/RELEASE-MANIFEST.md). The manual CI builder produces only
 unsigned diagnostics, never a public release. Do not bypass an invalid or unexpected publisher.
 
-**macOS / Linux** — use the exact stable archive names below and verify their accompanying
-`.sha256` files. These builds are **unsigned**; macOS requires explicit Gatekeeper approval.
+The exact released installer passed a silent host install and uninstall, both exit `0`,
+without launching the app. Only the pre-existing user-data folder's presence was checked,
+not its contents. This was **not a clean-guest or interactive acceptance pass**.
+See the [bounded host record](docs/evidence/install/2026-11-29-windows-host/summary.md).
+
+### macOS arm64 / Linux x64: older public v0.1.0
+
+- [patent-forge-lite-v0.1.0-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip)
+  and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip.sha256).
+- [patent-forge-lite-v0.1.0-linux-x64.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz)
+  and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz.sha256).
+
+These builds are **unsigned**; macOS requires explicit Gatekeeper approval.
 The source manual documents current 0.2.1 controls, not feature parity with v0.1.0.
 
-> **Platform support is not equal.** Windows has installed, interactive acceptance (signed for v0.1.0).
+> **Platform support is not equal.** Windows v0.2.1 has silent host setup/removal evidence,
+> not new app-launch or interactive acceptance. Historical v0.1.0 Windows checks apply only there.
 > The public v0.1.0 macOS/Linux archives have compile/test evidence, not installed or interactive
 > acceptance. Later Mac hardware and Linux headless records are dated, separate proofs, not
 > current-candidate interactive support.
@@ -107,14 +121,15 @@ tar xzf patent-forge-lite-v0.1.0-linux-x64.tar.gz
 ./patent-forge-lite-v0.1.0-linux-x64/pfl-desktop
 ```
 
-### Supplied private Windows beta: 0.2.1
+### Older Windows deliveries
 
-The beta is **not** on public Releases. If you received a workstream ZIP, use the installer,
-checksum and signing receipts in that ZIP, not the stable download above. Follow
-[the beta installation instructions](docs/USER-MANUAL.md#2-set-up-install-and-what-ready-means)
-and confirm its exact identity in [the manifest](docs/RELEASE-MANIFEST.md).
-The original beta remains immutable; corrected documentation requires a separately signed
-installer and a separately named ZIP. Signature/extraction checks are not interactive acceptance.
+The original private 47-file beta remains private and immutable. The separately verified
+53-file documentation-refresh installer is now the public Windows v0.2.1 asset above.
+Do not confuse their same-named installers or different hashes. The historical
+[v0.1.0 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0),
+including `patent-forge-lite-0.1.0-x64.exe`, is unchanged.
+The [current manual](docs/USER-MANUAL.md#2-set-up-install-and-what-ready-means) and
+[manifest](docs/RELEASE-MANIFEST.md) distinguish these deliveries.
 
 ## First five minutes
 
@@ -207,12 +222,12 @@ this is not proof that the deployed site's Mermaid CDN loads or renders identica
 | Area | State |
 | --- | --- |
 | Core, four workflows, storage, exports, CLI, API | Implemented and tested |
-| Windows desktop | Historical builds launched/driven by hand and automation; final-beta interactive checks remain deferred |
+| Windows desktop | Historical builds launched/driven by hand and automation; exact v0.2.1 interactive checks remain unverified |
 | macOS / Linux desktop | **Compile + test green in CI**; historical Mac hardware/Linux headless records, no current-candidate interactive acceptance |
 | Windows installer, v0.1.0 (published) | Built, installed, uninstalled and verified — **signed with Azure Trusted Signing** |
 | macOS / Linux packages, v0.1.0 | Built and published **unsigned** |
-| Windows installer, 0.2.1 (private beta) | Original candidate is double-signed and **unpublished**; original versus documentation-refresh bytes and remaining beta limits are in the release manifest |
-| Live local inference | Historical verification on one model (`phi4-mini`), all four workflows; not rerun on final beta bytes |
+| Windows installer, v0.2.1 (published) | Signed app and installer; 53-file payload verified; silent host setup/removal exit 0/0, no app launch or clean-guest pass |
+| Live local inference | Historical verification on one model (`phi4-mini`), all four workflows; not rerun on the published Windows bytes |
 | Anthropic hosted inference | Fail-closed; verified against a mock, not a live paid endpoint |
 | Live prior-art research | USPTO PatentsView with a per-run opt-in; verified against a loopback stand-in, no live query yet |
 

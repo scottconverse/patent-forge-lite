@@ -1,8 +1,10 @@
 # Architecture
 
-Applies to the **0.2.1 beta source**, not to every historical artifact. Public v0.1.0 remains
-unchanged; the original supplied 0.2.1 Windows beta is unpublished and immutable. Source-doc
-updates do not rebuild it. See [current status](STATUS.md), [packaging](PACKAGING.md) and
+Applies to the **0.2.1 source**, not to every historical artifact.
+[Windows x64 v0.2.1 is public](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1);
+macOS/Linux remain on older public v0.1.0 binaries. The original 47-file private beta and the
+published 53-file Windows installer are distinct immutable artifacts. Source-doc updates
+do not rebuild either. See [current status](STATUS.md), [packaging](PACKAGING.md) and
 [exact-byte provenance](RELEASE-MANIFEST.md) for what was built, signed or actually exercised.
 Protocol/foundation labels such as `CONTRACT-V0.md` are not application release versions.
 
@@ -100,7 +102,7 @@ assignments/one-run override and session-only Cloud/PatentsView configuration.
 Native input uses `EntityInputHandler`, a grapheme-safe buffer, UTF-16/IME composition, undo/redo
 and shaped/wrapped text. Reports render through a native Markdown block renderer; source view
 uses the read-only text surface. Neither is an HTML iframe. Headless editor tests do not establish
-OS input/clipboard/GPU behavior on the final beta bytes.
+OS input/clipboard/GPU behavior on the exact released Windows bytes.
 
 Full and Lean are implemented setup policies in the same application, not separate verified packages:
 
@@ -143,7 +145,7 @@ loopback-only verification adapter.
 
 | Target | Current distribution and evidence boundary |
 | --- | --- |
-| Windows x64 | Public v0.1.0 and private original 0.2.1 beta use separately signed app/installer bytes; exact final-beta interactive checks remain deferred. |
+| Windows x64 | Public stable v0.2.1 has a separately signed app and installer; silent host setup/removal passed without an app launch. Folder presence only, not a clean-guest or interactive pass. Older v0.1.0/private-beta evidence remains separate. |
 | macOS arm64 | Public v0.1.0 unsigned ZIP; no installed/interactive acceptance. Source build metadata is separate from unchanged public archives. |
 | Linux x86_64 | Public v0.1.0 unsigned tar archive; no installed/interactive acceptance. GPU/desktop behavior is not proved by headless tests. |
 

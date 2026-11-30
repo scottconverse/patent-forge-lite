@@ -3,7 +3,9 @@
 The Windows app is signed **before** it is embedded; the installer is signed **after**
 packaging. Both must verify independently. Signing only the outer installer is insufficient.
 `docs/RELEASE-MANIFEST.md` identifies exact bytes and their separate build/signing provenance.
-No new tag or public release is authorized by this runbook. Preserve published v0.1.0.
+Windows x64 [v0.2.1 is published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1);
+macOS/Linux public binaries remain v0.1.0. Preserve both immutable releases.
+No new tag or public release is authorized by this runbook.
 
 ## Responsibility and credentials
 
@@ -54,10 +56,19 @@ exact-byte record. That installer has older docs and no figures. Verify its hist
 identity with the validator/source at that pinned revision; it is supposed to fail the
 live current-source check after this refresh. Never add a comparator exception to bless it.
 
-The refreshed private ZIP, if independently verified, is separately named and recorded
-in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md). Do not overwrite the original ZIP, receipts,
+The separately named refreshed private ZIP was independently verified; its exact installer
+is now public Windows v0.2.1, recorded in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
+Do not overwrite either release, the original ZIP, receipts,
 candidate record or verification summary. Freeze the reviewed manual/API/figures and installer
-inputs in a clean packaging commit before building; later proof-only commits do not rebuild them.
+inputs in a clean packaging commit before building; later source-doc commits do not rebuild them.
+
+**Published bytes versus current docs:** publication-status corrections in source
+`USER-MANUAL.md`, `API.md` and `packaging/windows/README.txt` do not update the copies inside the
+signed installer. Run published-payload verification from a **clean `v0.2.1` checkout** with
+its reviewed refresh candidate record and `-SourceRef HEAD`. Newer `main` docs are not that
+payload. The current exact-payload/publication gate is expected to reject the old bytes
+against changed shipped-doc inputs; do not weaken the comparator, relabel the packaging
+revision or rebuild/sign just to make that comparison pass.
 
 ```powershell
 python scripts/check-windows-package.py --self-test
@@ -69,8 +80,10 @@ python scripts/check-windows-package.py --payload '<extracted-app-directory>'
 The payload check requires the exact file set and byte equality with reviewed source for every
 non-app file. The signed app is checked by its independently pinned hash and Authenticode.
 Nothing is installed or launched by these checks. Do not run the old interactive upgrade harness
-in a no-windows session. Final interactive install/upgrade/rollback and live-provider use are
-deliberately deferred to beta.
+in a no-windows session. The separately authorized
+[silent host setup/removal](evidence/install/2026-11-29-windows-host/summary.md) passed, exit 0/0,
+without an app launch or project-content comparison. It is not a clean-guest or interactive pass.
+Interactive install/upgrade/rollback and live-provider use remain unverified.
 
 ## App-first signing sequence (only when separately authorized)
 
@@ -154,7 +167,12 @@ revision, their version must agree with Cargo, and runtime source must remain eq
 Maintainer-only updates are allowed without pretending to rebuild. A passing acceptance check
 is **not** artifact hash verification, packaging-doc freshness or publication approval.
 
-## Publication is a separate, deferred action
+## Publication is a separate authorized action
+
+Windows v0.2.1 was separately authorized and published as-is on 2026-11-29 without the
+proposed human beta. Its tag, body and assets are immutable for this documentation update.
+The instructions below govern any future separately authorized publication, not a command
+to republish or overwrite the existing release.
 
 Before any authorized publication, require a clean source tree, successful CI on the exact intended
 commit, the pre-publication gate above, versioned release notes and both signature receipts.

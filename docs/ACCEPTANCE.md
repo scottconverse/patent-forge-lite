@@ -3,31 +3,35 @@
 Evidence inventory, not acceptance of every current artifact. One row per requirement,
 grouped by phase. Historical installed/mock/hardware rows retain their original scope.
 
-**Documentation refresh, 2026-11-29:** current source corrects the audit's D01–D11 and adds
+**Release status, 2026-11-29:** Windows x64 v0.2.1 is public; macOS/Linux binaries remain
+the older public v0.1.0. The documentation refresh corrected the audit's D01–D11 and added
 six offline manual figures. The source package now has 53 files; the immutable original signed
 beta has 47 files and older docs. [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) separately records
-original versus the independently verified refreshed 53-file installer/ZIP. A passing matrix check establishes neither
-current payload equality nor installed/interactive acceptance. Today's exact publication
-gate must refuse the old package against the refreshed source.
+original versus the independently verified, now-public refreshed 53-file installer.
+Newer online publication wording does not change the tagged docs inside the installer.
+A passing matrix check establishes neither current payload equality nor interactive acceptance.
+The exact payload gate must refuse changed source-doc bytes; verify the public release from
+the clean `v0.2.1` snapshot, without exemptions.
 
 **Evidence classes are not interchangeable.** `unit` is a test; `run` is a command whose
 output is recorded; `installed` is the packaged application driven on this machine;
 `mock` means a loopback stand-in stood in for a provider; `CI` is a build on a hosted
 runner. A row is `pass` only when the evidence named in it exists in this repository.
-Anything installed writes its JSON and, where relevant, its request log into
-`docs/evidence/<area>/<timestamp>/`.
+Historical installed harness runs write JSON and, where relevant, request logs under
+`docs/evidence/<area>/<timestamp>/`. The later bounded silent host setup/removal has a
+separate maintainer summary below; it is not an application UI run.
 
 | Field | Value |
 | --- | --- |
 | Revision | `a7e4656` |
 | Candidate version | 0.2.1 — declared in `Cargo.toml` and named by the installer, so there is one version, not an override |
-| Published release | v0.1.0 only; Windows 0.2.1 is unpublished; exact app/installer provenance is in the manifest |
+| Published release | Windows x64 v0.2.1 signed; older macOS/Linux v0.1.0 unsigned; exact provenance is in the manifest |
 
 ## Summary
 
 | Status | Count |
 | --- | --- |
-| pass | 172 |
+| pass | 173 |
 | not verified | 2 |
 | blocked — hardware | 0 |
 | blocked — key | 1 |
@@ -101,7 +105,7 @@ Anything installed writes its JSON and, where relevant, its request log into
 | A save refused because a request is in flight says so, and every button action repaints so the notice is visible | unit (`gate_tests`) + code | pass — F-029 |
 | CI runs the gate on every push and pull request; the manual candidate builder is verified and cannot publish anything | workflow config + negative workflow policy tests | pass — F-036; publication remains a separate authorized operation |
 | The acceptance check compares the matrix revision and hashes with the release manifest, refuses a restated HANDOFF count, and scans fixed stale phrases | run (`acceptance-check` structural checks) | pass — F-038; not semantic coverage of all docs or payload freshness |
-| The user manual, README and STATUS distinguish the unpublished Windows candidate from published v0.1.0; revisions, regeneration and migration limits are documented | review | pass — F-040, F-041, F-042, F-044; signing/extraction is not interactive acceptance |
+| The user manual, README and STATUS distinguish public signed Windows v0.2.1 from older macOS/Linux v0.1.0 and immutable private betas; revisions, regeneration and migration limits are documented | review + documentation regressions | pass — F-040, F-041, F-042, F-044; source corrections do not change tagged installer docs |
 | The revision diff trims the common prefix and suffix and caps the table, reporting an approximate comparison instead of allocating | unit (`bounds_tests`) | pass — F-022 |
 | References reach the model with title, assignee and dates, under the heading the prompt acts on; the prompt version records the change | unit (`reference_tests`) + `providers` | pass — F-027 |
 | The claim validator is bounded: a huge range cannot hang it and a claim number beyond the maximum is reported | unit (`parser_tests`) | pass — F-023 |
@@ -187,8 +191,9 @@ Anything installed writes its JSON and, where relevant, its request log into
 | Windows app build provenance and packaging provenance are distinct; hashes identify exact bytes, not a later HEAD | reviewed manifest + source equivalence check | pass — `docs/RELEASE-MANIFEST.md`; no installer is relabeled as built from a later documentation commit |
 | The candidate builder is manual/read-only and labels unsigned diagnostics; the pre-publication check requires intended tag/version/source agreement | YAML semantics + policy tests | pass — F-005, F-006; no automatic tag or release publishing |
 | Signing uses CivicCast's established intake; independent run/asset/unsigned and signed hash/size pins, exact publisher, timestamp and checksum line are required | receipt policy tests; scope `docs/evidence/signing/README.md` | pass — policy coverage is separate from exact-byte acceptance; no Azure setup here |
-| Final double-signed Windows candidate: interactive install, upgrade, rollback, uninstall and retained data | beta verification deferred | **not verified** — historical 12/12 is scoped by `docs/evidence/upgrade/HISTORICAL-20261129.md` to superseded single-signed `612ab07a…`, never the rebuilt candidate |
-| Signature status recorded truthfully | exact-run signatures/checksums; original `docs/evidence/signing/2026-11-29-clean-beta/verification-summary.json` and refresh `docs/evidence/signing/2026-11-29-docs-refresh/verification-summary.json` | pass — original `ed2a1f36…` preserved; refreshed `61a14231…` has 53 verified payload files and the same exact signed app; neither is interactive acceptance; published v0.1.0 unchanged |
+| Public Windows v0.2.1: silent setup/removal on the host, without app launch | installed (silent only); `docs/evidence/install/2026-11-29-windows-host/summary.md` | pass — setup/uninstall exit 0/0, installed app hash/signature and removal checked; user-data folder presence only, not project-content comparison or clean-guest acceptance |
+| Public double-signed Windows release: interactive install, upgrade, rollback, uninstall and retained project contents | interactive verification skipped at publication; silent-host scope is separate | **not verified** — host setup/removal does not close this row; historical 12/12 is scoped by `docs/evidence/upgrade/HISTORICAL-20261129.md` to superseded single-signed `612ab07a…` |
+| Signature status recorded truthfully | exact-run signatures/checksums; original `docs/evidence/signing/2026-11-29-clean-beta/verification-summary.json` and refresh `docs/evidence/signing/2026-11-29-docs-refresh/verification-summary.json` | pass — original `ed2a1f36…` preserved; public refreshed `61a14231…` has 53 verified payload files and the same exact signed app; signatures are not interactive acceptance; published v0.1.0 unchanged |
 | Licence metadata agrees with the committed licence | run, `cargo metadata` reports MIT for every crate (`license` field, not only a metadata key) | pass — F-045 |
 | Historical macOS artifact, separate from this Windows candidate | — | **blocked — authorization** — an unsigned, unnotarised `.app` of `bb68c0f` exists locally (`e852fc22…`); no publication or current-Windows equivalence is implied |
 | Historical Linux artifact, separate from this Windows candidate | run in CI (`ubuntu-24.04`): release build, tarball, SHA-256 | pass — `patent-forge-lite-v0.2.1-linux-x64.tar.gz`, `7e9046ed…`, source `3535022`, uploaded as a build artifact |
@@ -325,8 +330,9 @@ fixed with tests, two recorded with their reasons.
 2. **Signing route — decided.** CivicCast signs the app first and the rebuilt installer second.
    No credentials or setup are required from Scott or in this repository. Exact runs/hashes and
    any rejected candidate are in `docs/RELEASE-MANIFEST.md`; macOS has no Developer ID certificate.
-3. **Publication.** No new tag or release is created; published v0.1.0 is preserved.
-   Publication remains separate from signing, and human verification is deferred to beta.
+3. **Publication — decided.** Windows v0.2.1 was published as-is on 2026-11-29 at Scott's
+   explicit request, without the proposed human beta. Older public v0.1.0 is preserved.
+   The later silent host setup/removal is not a clean-guest or interactive application pass.
 4. **PatentsView key.** One live query would close the last Phase C row.
 5. **Migration authorization and a real database copy.** That closes Phase E2.
 6. **Linux.** The artifact and a headless launch are now built and run in CI; a human has still

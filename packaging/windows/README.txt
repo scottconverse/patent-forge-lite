@@ -28,4 +28,6 @@ Licences and attribution shipped here:
 
 Maintainer handoffs, signing instructions and test evidence are intentionally not
 included. Historical evidence does not establish acceptance of these exact bytes.
-Human live-provider and interactive platform verification is deferred to beta.
+Human live-provider and interactive acceptance remain unverified for the exact release.
+Current publication status is on the source/release page above. Source documentation
+updates do not replace the tagged documents in an already signed installer.

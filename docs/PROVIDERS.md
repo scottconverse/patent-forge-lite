@@ -1,8 +1,9 @@
 # Providers: how this build chooses a model
 
-Applies to the **0.2.1 beta source**. This describes implemented controls and known limits, not
-proof that every provider worked live on the original supplied beta. Public v0.1.0 and immutable
-beta receipts remain separate; see [STATUS.md](STATUS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
+Applies to the **0.2.1 source**. Windows x64 v0.2.1 is public; macOS/Linux binaries remain
+older public v0.1.0. This describes controls and limits, not live verification of every
+provider on the exact released Windows bytes. See [STATUS.md](STATUS.md) and
+[RELEASE-MANIFEST.md](RELEASE-MANIFEST.md); source-doc updates do not rebuild signed artifacts.
 
 ## The shape
 
@@ -74,11 +75,11 @@ never installs Ollama, and does not stop that server on application exit.
 Stage assignments override a constructible workflow choice. The desktop currently resolves those
 stage rows over the original feasibility stage list; do not infer working nineteen-stage routing
 from the broader registry/store surface list alone. The configured baseline mode and its UI consent
-gate must still be satisfied. End-to-end live routing/fallback verification remains beta work.
+gate must still be satisfied. End-to-end live routing/fallback verification remains unverified.
 
 ## Remaining verification and limits
 
-- **Live per-stage/fallback journeys remain unproven for the original beta.** A run carries a
+- **Live per-stage/fallback journeys remain unproven for the exact release.** A run carries a
   `provider_plan`, the service takes a stage resolver and the session precomputes providers.
   Checkpoint/provider fields and ladder helpers have automated coverage, not blanket proof of
   every configured combination or a complete fallback receipt in the window.
@@ -87,7 +88,7 @@ gate must still be satisfied. End-to-end live routing/fallback verification rema
   store is not yet resolved by the run path.
 - **Gemini live call.** The transport is tested against its documented JSON; the live call is
   blocked on a Google sign-in or `GEMINI_API_KEY`.
-- **Live calls are separately authorized beta checks**, not implied by choosing an available
+- **Live calls need separate authorization**, not implied by choosing an available
   catalogue entry. Gemini sign-in/live use and live PatentsView remain deferred.
 
 ## Source and regression references
@@ -98,7 +99,7 @@ retain their original revision and platform scope; do not copy old test counts i
 - `crates/pfl-workflow/src/registry.rs` — list/registry agreement.
 - `crates/pfl-workflow/tests/openai_frames.rs` — loopback streaming/error cases.
 - `crates/pfl-workflow/tests/claude_cli.rs`, `codex_cli.rs`, `gemini_cli.rs` — capture-derived
-  fixtures and fake programs; dated live evidence is not final-beta acceptance.
+  fixtures and fake programs; dated live evidence is not exact-release acceptance.
 - `crates/pfl-workflow/src/local_discovery.rs` — discovery parsing and loaded-model selection.
 - `crates/pfl-workflow/src/ladder.rs` — taxonomy, ladder helpers and configured adapter.
 - `crates/pfl-storage/tests/assignments.rs` — assignments, connections, login rows.

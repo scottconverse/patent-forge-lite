@@ -1,6 +1,6 @@
 # Historical notes — v0.1.0 and earlier candidates
 
-**Historical snapshots, not current release instructions.** Current source/private-beta notes
+**Historical snapshots, not current release instructions.** Current public Windows/source notes
 are [RELEASE-NOTES-0.2.1.md](RELEASE-NOTES-0.2.1.md). Today's manual diagnostic workflow cannot
 sign or publish; [PACKAGING.md](PACKAGING.md) is the current runbook. No public release body,
 asset or tag is changed by retaining these source snapshots.
@@ -8,7 +8,7 @@ asset or tag is changed by retaining these source snapshots.
 The first section records the draft at revision `9e5d168`, before signing/publication.
 Its unsigned/unverified statements apply to that snapshot only, not current 0.2.1 status.
 The v0.1.0 section below records the earlier public release. Use the exact current manifest,
-not either snapshot, to identify any present private candidate.
+not either snapshot, to identify the public Windows release or a historical private candidate.
 
 ## New since 0.1.0
 
