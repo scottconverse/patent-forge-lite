@@ -16,17 +16,18 @@ DOCS = (
     "docs/API.md", "docs/API-CONTRACTS.md", "docs/PROVIDERS.md", "docs/workflow.md",
     "docs/native-ui.md", "docs/REGENERATION.md", "docs/PLATFORM-RUNBOOK.md",
     "docs/STATUS.md", "docs/PACKAGING.md", "docs/RELEASE-MANIFEST.md", "docs/ACCEPTANCE.md",
-    "docs/BUILD-EVIDENCE.md",
+    "docs/BUILD-EVIDENCE.md", "docs/INTERACTIVE-CHECKLIST.md",
+    "docs/FIRST-SLICE-ACCEPTANCE.md", "docs/storage-and-migration.md", "docs/RELEASE-NOTES.md",
     "packaging/windows/README.txt", "docs/evidence/install/2026-11-29-windows-host/summary.md",
 )
 DIAGRAMS = {"README.md": 1, "docs/ARCHITECTURE.md": 2,
             "docs/USER-MANUAL.md": 6, "docs/index.html": 4}
 FIGURES = tuple(f"docs/figures/manual-{i:02}.svg" for i in range(1, 7))
-LEGACY_ARCHIVES = ("patent-forge-lite-v0.1.0-macos-arm64.zip",
-                   "patent-forge-lite-v0.1.0-linux-x64.tar.gz")
 RELEASE_BASE = "https://github.com/scottconverse/patent-forge-lite/releases/"
 WINDOWS_URL = RELEASE_BASE + "download/v0.2.1/patent-forge-lite-0.2.1-x64.exe"
-LEGACY_URLS = tuple(RELEASE_BASE + "download/v0.1.0/" + asset for asset in LEGACY_ARCHIVES)
+MACOS_URL = RELEASE_BASE + "download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip"
+LINUX_URL = RELEASE_BASE + "download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz"
+CURRENT_URLS = (WINDOWS_URL, MACOS_URL, LINUX_URL)
 REPO_URL = "/scottconverse/patent-forge-lite/"
 
 
@@ -154,36 +155,57 @@ def verify(root=ROOT, overrides=None):
     require("${PFL_VERSION:-" not in tree.read("packaging/macos/bundle.sh"), "retired macOS version default")
     checks["product_versions"] = len(members) * 2 + 5
 
-    download_surfaces = ("README.md", "docs/USER-MANUAL.md", "docs/index.html")
+    download_surfaces = ("README.md", "docs/USER-MANUAL.md", "docs/index.html",
+                         "docs/PLATFORM-RUNBOOK.md", "docs/RELEASE-MANIFEST.md")
     for path in download_surfaces:
         body = bodies[path]
         links = set(targets(body, path.endswith(".html")))
-        for url in (WINDOWS_URL, WINDOWS_URL + ".sha256", *LEGACY_URLS,
-                    *(url + ".sha256" for url in LEGACY_URLS)):
+        for url in (*CURRENT_URLS, *(url + ".sha256" for url in CURRENT_URLS)):
             require(url in links, f"exact versioned public download missing: {path}: {url}")
-        require(RELEASE_BASE + "tag/v0.2.1" in links, f"public Windows release link missing: {path}")
+        require(RELEASE_BASE + "tag/v0.2.1" in links, f"public three-platform release link missing: {path}")
         require("immutable" in body.lower() and "tagged" in body.lower(),
-                f"tagged installer docs must remain immutable: {path}")
+                f"tagged/bundled docs must remain immutable: {path}")
         require(not any(url.startswith(RELEASE_BASE + "latest") for url in links),
-                f"ambiguous latest link mixes Windows with older platform releases: {path}")
-        require(not any(re.search(r"/releases/download/v0\.2\.1/[^/]*(?:macos|linux)", url)
-                        for url in links), f"nonexistent macOS/Linux 0.2.1 release link: {path}")
-        require(not re.search(r"patent-forge-lite-0\.1\.0-(?:macos|linux)", body),
-                f"stable archive name missing literal v: {path}")
-        require("patent-forge-lite-v0.1.0-linux-x64/pfl-desktop" in body or
-                re.search(r"(?m)^cd patent-forge-lite-v0\.1\.0-linux-x64\s*\n\./pfl-desktop\b", body),
+                f"ambiguous latest link instead of exact version: {path}")
+        require(not any(
+            url.startswith(RELEASE_BASE + "download/v0.2.1/")
+            and re.search(r"(?:macos|linux)", url)
+            and url not in (*CURRENT_URLS, *(item + ".sha256" for item in CURRENT_URLS))
+            for url in links
+        ), f"unverified Mac/Linux archive filename: {path}")
+        clean = re.sub(r"\s+", " ", re.sub(r"[*_`]", "", re.sub(r"<[^>]*>", "", body))).lower()
+        for phrase in ("glibc 2.39", "ubuntu 24.04", "ad-hoc", "not developer id signed or notarized",
+                       "gatekeeper", "13.0", "metadata", "not validated runtime support",
+                       "identical elf", "no fresh clean-desktop test"):
+            require(phrase in clean, f"platform proof/trust limit missing: {path}: {phrase}")
+        require(all(claim not in clean for claim in (
+            "fresh clean-desktop test passed", "gatekeeper acceptance passed", "apple trusted",
+        )), f"untested native acceptance or publisher trust claimed: {path}")
+    for path in ("README.md", "docs/USER-MANUAL.md", "docs/index.html", "docs/PLATFORM-RUNBOOK.md"):
+        body = bodies[path]
+        require("patent-forge-lite-0.2.1-linux-x64/pfl-desktop" in body or
+                re.search(r"(?m)^cd patent-forge-lite-0\.2\.1-linux-x64\s*\n\./pfl-desktop\b", body),
                 f"stable Linux extraction directory differs: {path}")
 
-    release_surfaces = (*download_surfaces, "docs/STATUS.md", "docs/RELEASE-MANIFEST.md",
+    release_surfaces = tuple(dict.fromkeys((*download_surfaces, "docs/STATUS.md", "docs/RELEASE-MANIFEST.md",
                         "docs/PACKAGING.md", "docs/ACCEPTANCE.md", "docs/API.md",
                         "docs/API-CONTRACTS.md", "docs/ARCHITECTURE.md", "docs/PLATFORM-RUNBOOK.md",
-                        "docs/PROVIDERS.md", "docs/workflow.md", "docs/native-ui.md", "docs/REGENERATION.md", notes)
+                        "docs/PROVIDERS.md", "docs/workflow.md", "docs/native-ui.md", "docs/REGENERATION.md",
+                        "docs/INTERACTIVE-CHECKLIST.md", "docs/FIRST-SLICE-ACCEPTANCE.md", notes)))
     for path in release_surfaces:
         clean = re.sub(r"[*_`]", "", re.sub(r"<[^>]*>", "", bodies[path])).lower()
         clean = re.sub(r"\s+", " ", clean)
         require(not re.search(r"\bv?0\.1\.0 (?:remains|is) (?:still )?the only (?:public|published) release"
                               r"|\bthe only (?:public|published) release (?:is|remains) v?0\.1\.0", clean),
                 f"stale public release availability: {path}")
+        require(not re.search(r"(?:macos|linux)[^.]{0,80}(?:remain|still use)[^.]{0,40}v0\.1\.0"
+                              r"|no (?:public )?0\.2\.1 (?:release )?binaries", clean),
+                f"stale platform release availability: {path}")
+    for path in ("docs/RELEASE-NOTES.md", "docs/BUILD-EVIDENCE.md", "docs/HANDOFF.md",
+                 "docs/HANDOFF-PROVIDERS.md", "docs/HANDOFF-PROVIDER-CHOICE.md"):
+        preface = tree.read(path).split("\n## ", 1)[0]
+        require("historical" in preface.lower() and "STATUS.md" in preface,
+                f"historical snapshot must redirect to current status: {path}")
     host = bodies["docs/evidence/install/2026-11-29-windows-host/summary.md"]
     require(host.count("**exit 0**") == 2 and "folder presence only" in host and
             "No application or interactive wizard was launched" in host and
@@ -261,18 +283,35 @@ def self_test():
     cases = [
         ("bad fragment", "docs/USER-MANUAL.md", lambda s: s + "\n[broken](#your-first-analysis)\n"),
         ("missing local file", "README.md", lambda s: s + "\n[missing](docs/absent-guide.md)\n"),
-        ("missing stable v", "docs/index.html",
-         lambda s: s.replace(LEGACY_ARCHIVES[0], LEGACY_ARCHIVES[0].replace("-v0", "-0"))),
+        ("wrong Mac archive v prefix", "docs/index.html",
+         lambda s: s.replace("patent-forge-lite-0.2.1-macos", "patent-forge-lite-v0.2.1-macos")),
         ("old public release availability", "README.md",
          lambda s: s + "\nv0.1.0 remains the only public release.\n"),
         ("wrong Windows download", "README.md",
          lambda s: s.replace(WINDOWS_URL, RELEASE_BASE + "download/v0.1.0/patent-forge-lite-0.1.0-x64.exe")),
         ("wrong Windows checksum link", "docs/USER-MANUAL.md",
          lambda s: s.replace(WINDOWS_URL + ".sha256", WINDOWS_URL + ".sha256.missing")),
+        ("wrong Mac checksum link", "docs/PLATFORM-RUNBOOK.md",
+         lambda s: s.replace(MACOS_URL + ".sha256", MACOS_URL + ".sha256.missing")),
+        ("wrong Linux checksum link", "docs/RELEASE-MANIFEST.md",
+         lambda s: s.replace(LINUX_URL + ".sha256", LINUX_URL + ".sha256.missing")),
+        ("removed inherited Linux filename", "README.md",
+         lambda s: s.replace("linux-x64-candidate.tar.gz", "linux-x64.tar.gz")),
         ("invented Mac release link", "docs/index.html",
          lambda s: s + '<a href="' + RELEASE_BASE + 'download/v0.2.1/patent-forge-lite-v0.2.1-macos-arm64.zip">bad</a>'),
         ("Linux latest release misdirection", "docs/index.html",
-         lambda s: s.replace(LEGACY_URLS[1], RELEASE_BASE + "latest")),
+         lambda s: s.replace(LINUX_URL, RELEASE_BASE + "latest")),
+        ("stale Mac/Linux availability", "docs/API.md",
+         lambda s: s + "\nmacOS/Linux public binaries remain v0.1.0.\n"),
+        ("missing Linux ABI floor", "docs/index.html", lambda s: s.replace("2.39", "2.28")),
+        ("missing Mac trust limit", "docs/index.html",
+         lambda s: s.replace("not Developer ID signed or notarized", "Apple trusted")),
+        ("Mac metadata promoted to support", "docs/index.html",
+         lambda s: s.replace("not validated runtime support", "validated runtime support")),
+        ("overclaimed Linux desktop test", "docs/USER-MANUAL.md",
+         lambda s: s + "\nLinux fresh clean-desktop test passed.\n"),
+        ("overclaimed Gatekeeper acceptance", "README.md",
+         lambda s: s + "\nGatekeeper acceptance passed.\n"),
         ("missing tagged-doc immutability", "docs/USER-MANUAL.md",
          lambda s: s.replace("immutable", "mutable")),
         ("overclaimed project preservation", "docs/evidence/install/2026-11-29-windows-host/summary.md",
@@ -280,7 +319,7 @@ def self_test():
         ("overclaimed guest acceptance", "docs/evidence/install/2026-11-29-windows-host/summary.md",
          lambda s: s.replace("clean Windows guest pass", "clean Windows guest accepted")),
         ("wrong Linux extraction root", "docs/USER-MANUAL.md",
-         lambda s: s.replace("cd patent-forge-lite-v0.1.0-linux-x64", "cd patent-forge-lite")),
+         lambda s: s.replace("cd patent-forge-lite-0.2.1-linux-x64", "cd patent-forge-lite-0.2.1-linux-x64-candidate")),
         ("old CLI parity", "docs/index.html", lambda s: s + "\nEverything the window can do\n"),
         ("old Cloud availability", "docs/index.html", lambda s: s + "\nCloud is not yet selectable\n"),
         ("old provider limitation", "docs/PROVIDERS.md", lambda s: s + "\nper-run override is not built\n"),

@@ -1,10 +1,10 @@
-# PatentForge Lite 0.2.1: Windows release and source notes
+# PatentForge Lite 0.2.1: three-platform release and source notes
 
-**[Windows x64 v0.2.1 is public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
-Both the app and 53-file installer are signed. macOS arm64/Linux x64 remain on the older
-public v0.1.0 unsigned archives. Scott authorized the exact refreshed Windows candidate
-as-is without the proposed human beta, rebuild or re-sign.
-These current source notes do not edit the public release body, tag or signed bytes.
+**[Windows x64, Apple Silicon and Linux x64 v0.2.1 are public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
+Windows has a separately signed app and 53-file installer. Mac is ad-hoc, not Developer ID
+signed or notarized; Linux has no package signature. Scott authorized the exact platform
+archives as-is without new app tests. Historical v0.1.0 assets and proof remain unchanged.
+These current source notes do not rewrite the tag, archives or bundled documentation.
 Exact original and refreshed provenance is in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 
 ## What the source provides
@@ -39,6 +39,10 @@ Those changes do **not** rewrite the original signed 47-file beta or its receipt
 The public Windows installer has 53 files, including six offline figures, and is the exact
 previously verified documentation-refresh installer. Later source publication corrections
 in the manual/API/README do not change their immutable tagged copies inside the installer.
+Mac/Linux user docs were pinned at `d814613`; Linux retains its inherited `-candidate`
+filename and private-candidate README wording under the stable release. Use the
+[current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
+for current download/setup status, not as evidence that any package was rebuilt or recertified.
 Use the manifest's release/hash record to identify the public bytes.
 
 ## Distribution and signing
@@ -46,10 +50,11 @@ Use the manifest's release/hash record to identify the public bytes.
 | Surface | Status |
 | --- | --- |
 | Public Windows x64 v0.2.1 | Signed app and installer; direct EXE/checksum and both receipts on the release page |
-| Public macOS arm64 / Linux x64 | Older v0.1.0 unsigned archives; unchanged, no public 0.2.1 binaries |
+| Public Apple Silicon v0.2.1 | `patent-forge-lite-0.2.1-macos-arm64.zip`, `.app` ZIP not DMG; ad-hoc, not Developer ID signed or notarized |
+| Public Linux x64 v0.2.1 | `patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz`, actual root `patent-forge-lite-0.2.1-linux-x64/`; glibc 2.39+ / Ubuntu 24.04-class |
+| Historical v0.1.0 | Original Windows/Mac/Linux assets and dated proof preserved unchanged |
 | Original private Windows 0.2.1 | Double-signed app/installer, exact historical 47-file payload; does not contain refreshed docs |
 | Documentation-refresh Windows 0.2.1 | Exact 53-file installer now published; the separate private ZIP and original beta remain unchanged |
-| macOS / Linux 0.2.1 | Build recipes/CI artifacts and dated hardware/headless evidence, not new public release assets or equivalent Windows acceptance |
 
 `release.yml` is a manual, read-only **unsigned diagnostic builder**. It cannot sign, tag,
 create drafts or publish. It does not build macOS/Linux release packages. No credentials
@@ -67,10 +72,14 @@ CivicCast intake signs the app first and the installer containing it second. See
   This is not a live installed API cutover; the stock CLI `serve` remains synthetic replay-only.
 - CLI, HTTP and desktop share the service, not every exposed capability. There are no
   generic `run`, `cancel` or `export` CLI verbs; see [API-CONTRACTS.md](API-CONTRACTS.md).
-- Live local/paid/sign-in/research checks for the exact public Windows bytes remain unverified.
+- Live local/paid/sign-in/research checks for the exact three-platform release bytes remain unverified.
   Earlier single-model and subscription probes are dated evidence, not refreshed-candidate proof.
 - Neither original nor refreshed signatures/extraction establish interactive installation,
   upgrade, rollback, uninstall, native input/IME/dialogs or GPU behavior.
-- macOS/Linux compile/test and historical hardware/headless proofs are scoped in
-  [PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md); do not infer current installed/interactive support.
+- Mac archive extraction/hashes/versions/ad-hoc seal checks passed, **no app launch** or
+  Gatekeeper acceptance. Built on macOS 27.2.1; plist/Mach-O floor **13.0** is metadata,
+  **not validated runtime support**.
+- Linux reuses the exact-tag CI **identical ELF**; its ten-second Xvfb/Mesa/profile proof is
+  not a launch test of the new archive. **No fresh clean-desktop test** or interactive pass ran.
+  [PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md) keeps historical Mac/Linux proofs separate.
 - No tag, release edit, new binary or manual diagnostic dispatch is part of this later documentation update.

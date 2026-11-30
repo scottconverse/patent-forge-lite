@@ -1,8 +1,8 @@
 # Architecture
 
 Applies to the **0.2.1 source**, not to every historical artifact.
-[Windows x64 v0.2.1 is public](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1);
-macOS/Linux remain on older public v0.1.0 binaries. The original 47-file private beta and the
+[Windows x64, Apple Silicon and Linux x64 v0.2.1 are public](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
+Older v0.1.0 archives are historical and unchanged. The original 47-file private beta and the
 published 53-file Windows installer are distinct immutable artifacts. Source-doc updates
 do not rebuild either. See [current status](STATUS.md), [packaging](PACKAGING.md) and
 [exact-byte provenance](RELEASE-MANIFEST.md) for what was built, signed or actually exercised.
@@ -102,7 +102,7 @@ assignments/one-run override and session-only Cloud/PatentsView configuration.
 Native input uses `EntityInputHandler`, a grapheme-safe buffer, UTF-16/IME composition, undo/redo
 and shaped/wrapped text. Reports render through a native Markdown block renderer; source view
 uses the read-only text surface. Neither is an HTML iframe. Headless editor tests do not establish
-OS input/clipboard/GPU behavior on the exact released Windows bytes.
+OS input/clipboard/GPU behavior on the exact three-platform release bytes.
 
 Full and Lean are implemented setup policies in the same application, not separate verified packages:
 
@@ -146,12 +146,15 @@ loopback-only verification adapter.
 | Target | Current distribution and evidence boundary |
 | --- | --- |
 | Windows x64 | Public stable v0.2.1 has a separately signed app and installer; silent host setup/removal passed without an app launch. Folder presence only, not a clean-guest or interactive pass. Older v0.1.0/private-beta evidence remains separate. |
-| macOS arm64 | Public v0.1.0 unsigned ZIP; no installed/interactive acceptance. Source build metadata is separate from unchanged public archives. |
-| Linux x86_64 | Public v0.1.0 unsigned tar archive; no installed/interactive acceptance. GPU/desktop behavior is not proved by headless tests. |
+| macOS arm64 | Public v0.2.1 `.app` ZIP, not a DMG; ad-hoc, not Developer ID signed or notarized. Built on macOS 27.2.1; plist/Mach-O floor 13.0 is metadata, not validated runtime support. No app launch, Gatekeeper or installed/interactive acceptance. |
+| Linux x86_64 | Public v0.2.1 portable tarball, no package signature; requires glibc 2.39+ / Ubuntu 24.04-class. Exact-tag CI exercised the identical ELF under Xvfb/Mesa, not this new archive. No fresh clean-desktop test or installed/interactive acceptance. |
 
 Rust and GPUI are pinned in the repository. Target declarations and historical CI results do not
 prove installed support. Use [the manual](USER-MANUAL.md#2-set-up-install-and-what-ready-means)
 for actual archive names/layout; DMG/AppImage delivery is not the shipped package contract.
+The [platform runbook](PLATFORM-RUNBOOK.md) separates exact release proof from historical
+Mac launches and older CI results. Bundled docs remain immutable snapshots: Windows tagged,
+Mac/Linux `d814613`. Current online docs do not rebuild or recertify those archives.
 
 Windows signing ownership is established: the existing CivicCast intake signs the app first and
 installer second. The repository's manual CI builder produces unsigned diagnostics only.

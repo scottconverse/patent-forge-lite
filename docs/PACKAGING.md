@@ -3,9 +3,30 @@
 The Windows app is signed **before** it is embedded; the installer is signed **after**
 packaging. Both must verify independently. Signing only the outer installer is insufficient.
 `docs/RELEASE-MANIFEST.md` identifies exact bytes and their separate build/signing provenance.
-Windows x64 [v0.2.1 is published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1);
-macOS/Linux public binaries remain v0.1.0. Preserve both immutable releases.
+Windows x64, Apple Silicon and Linux x64 [v0.2.1 are published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
+Preserve all immutable archive bytes and the historical v0.1.0 release.
 No new tag or public release is authorized by this runbook.
+
+## Public Mac/Linux archives and frozen resources
+
+The public `.app` ZIP is `patent-forge-lite-0.2.1-macos-arm64.zip`, not a DMG.
+It is **ad-hoc**, **not Developer ID signed or notarized**; no Gatekeeper or app-launch
+acceptance ran. Built on macOS 27.2.1; plist/Mach-O floor **13.0** is metadata,
+**not validated runtime support**.
+
+The Linux archive keeps its original name
+`patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz` under stable v0.2.1; its root is
+`patent-forge-lite-0.2.1-linux-x64/`. It has no package signature and needs
+**glibc 2.39+ / Ubuntu 24.04-class**. It reuses the exact tag CI **identical ELF**,
+not a rebuild; **no fresh clean-desktop test** or new-archive launch ran.
+
+Both use runtime tag `519ad6b` and separately pinned `d814613` user resources, explicit
+allowlists and six unchanged offline figures. Source recipes/workflows that broadly copy docs
+are development assembly, **not the audited release payload**; do not publish their output
+unchanged. See [the manifest](RELEASE-MANIFEST.md) for exact identities and
+[platform runbook](PLATFORM-RUNBOOK.md) for trust, dependency and acceptance limits.
+The current online manual supersedes publication/setup wording in frozen docs only; it does
+not replace tagged Windows docs, Mac/Linux snapshots or the Linux private-candidate README.
 
 ## Responsibility and credentials
 
@@ -170,15 +191,19 @@ is **not** artifact hash verification, packaging-doc freshness or publication ap
 ## Publication is a separate authorized action
 
 Windows v0.2.1 was separately authorized and published as-is on 2026-11-29 without the
-proposed human beta. Its tag, body and assets are immutable for this documentation update.
+proposed human beta. The later Mac/Linux additions were separately authorized as-is under
+the same stable tag, without replacing existing Windows assets or changing any archive.
+This documentation update does not edit the tag, archive bytes or release assets.
 The instructions below govern any future separately authorized publication, not a command
 to republish or overwrite the existing release.
 
 Before any authorized publication, require a clean source tree, successful CI on the exact intended
 commit, the pre-publication gate above, versioned release notes and both signature receipts.
-Use a new matching tag and refuse an existing release; do not use `--clobber`, replace v0.1.0,
-or infer permission from this runbook. Publish only verified named Windows assets/checksums and
-receipts; do not attach rejected candidates or unrelated platform artifacts.
+For a new Windows release, use a new matching tag and refuse an existing release; do not use
+`--clobber`, replace v0.1.0 or infer permission from this runbook. The Windows pre-publication
+gate is not an additive multi-platform publisher and still rejects mismatched source/payloads.
+Separately authorized additions must independently verify each exact archive and name-bound
+checksum, preserve the tag/existing assets and add no unrelated or rejected artifacts.
 
 The historical `612ab07a…` installer and its 12/12 interactive upgrade proof apply only to those
 older single-signed bytes. The later rejected double-signed `3bc95cc0…` installer contained

@@ -1,5 +1,9 @@
 # Provider choice: where this stands, and exactly what is next
 
+**Historical development handoff.** Keep the body and its measured proof in that scope;
+current three-platform v0.2.1 release status and remaining limits are in
+[STATUS.md](STATUS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
+
 A handoff for continuing `docs/PROVIDER-CHOICE-PLAN.md`. It states what is built and verified, what
 is not, and the one change that unblocks the rest. The matrix in `docs/ACCEPTANCE.md` is the
 authority for individual rows; this document is the shape.

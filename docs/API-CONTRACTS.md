@@ -1,15 +1,16 @@
 # API contracts, CLI behaviour and DSH compatibility
 
 **Applies to:** the 0.2.1 source tree on `main` (2026-11-29).
-[Windows x64 v0.2.1 is published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1);
-macOS/Linux public binaries remain v0.1.0. Version labels are not interchangeable:
-`0.2.1` labels the app/source, `v0.2.1` the Windows release, `v0.1.0` the older
-platform releases, storage schema version 1 the database
+[Windows x64, Apple Silicon and Linux x64 v0.2.1 are published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
+Version labels are not interchangeable:
+`0.2.1` labels the app/source, `v0.2.1` the three-platform release, `v0.1.0` the historical
+release, storage schema version 1 the database
 format, and `CONTRACT-V0.md` the foundation history. None is an API protocol
 version, and this document renumbers none of them. This file is a maintainer
 reference and is not installed; `docs/API.md` is the installed protocol guide.
 Editing either file in source does not alter the tagged API guide in the published
-signed Windows installer. No installer is rebuilt for these publication corrections.
+signed Windows installer or the `d814613` Mac/Linux doc snapshots. The CLI/API server is
+not bundled in any desktop download. No archive is rebuilt or recertified for these corrections.
 
 ## Current contract (2026-11-29)
 

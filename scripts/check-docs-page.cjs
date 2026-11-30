@@ -60,36 +60,71 @@ async function main() {
     assert.equal(await page.locator('#install .notice').count(), 1);
     const releases = 'https://github.com/scottconverse/patent-forge-lite/releases/';
     const windows = `${releases}download/v0.2.1/patent-forge-lite-0.2.1-x64.exe`;
+    const macos = `${releases}download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip`;
+    const linux = `${releases}download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz`;
     async function checkReleaseLinks() {
       assert.equal(await page.locator('#windows-download').getAttribute('href'), windows);
-      assert.equal(await page.locator('#legacy-platform-downloads').getAttribute('href'), `${releases}tag/v0.1.0`);
+      assert.equal(await page.locator('#platform-downloads').getAttribute('href'), `${releases}tag/v0.2.1`);
       for (const [platform, url] of [
         ['windows', windows],
-        ['macos', `${releases}download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip`],
-        ['linux', `${releases}download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz`],
+        ['macos', macos],
+        ['linux', linux],
       ]) {
         const card = page.locator(`#install [data-platform="${platform}"]`);
         assert.equal(await card.locator(`a[href="${url}"]`).count(), 1);
         assert.equal(await card.locator(`a[href="${url}.sha256"]`).count(), 1);
+        assert((await card.locator('h3').innerText()).includes('v0.2.1'));
+      }
+      const macText = (await page.locator('#install [data-platform="macos"]').innerText()).toLowerCase();
+      for (const limit of ['ad-hoc', 'not developer id signed or notarized', 'gatekeeper',
+        'not a dmg', '13.0', 'metadata', 'not validated runtime support', 'no app launch']) {
+        assert(macText.includes(limit), `Mac trust/metadata/proof limit missing: ${limit}`);
+      }
+      const linuxText = (await page.locator('#install [data-platform="linux"]').innerText()).toLowerCase();
+      for (const limit of ['glibc 2.39', 'ubuntu 24.04', 'no package signature',
+        'identical elf', 'no fresh clean-desktop test',
+        './patent-forge-lite-0.2.1-linux-x64/pfl-desktop']) {
+        assert(linuxText.includes(limit), `Linux ABI/path/proof limit missing: ${limit}`);
       }
       const notice = await page.locator('#install .notice').innerText();
       assert(notice.includes('without launching the app') && notice.includes("folder's presence"));
       assert(notice.includes('not a clean-guest or interactive acceptance pass'));
+      assert(notice.includes('immutable') && notice.includes('tagged') && notice.includes('current online manual'));
     }
     await checkReleaseLinks();
     if (process.argv.includes('--self-test')) {
       for (const [selector, wrong] of [
         ['#windows-download', `${releases}download/v0.1.0/patent-forge-lite-0.1.0-x64.exe`],
-        ['#legacy-platform-downloads', `${releases}latest`],
+        ['#platform-downloads', `${releases}latest`],
+        ['#install [data-platform="macos"] a[href$=".zip"]', `${releases}download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip`],
+        ['#install [data-platform="linux"] a[href$=".tar.gz"]', linux.replace('-candidate', '')],
+        ['#install [data-platform="macos"] a[href$=".sha256"]', `${macos}.sha256.missing`],
+        ['#install [data-platform="linux"] a[href$=".sha256"]', `${linux}.sha256.missing`],
       ]) {
-        const link = page.locator(selector);
+        // Keep the node identity: changing href must not invalidate its restoration selector.
+        const link = await page.locator(selector).elementHandle();
+        assert(link, `negative link fixture missing: ${selector}`);
         const original = await link.getAttribute('href');
         await link.evaluate((node, href) => node.setAttribute('href', href), wrong);
         await assert.rejects(checkReleaseLinks);
         await link.evaluate((node, href) => node.setAttribute('href', href), original);
+        await link.dispose();
+      }
+      for (const [platform, before, after] of [
+        ['macos', 'Not Developer ID signed or notarized', 'Apple trusted'],
+        ['macos', 'not validated runtime support', 'validated runtime support'],
+        ['linux', '2.39', '2.28'],
+        ['linux', 'no fresh clean-desktop test', 'fresh clean-desktop test passed'],
+      ]) {
+        const paragraph = page.locator(`#install [data-platform="${platform}"] p`).first();
+        const original = await paragraph.innerText();
+        assert(original.includes(before), `negative limit fixture no longer mutates: ${before}`);
+        await paragraph.evaluate((node, text) => { node.textContent = text; }, original.replace(before, after));
+        await assert.rejects(checkReleaseLinks);
+        await paragraph.evaluate((node, text) => { node.textContent = text; }, original);
       }
       await checkReleaseLinks();
-      console.log('PASS: stale Windows and misdirected macOS/Linux CTA mutations rejected');
+      console.log('PASS: 6 exact-platform link and 4 trust/ABI/proof mutations rejected');
       // Reproduce the original long-filename regression in memory, never edit the page.
       await page.addStyleTag({ content: '.install{grid-template-columns:repeat(3,1fr)} @media(max-width:900px){.install{grid-template-columns:1fr}}' });
       for (const width of [1200, 390]) {
@@ -99,7 +134,7 @@ async function main() {
     }
     console.log(JSON.stringify({
       result: 'PASS', navigation: 'architecture/install clicked', localDiagrams: 4,
-      releaseLinks: 'Windows v0.2.1 and older macOS/Linux v0.1.0 with exact checksums',
+      releaseLinks: 'Windows x64, Apple Silicon and Linux x64 v0.2.1 with exact checksums and limits',
       externalRequestsBlocked: blockedRequests, productionCdnExecuted: false,
     }));
   } finally {

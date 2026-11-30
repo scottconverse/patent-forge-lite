@@ -1,8 +1,8 @@
 # Targeted regeneration — semantics
 
-Applies to the **0.2.1 source**. Windows x64 v0.2.1 is public; macOS/Linux binaries remain
-older public v0.1.0. Status: **implemented suffix regeneration**, with source/test
-references below, not a live-provider acceptance claim for the exact Windows release.
+Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x64 release**.
+Status: **implemented suffix regeneration**, with source/test references below, not a
+live-provider acceptance claim for the exact three-platform release.
 The feature is named **"regenerate from
 here onward"** and re-runs the selected stage **and every stage after it**. The
 section-scoped option is closed and must not be implemented. This note is the

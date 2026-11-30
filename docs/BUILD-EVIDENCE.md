@@ -3,13 +3,17 @@
 **Historical development log.** Sections below retain the revisions, versions, measurements
 and limitations recorded on their dates. “Not run,” unsigned/0.2.0 candidate, HTTP writes
 unverified and planned-platform statements are not current status and do not describe the
-final private beta or refreshed documentation package.
+current three-platform v0.2.1 release.
 
 For current scope use [STATUS.md](STATUS.md), [ACCEPTANCE.md](ACCEPTANCE.md),
 [API-CONTRACTS.md](API-CONTRACTS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 In particular, HTTP writes have integration coverage; the older E4 script measured reads only.
 Original versus refreshed 0.2.1 bytes and current interactive/live deferrals are recorded
 separately. No historical test count or package hash here is reassigned to a newer commit.
+Windows has silent host setup/removal without an app launch; Mac v0.2.1 has build/package/ad-hoc
+seal checks, no app launch or Gatekeeper acceptance; Linux v0.2.1 has exact-tag CI identical-ELF
+proof, no fresh clean-desktop test of the new archive. This current-status preface does not
+rewrite the historical development log below or the immutable copies bundled in archives.
 
 ## Foundation
 

@@ -1,8 +1,8 @@
 # Workflow execution
 
-Applies to the **0.2.1 source**. Windows x64 v0.2.1 is public; macOS/Linux binaries remain
-older public v0.1.0. This is the execution contract, not live-provider acceptance.
-Dated logs keep their revision scope; source-doc edits do not rebuild the immutable installer.
+Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x64 release**.
+This is the execution contract, not live-provider acceptance. Dated logs keep their revision
+scope; source-doc edits do not rebuild or recertify immutable packages or bundled docs.
 
 ## The four workflows
 
@@ -129,7 +129,7 @@ The query happens only for configured, opted-in feasibility starts, after author
 idempotency check but **before run creation/launch**. Shutdown can cancel a query in flight.
 Replay generation alone is offline; replay plus research is not. The generic HTTP source is
 loopback-only verification; PatentsView is the live adapter. Live query acceptance of the
-exact public Windows release remains unverified.
+exact public three-platform release remains unverified.
 
 NDJSON output preserves UTF-8 across network boundaries; real token counts come
 from Ollama completion fields and remain unknown when absent. `cost.rs` supports usage-based

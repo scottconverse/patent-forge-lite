@@ -1,11 +1,16 @@
 # Interactive acceptance checklist
 
-This is the one thing that has never been done: **opening the window**. Everything
-below is prepared — the binary is built, the profile is seeded, and every step has
-an expected observation. Fill in the last column and send it back.
+**An uncompleted checklist, not proof for the public three-platform v0.2.1 release.**
+Historical Windows/native harnesses did open older windows; the current Windows release
+has only silent host setup/removal, no app launch or clean-guest/interactive pass.
+Mac has build/package/ad-hoc seal checks, no app launch/Gatekeeper acceptance. Linux has
+exact-tag CI identical-ELF proof, no fresh clean-desktop test of the new archive.
+See [current platform instructions](PLATFORM-RUNBOOK.md) and [exact hashes](RELEASE-MANIFEST.md).
 
-Nothing here is a claim that it works. Until you run it, all interactive behaviour
-is unknown.
+The Windows development paths, seeded-profile observations and expected results below
+are historical preparation, not a statement that your machine is seeded or ready.
+Use a separately authorized synthetic QA profile; do not run the old harness against
+valuable existing data. No step is marked passed by this publication/documentation update.
 
 ---
 

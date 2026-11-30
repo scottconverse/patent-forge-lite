@@ -4,7 +4,11 @@
 
 Demonstrate one usable native Patent Forge Lite journey on Windows, macOS and Linux, while keeping PatentForge in place. Establish native builds on all three from the start, rather than completing one platform before considering the others.
 
-This is a planned acceptance checklist. No item is marked passed by documentation, a build declaration or a fixture alone. Implementation, headless tests, a real native compile and a linked native binary now exist and are recorded in `docs/BUILD-EVIDENCE.md` and [native UI evidence](native-ui.md); the checklist items below still require their own observable, platform-specific evidence, and none of the native interaction items has been exercised yet.
+This is a planned acceptance checklist, not current release certification. Public v0.2.1
+downloads exist for Windows x64, Apple Silicon and Linux x64; their different proof limits
+are in [the platform runbook](PLATFORM-RUNBOOK.md) and [manifest](RELEASE-MANIFEST.md).
+Historical native interaction records do not close these checks for the exact release bytes.
+No item is marked passed by documentation, a build declaration or a fixture alone.
 
 ## Stage 1: deterministic native vertical slice
 

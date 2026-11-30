@@ -1,7 +1,7 @@
 # Native desktop
 
-Applies to the **0.2.1 source**. Windows x64 v0.2.1 is public; macOS/Linux binaries remain
-older public v0.1.0. Source capability, historical native acceptance and exact-release
+Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x64 release**.
+Source capability, historical native acceptance and exact-release
 interactive acceptance are different things. See [STATUS.md](STATUS.md)
 and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) for current evidence and immutable artifact scope.
 
@@ -132,10 +132,11 @@ Desktop source currently provides:
 The actor and profile-lock tests run without the native feature; they use the real shared core.
 Windows has historical native/UIA evidence. Exact-release silent host setup/removal passed
 without launching the app; input, GPU, dialogs, interactive install/upgrade/rollback and
-live-provider checks remain unverified. macOS/Linux build/test evidence
-does not establish installed or interactive support for the public v0.1.0 archives or current
-source. Later Mac hardware app-launch and Linux headless records are separate dated proofs,
-not current-release interactive acceptance. Dated logs retain their recorded revision, not an
+live-provider checks remain unverified. The public v0.2.1 Mac ZIP has build/package/ad-hoc seal
+checks but no app launch or Gatekeeper acceptance. Linux reuses the exact-tag CI identical ELF;
+no fresh clean-desktop test or new archive launch ran. Historical Mac app-launch and older
+Linux records remain separate dated proofs, not current-release interactive acceptance.
+Dated logs retain their recorded revision, not an
 implied rerun after these source-document changes.
 
 ## Safe entry point and execution

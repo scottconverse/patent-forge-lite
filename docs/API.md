@@ -5,11 +5,14 @@ authentication contract. It is served by `pfl-cli serve` and implemented in
 `crates/pfl-api`.
 
 **Applicability.** This file describes the compatibility protocol in the 0.2.1
-source tree on `main` (2026-11-29). Windows x64 0.2.1 is
+source tree on `main` (2026-11-29). Windows x64, Apple Silicon and Linux x64 0.2.1 are
 [publicly released](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1);
-macOS/Linux public binaries remain v0.1.0. The CLI server is source-built, not bundled.
-This online publication correction does not change the API guide inside the immutable
-tagged Windows installer. Route names and the `patentforge-backend` health
+the CLI server is source-built, not bundled in any desktop download.
+This online publication correction does not change the immutable API guide in the
+tagged Windows installer or the `d814613` Mac/Linux doc snapshots. Use the
+[current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
+for download/setup status; publication adds no installed API or native acceptance proof.
+Route names and the `patentforge-backend` health
 string are protocol anchors; they do not change with the app version.
 
 ## Port policy

@@ -1,9 +1,9 @@
 # Providers: how this build chooses a model
 
-Applies to the **0.2.1 source**. Windows x64 v0.2.1 is public; macOS/Linux binaries remain
-older public v0.1.0. This describes controls and limits, not live verification of every
-provider on the exact released Windows bytes. See [STATUS.md](STATUS.md) and
-[RELEASE-MANIFEST.md](RELEASE-MANIFEST.md); source-doc updates do not rebuild signed artifacts.
+Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x64 release**.
+This describes controls and limits, not live verification of every provider on the exact
+release bytes. See [STATUS.md](STATUS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md);
+source-doc updates do not rebuild or recertify immutable archives or bundled doc snapshots.
 
 ## The shape
 

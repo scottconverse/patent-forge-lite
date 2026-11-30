@@ -3,12 +3,13 @@
 Evidence inventory, not acceptance of every current artifact. One row per requirement,
 grouped by phase. Historical installed/mock/hardware rows retain their original scope.
 
-**Release status, 2026-11-29:** Windows x64 v0.2.1 is public; macOS/Linux binaries remain
-the older public v0.1.0. The documentation refresh corrected the audit's D01–D11 and added
-six offline manual figures. The source package now has 53 files; the immutable original signed
+**Release status:** stable v0.2.1 is public for Windows x64, Apple Silicon and Linux x64.
+Historical v0.1.0 archives remain unchanged. The documentation refresh corrected the audit's
+D01–D11 and added six offline manual figures. The Windows source package has 53 files; the immutable original signed
 beta has 47 files and older docs. [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) separately records
 original versus the independently verified, now-public refreshed 53-file installer.
-Newer online publication wording does not change the tagged docs inside the installer.
+Newer online publication wording does not change tagged Windows docs, Mac/Linux `d814613`
+snapshots or the inherited Linux private-candidate README/filename.
 A passing matrix check establishes neither current payload equality nor interactive acceptance.
 The exact payload gate must refuse changed source-doc bytes; verify the public release from
 the clean `v0.2.1` snapshot, without exemptions.
@@ -25,7 +26,16 @@ separate maintainer summary below; it is not an application UI run.
 | --- | --- |
 | Revision | `a7e4656` |
 | Candidate version | 0.2.1 — declared in `Cargo.toml` and named by the installer, so there is one version, not an override |
-| Published release | Windows x64 v0.2.1 signed; older macOS/Linux v0.1.0 unsigned; exact provenance is in the manifest |
+| Published release | Windows x64, Apple Silicon and Linux x64 stable v0.2.1; exact hashes and distinct trust/proof are in the manifest |
+
+The revision above is the inherited Windows matrix/runtime-equivalence baseline, not a
+new Mac/Linux build attestation. Those executable sources are pinned separately to tag
+`519ad6b` in the manifest. Publication adds no pass rows to the historical matrices below.
+Windows has silent host setup/removal only, no app launch or clean-guest/interactive pass.
+Mac has build/package/ad-hoc seal checks, no app launch or Gatekeeper acceptance; not Developer
+ID signed or notarized, floor 13.0 is metadata, not validated runtime support.
+Linux needs glibc 2.39+ / Ubuntu 24.04-class; exact-tag CI exercised the identical ELF,
+not the new archive, with no fresh clean-desktop test. See [PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md).
 
 ## Summary
 
@@ -330,13 +340,13 @@ fixed with tests, two recorded with their reasons.
 2. **Signing route — decided.** CivicCast signs the app first and the rebuilt installer second.
    No credentials or setup are required from Scott or in this repository. Exact runs/hashes and
    any rejected candidate are in `docs/RELEASE-MANIFEST.md`; macOS has no Developer ID certificate.
-3. **Publication — decided.** Windows v0.2.1 was published as-is on 2026-11-29 at Scott's
-   explicit request, without the proposed human beta. Older public v0.1.0 is preserved.
+3. **Publication — decided.** Windows, Apple Silicon and Linux x64 v0.2.1 are published
+   as-is at Scott's explicit request, without new app tests. Older public v0.1.0 is preserved.
    The later silent host setup/removal is not a clean-guest or interactive application pass.
 4. **PatentsView key.** One live query would close the last Phase C row.
 5. **Migration authorization and a real database copy.** That closes Phase E2.
-6. **Linux.** The artifact and a headless launch are now built and run in CI; a human has still
-   not used it on a desktop.
+6. **Linux.** The public archive reuses the exact-tag CI identical ELF. The fresh archive
+   has no launch or clean-desktop/interactive test; publication does not close that gap.
 7. **The `impl/*` branches.** Keep or prune; deciding is not reversible without their SHAs.
 ## What this document does not claim
 
@@ -344,5 +354,5 @@ fixed with tests, two recorded with their reasons.
 - That this documentation refresh/final-beta validation contacted a live provider; historical probes retain their dated scope.
 - That a real legacy database has been migrated.
 - That HTTP integration coverage is an installed or live API cutover.
-- That current source documentation is embedded in an older signed installer.
+- That current source documentation is embedded in immutable Windows/Mac/Linux archives.
 - That local Mermaid rendering proves the live site's CDN loaded or looks identical.

@@ -31,3 +31,6 @@ included. Historical evidence does not establish acceptance of these exact bytes
 Human live-provider and interactive acceptance remain unverified for the exact release.
 Current publication status is on the source/release page above. Source documentation
 updates do not replace the tagged documents in an already signed installer.
+Current online manual (including all three v0.2.1 desktop platforms and their limits):
+https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md
+This source README may be newer than the immutable copy in an existing installer.

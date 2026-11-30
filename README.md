@@ -8,12 +8,17 @@ prior-art research require separate authorization and accept synthetic data only
 Rust core · GPUI desktop · Windows, macOS and Linux · no browser shell or legacy services.
 Replay/local use needs no product account; optional off-machine providers need your own credentials.
 
-**Version 0.2.1** is the [public stable Windows x64 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
-Both its app and installer are signed. macOS arm64 and Linux x64 remain on the older
-public **v0.1.0** unsigned archives; there are no public 0.2.1 binaries for those platforms.
-The [release manifest](docs/RELEASE-MANIFEST.md) identifies the exact 53-file Windows payload.
-Current online docs correct publication wording in the immutable tagged manual; they do not
-rebuild or replace the published installer or its six offline figures.
+**Version 0.2.1** is the [public stable release for Windows x64, Apple Silicon and Linux x64](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
+Windows has a separately signed app and installer. The Mac ZIP is **ad-hoc signed, not
+Developer ID signed or notarized**; the Linux tarball has **no package signature**.
+Publication is not equal platform acceptance. The [release manifest](docs/RELEASE-MANIFEST.md)
+pins each archive, source revision and proof boundary.
+
+Published archives and their bundled docs remain immutable. Windows contains the tagged
+manual; Mac/Linux user docs were pinned at `d814613`. Those copies can retain older publication
+or private-candidate wording. Use the [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
+for current downloads and setup. This update does not rebuild, replace or recertify any package
+or its six offline figures. Historical v0.1.0 assets are unchanged.
 
 ---
 
@@ -61,7 +66,10 @@ Barlow type. Reports open as a document — not raw markdown.
 
 ## Requirements
 
-- **Windows 10/11 x64**, **macOS 13+ (arm64)** or **Linux x64** with a working GPU for the desktop.
+- **Windows 10/11 x64**, **Apple Silicon (arm64)** or **Linux x64**, with suitable desktop/graphics support.
+  The Mac plist/Mach-O floor **13.0** is metadata, not validated runtime support; it was built
+  on macOS 27.2.1 without launching the app. Linux needs **glibc 2.39+**, an Ubuntu 24.04-class
+  baseline, not Ubuntu 22.04 or Debian 12. See the [platform runbook](docs/PLATFORM-RUNBOOK.md).
 - **An inference runtime or recorded fixtures:**
   - *Recorded replay* — bundled synthetic outputs. No model calls, instant. With research
     left off, it needs no network. Best for
@@ -95,39 +103,57 @@ without launching the app. Only the pre-existing user-data folder's presence was
 not its contents. This was **not a clean-guest or interactive acceptance pass**.
 See the [bounded host record](docs/evidence/install/2026-11-29-windows-host/summary.md).
 
-### macOS arm64 / Linux x64: older public v0.1.0
+### Apple Silicon: public stable v0.2.1
 
-- [patent-forge-lite-v0.1.0-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip)
-  and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip.sha256).
-- [patent-forge-lite-v0.1.0-linux-x64.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz)
-  and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz.sha256).
+Download [patent-forge-lite-0.2.1-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip)
+and its [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip.sha256).
+This is a **`.app` ZIP, not a DMG**, and not an Intel/universal build.
 
-These builds are **unsigned**; macOS requires explicit Gatekeeper approval.
-The source manual documents current 0.2.1 controls, not feature parity with v0.1.0.
-
-> **Platform support is not equal.** Windows v0.2.1 has silent host setup/removal evidence,
-> not new app-launch or interactive acceptance. Historical v0.1.0 Windows checks apply only there.
-> The public v0.1.0 macOS/Linux archives have compile/test evidence, not installed or interactive
-> acceptance. Later Mac hardware and Linux headless records are dated, separate proofs, not
-> current-candidate interactive support.
-
-```bash
-# Public v0.1.0 macOS (arm64): archive root is the .app
-unzip patent-forge-lite-v0.1.0-macos-arm64.zip
+```sh
+shasum -a 256 -c patent-forge-lite-0.2.1-macos-arm64.zip.sha256
+unzip patent-forge-lite-0.2.1-macos-arm64.zip
 open "Patent Forge Lite.app"
-
-# Public v0.1.0 Linux (x86_64): archive root is versioned
-tar xzf patent-forge-lite-v0.1.0-linux-x64.tar.gz
-./patent-forge-lite-v0.1.0-linux-x64/pfl-desktop
 ```
 
-### Older Windows deliveries
+The bundle's **ad-hoc** seal verifies local integrity, not an Apple-trusted publisher.
+It is **not Developer ID signed or notarized**. Gatekeeper can block the download; a
+successful launch or Gatekeeper approval is not promised. Verify its provenance before
+using an OS-provided approval path; do not disable Gatekeeper. The encoded macOS **13.0**
+floor is metadata, **not validated runtime support**, even on the macOS 27.2.1 build host.
+No application launch or installed/interactive pass ran for these bytes.
+
+### Linux x64: public stable v0.2.1
+
+Download [patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz)
+and its [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256).
+The inherited `-candidate` filename is published as-is under stable v0.2.1; it is not
+a different version. The extracted directory has **no `-candidate` suffix**.
+
+```sh
+sha256sum --check patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256
+tar xzf patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz
+./patent-forge-lite-0.2.1-linux-x64/pfl-desktop
+```
+
+This is a dynamically linked portable directory, not an AppImage or distro package.
+It needs **glibc 2.39+ / Ubuntu 24.04-class** libraries and a working display/driver stack.
+The exact-tag CI job kept the **identical ELF** alive for ten seconds under Xvfb/Mesa
+and observed a fresh profile. That is not a launch test of this newly assembled archive:
+**no fresh clean-desktop test** or interactive pass ran. Menu/PATH/icon integration is
+not installed by extraction; see the bundled Linux README and [platform runbook](docs/PLATFORM-RUNBOOK.md).
+
+> **Platform support is not equal.** Windows has silent host setup/removal evidence,
+> no app launch or clean-guest/interactive acceptance. Mac has build/package/seal checks,
+> no app launch or Gatekeeper acceptance. Linux has exact-tag CI identical-ELF proof,
+> no fresh clean-desktop test. None establishes native input/GPU or live-provider acceptance.
+
+### Historical deliveries
 
 The original private 47-file beta remains private and immutable. The separately verified
 53-file documentation-refresh installer is now the public Windows v0.2.1 asset above.
 Do not confuse their same-named installers or different hashes. The historical
 [v0.1.0 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0),
-including `patent-forge-lite-0.1.0-x64.exe`, is unchanged.
+including its Windows installer and older Mac/Linux archives, is unchanged and historical.
 The [current manual](docs/USER-MANUAL.md#2-set-up-install-and-what-ready-means) and
 [manifest](docs/RELEASE-MANIFEST.md) distinguish these deliveries.
 
@@ -193,7 +219,7 @@ Crates: `pfl-domain` (contracts), `pfl-storage` (SQLite), `pfl-workflow` (four w
 research with per-run opt-in), `pfl-api` (compatibility HTTP surface), `pfl-desktop` (GPUI), `pfl-cli` (harness:
 `replay`, `import-replay`, `pause-fixture`, `resume`, `pipeline`, `serve`, `live`, `inspect`).
 
-`pfl-cli` is **not included in the Windows installer**. Build it from source with
+`pfl-cli` is **not included in the desktop downloads**. Build it from source with
 `cargo build -p pfl-cli --release`. `serve` exposes the compatibility API over **recorded replay
 only** — it cannot reach a live provider.
 
@@ -223,11 +249,12 @@ this is not proof that the deployed site's Mermaid CDN loads or renders identica
 | --- | --- |
 | Core, four workflows, storage, exports, CLI, API | Implemented and tested |
 | Windows desktop | Historical builds launched/driven by hand and automation; exact v0.2.1 interactive checks remain unverified |
-| macOS / Linux desktop | **Compile + test green in CI**; historical Mac hardware/Linux headless records, no current-candidate interactive acceptance |
+| macOS / Linux desktop | v0.2.1 packages published; Mac build/seal checks with no app launch, Linux identical-ELF CI proof with no fresh clean-desktop test |
 | Windows installer, v0.1.0 (published) | Built, installed, uninstalled and verified — **signed with Azure Trusted Signing** |
-| macOS / Linux packages, v0.1.0 | Built and published **unsigned** |
+| macOS / Linux packages, v0.1.0 (historical) | Older archives preserved; their proof does not transfer to v0.2.1 |
+| macOS arm64 / Linux x64 packages, v0.2.1 | Published as-is; Mac ad-hoc, not Developer ID/notarized; Linux no package signature; installed/interactive acceptance remains unverified |
 | Windows installer, v0.2.1 (published) | Signed app and installer; 53-file payload verified; silent host setup/removal exit 0/0, no app launch or clean-guest pass |
-| Live local inference | Historical verification on one model (`phi4-mini`), all four workflows; not rerun on the published Windows bytes |
+| Live local inference | Historical verification on one model (`phi4-mini`), all four workflows; not rerun on the exact three-platform release bytes |
 | Anthropic hosted inference | Fail-closed; verified against a mock, not a live paid endpoint |
 | Live prior-art research | USPTO PatentsView with a per-run opt-in; verified against a loopback stand-in, no live query yet |
 

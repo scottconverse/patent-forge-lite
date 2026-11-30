@@ -1,8 +1,55 @@
-# Windows release manifest: public v0.2.1 and immutable historical betas
+# Release manifest: three-platform v0.2.1 and immutable historical betas
 
 This is exact-byte provenance, not a claim that every artifact was built from the current HEAD.
-**[Windows x64 v0.2.1 is public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
-macOS arm64/Linux x64 remain on older public v0.1.0 unsigned archives. All v0.1.0 assets are unchanged.
+**[Windows x64, Apple Silicon and Linux x64 v0.2.1 are public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
+All v0.1.0 assets and historical proof remain unchanged. Stable publication does not turn
+package/static checks into installed or interactive acceptance.
+
+## Public Apple Silicon and Linux additions, same v0.2.1 tag
+
+These exact archives were authorized as-is, with their name-bound checksum files.
+The Linux `-candidate` filename and bundled private-candidate wording are inherited packaging
+facts, not a separate release version. No tag or existing Windows asset was replaced.
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [patent-forge-lite-0.2.1-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip) | 8,108,229 | `2094f59957310e48ac21e93d3580e1c6e936f3250ebed1d91a7953faa0379c0b` |
+| [patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz) | 17,188,464 | `429594ed537810c4cd0f3df5c0fd9828dcf07a9ff847b41cee39d9f09d589191` |
+
+Matching checksum files:
+[Mac `.zip.sha256`](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip.sha256),
+[Linux `.tar.gz.sha256`](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256).
+
+- **Runtime source:** immutable tag `v0.2.1` peeled commit
+  `519ad6b8195a4708f085e0e2ad7fd3e7689d1ddc`, not the later docs HEAD.
+- **Resources:** separately pinned Git blobs from
+  `d814613b6002b898233849bd2ddcc89f99d7aa26`, explicit user-doc/figure/legal/prompt/font/icon
+  allowlists, not recursive maintainer-doc copies. Linux additionally has a new platform README.
+- **Mac:** thin arm64, both plist versions 0.2.1; 54 regular bundle files, 50 canonical
+  source-resource comparisons. Rust 1.98.1 release build on macOS 27.2.1 with deployment target
+  13.0 and nonpersonal source-path remapping. Packaged executable SHA-256
+  `d2c71125e2882a1dceda2acffee7c6e47628cad9dc124e74ad8c3d90b80986ce`,
+  21,024,640 bytes. Archive extraction and strict ad-hoc seal verification passed.
+  **Ad-hoc, not Developer ID signed or notarized**, no Apple-trusted identity or Gatekeeper
+  acceptance. `.app` ZIP, not a DMG; no Intel/universal build. Plist/Mach-O floor **13.0**
+  is metadata, **not validated runtime support**. **No app launch** or installed/interactive pass ran.
+- **Linux:** 53 files/10 directories; all 51 source resources equal pinned Git blobs,
+  all 53 file hashes/modes and safe names checked; fresh packaging processes produced identical
+  tar and ZIP bytes. Actual root: `patent-forge-lite-0.2.1-linux-x64/`.
+  Reused ELF SHA-256 `13f5fcf213b718cf883200d0383faf51e87cb56fa537accc2fa49c1d44f2261f`,
+  52,195,888 bytes, from exact tag CI run
+  [46285214532](https://github.com/scottconverse/patent-forge-lite/actions/runs/46285214532),
+  artifact `15320282525`; no recompile or edit. Strong **GLIBC_2.39** requirement,
+  glibc 2.39+ / Ubuntu 24.04-class baseline, no package signature.
+  Exact-tag Xvfb/Mesa proof observed this **identical ELF** alive ten seconds and a fresh profile;
+  **no fresh clean-desktop test** or launch of the newly assembled archive ran.
+- **Scope:** checksums, content/privacy heuristics, metadata and local integrity checks are
+  not unknown-secret guarantees, a complete SBOM/license clearance or native/GPU/provider acceptance.
+
+Use the [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
+and [platform runbook](PLATFORM-RUNBOOK.md) for current setup. The Windows tagged docs,
+Mac/Linux `d814613` snapshots and Linux README keep their original wording and bytes.
+Online corrections do not rebuild, replace or recertify these immutable archives/figures.
 
 ## Public Windows release, 2026-11-29
 
@@ -12,7 +59,7 @@ The annotated `v0.2.1` tag dereferences to
 Scott explicitly chose publication of the exact refreshed installer as-is without the proposed
 human beta. No rebuild or re-sign was performed for publication.
 
-Exactly four uploaded assets were independently downloaded anonymously with HTTP 200;
+At the initial Windows publication, these four assets were independently downloaded anonymously with HTTP 200;
 their local hashes/sizes matched the approved candidate and GitHub digests:
 
 | Asset | Bytes | SHA-256 |
@@ -184,7 +231,7 @@ The published v0.1.0 signed Windows asset remains SHA-256
 - Silent host setup/removal of the public installer passed without an app launch.
   Interactive install/upgrade/rollback, native input/GPU behavior and live-provider use remain unverified.
 - No local model, paid provider, sign-in or live PatentsView query is exercised by these checks.
-- Windows only. The Linux tarball `7e9046edaa7a112a6915ecdd19423ff7d2817cefe54a9ef3aba66ef3fdcd3a07`
+- Historical Windows proof only: the older Linux tarball `7e9046edaa7a112a6915ecdd19423ff7d2817cefe54a9ef3aba66ef3fdcd3a07`
   was built from `3535022` and launched headlessly; the Mac hardware record is at
   `docs/evidence/macos/20261125T023619Z/`. Neither proves equivalence to this Windows candidate.
 - Builds are not claimed bit-reproducible across machines. Hashes identify actual measured bytes.

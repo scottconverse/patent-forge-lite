@@ -1,15 +1,22 @@
 # Product status
 
-Updated 2026-11-29 UTC (after Windows publication and the silent host setup/removal check).
+Updated for the three-platform v0.2.1 publication authorized 2026-11-29 (local date).
 
-**[Windows x64 v0.2.1 is public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1), with a signed app and installer.**
-macOS arm64/Linux x64 remain on older public **v0.1.0 unsigned archives**, not 0.2.1 binaries.
-Exact app/installer bytes, distinct source and packaging revisions, signing runs and remaining
+**[Windows x64, Apple Silicon and Linux x64 v0.2.1 are public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
+Windows has a separately signed app and installer; Mac is ad-hoc, not Developer ID signed or
+notarized; Linux has no package signature. Historical v0.1.0 assets remain unchanged.
+Exact archive/app/installer bytes, distinct source and resource revisions, signing runs and remaining
 limits are in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 [ACCEPTANCE.md](ACCEPTANCE.md) is the evidence inventory, not a promise that every historical
 test was rerun on the candidate.
 
-## Source documentation versus signed bytes
+## Source documentation versus immutable packages
+
+The [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
+supersedes older platform/publication instructions in bundled copies. Windows contains the tagged
+manual; Mac/Linux user docs were pinned at `d814613`, and the Linux archive/README retains its
+original private-candidate filename/wording. Stable publication changed none of those bytes or
+proof limits. It did not rebuild, replace or recertify any archive or the six offline figures.
 
 The published Windows installer has corrected beginner/technical/provider guidance, architecture and six
 offline manual figures. The Windows source allowlist still has **53 files**. The original
@@ -23,10 +30,27 @@ the new ZIP is `patent-forge-lite-0.2.1-windows-x64-docs-refresh.zip`.
 The exact installer was published at tag `v0.2.1`, source commit
 [519ad6b](https://github.com/scottconverse/patent-forge-lite/commit/519ad6b8195a4708f085e0e2ad7fd3e7689d1ddc).
 The manifest records public links, full identities/receipts and the unchanged original ZIP.
-Current source corrects the tagged manual/API/README publication wording; the copies inside the
-signed installer are immutable. Verify that payload against the clean `v0.2.1` snapshot,
+Current source corrects publication wording; copies inside the signed installer are immutable.
+Verify that Windows payload against the clean `v0.2.1` snapshot,
 not newer source docs. The strict live comparator must reject both stale historical payloads
 and an unchanged release checked against newer shipped-doc inputs; no exception is added.
+
+## Exact Mac/Linux scope
+
+- **Apple Silicon:** `patent-forge-lite-0.2.1-macos-arm64.zip` contains a `.app`, not a DMG.
+  Runtime source is tag `519ad6b`; separate reviewed user resources are `d814613`.
+  Built on macOS 27.2.1; archive extraction, hashes, versions and ad-hoc sealing were checked.
+  **No app launch**, installed pass or Gatekeeper acceptance ran. It is not Developer ID signed
+  or notarized. The plist/Mach-O floor **13.0** is metadata, **not validated runtime support**.
+- **Linux:** `patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz` keeps its original name
+  under stable v0.2.1. The root is `patent-forge-lite-0.2.1-linux-x64/`. The 53-file allowlist
+  reuses the unchanged tag ELF and separately pins user resources at `d814613`.
+  It requires **glibc 2.39+ / Ubuntu 24.04-class**, not Ubuntu 22.04 or Debian 12.
+  Exact-tag Ubuntu CI exercised the **identical ELF** under Xvfb/Mesa for ten seconds and
+  observed a fresh profile; **no fresh clean-desktop test** or launch of this new archive ran.
+  Extraction does not install menu/PATH/icon integration. There is no package signature.
+- See [PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md) for runtime/dependency and acceptance limits.
+  Package/static checks, historical Mac launches and native CI are not interactive acceptance.
 
 ## Exact Windows host result
 
@@ -65,12 +89,12 @@ single-signed installer is not evidence for the rebuilt double-signed candidate.
   Silent host setup/removal above does not close these or establish project-content preservation.
 - Isolated native-window input, clipboard, IME, save dialogs and GPU/driver behavior.
 - Live local-model journeys, paid calls T17–T19, Gemini sign-in T8 and live PatentsView use.
-- Current-candidate installed or interactive acceptance on macOS and Linux. Their historical build/test,
-  Mac hardware and Linux headless proofs are separate and do not certify this Windows release.
+- Exact-release installed or interactive acceptance on macOS and Linux. Their build/package,
+  historical Mac hardware and identical-ELF Linux headless proofs retain their separate scopes.
 - Real-data migration and any API cutover require their own authorization.
 
-Scott authorized publication as-is without the proposed human beta. This later documentation
-task changes no release tag/body/assets and launches neither the desktop nor installer.
+Scott authorized all three platforms as-is without new app tests. This later source-documentation
+task changes no archive, tag or published Windows asset and launches neither desktop nor installer.
 
 ## Watch items
 

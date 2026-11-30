@@ -1,5 +1,10 @@
 # Handoff
 
+**Historical development handoff, not current release or acceptance instructions.**
+The body retains its original source/environment facts. Current Windows x64, Apple Silicon
+and Linux x64 v0.2.1 downloads and limits are in [STATUS.md](STATUS.md) and
+[RELEASE-MANIFEST.md](RELEASE-MANIFEST.md); this header does not rerun the recorded tests.
+
 State of the work for whoever picks this up. Everything here is checkable in the
 repository; where a thing is blocked, the blocker is named and nothing claims otherwise.
 

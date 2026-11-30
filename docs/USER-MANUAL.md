@@ -1,10 +1,13 @@
 # PatentForge Lite — User Manual
 
-Applies to the **0.2.1 source and public Windows x64 release**. macOS arm64 and Linux x64
-remain on older public **v0.1.0** archives, not 0.2.1 binaries.
-The published Windows installer contains the immutable
-[tagged manual](https://github.com/scottconverse/patent-forge-lite/blob/v0.2.1/docs/USER-MANUAL.md),
-whose older private-beta publication wording is corrected here without rebuilding the installer.
+Applies to the **0.2.1 source and public stable Windows x64, Apple Silicon and Linux x64 release**.
+The archives and their bundled docs are immutable: Windows contains the
+[tagged manual](https://github.com/scottconverse/patent-forge-lite/blob/v0.2.1/docs/USER-MANUAL.md);
+Mac/Linux user docs were pinned at `d814613` and can retain older public-v0.1.0 wording.
+The Linux archive/README also retains its original private-candidate name/wording.
+This [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
+supersedes their download/setup status, not their measured proof. No archive, signature,
+tagged snapshot or offline figure is rewritten, rebuilt or recertified by updating this page.
 See the [release manifest](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/RELEASE-MANIFEST.md)
 for exact bytes and verification limits; it is a maintainer record, not an installed file.
 
@@ -69,9 +72,9 @@ flowchart LR
 
 </details>
 
-1. **Choose the right delivery** — §2. Windows x64 uses the public
-   `patent-forge-lite-0.2.1-x64.exe` and its checksum. macOS/Linux still use their older
-   public v0.1.0 archives. On macOS extract the ZIP, not a disk image.
+1. **Choose the right v0.2.1 delivery** — §2. Windows x64 uses the EXE, Apple Silicon the
+   `.app` ZIP (not a DMG), Linux x64 the portable tarball and its actual versioned directory.
+   Verify each matching checksum and read the different trust/acceptance limits.
 2. **Launch it once.** The first launch creates your workspace and tells you where it is.
 3. **Create a project** and fill in the intake — title, description, technical field. The optional
    context fields make the output better but are not required.
@@ -164,7 +167,7 @@ The rest of this section is the platform-specific install detail.
 1. Download [patent-forge-lite-0.2.1-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe)
    and its [.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe.sha256).
    Verify the checksum and the two signing receipts on the
-   [v0.2.1 Windows release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1)
+   [v0.2.1 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1)
    before execution. The original private 47-file ZIP is not this public 53-file installer.
 2. Run it. It installs **for you only** — no administrator prompt — into
    `%LOCALAPPDATA%\Programs\PatentForge Lite`.
@@ -185,48 +188,54 @@ The historical `patent-forge-lite-0.1.0-x64.exe` remains on
 
 ### macOS and Linux
 
-The public **v0.1.0** macOS (Apple silicon) and Linux (x86_64) archives are **unsigned**.
-Download the [macOS ZIP](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip)
-and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip.sha256),
-or [Linux tarball](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz)
-and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz.sha256).
-There are no public 0.2.1 binaries for these platforms. There is no Apple
-Developer certificate or Linux package signature on them yet. That is a distribution decision, not
-a defect, but your OS will warn.
+These are public stable **v0.2.1** downloads with different trust and proof limits,
+not equally validated desktop support. Historical v0.1.0 archives remain unchanged on
+their [older release page](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
 
-**macOS 13 or newer:**
+**Apple Silicon (arm64):** download the
+[macOS ZIP](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip)
+and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip.sha256).
+The ZIP contains `Patent Forge Lite.app`, **not a DMG**, and is not Intel/universal.
 
-```bash
-unzip patent-forge-lite-v0.1.0-macos-arm64.zip
-# First launch: right-click "Patent Forge Lite.app" → Open → Open.
-# After that, double-clicking works normally.
+```sh
+shasum -a 256 -c patent-forge-lite-0.2.1-macos-arm64.zip.sha256
+unzip patent-forge-lite-0.2.1-macos-arm64.zip
+open "Patent Forge Lite.app"
 ```
 
-If macOS blocks an unsigned bundle, first verify the download and its expected provenance.
-An “is damaged” message is not proof that quarantine is the only cause. Only for a trusted,
-verified copy, remove quarantine if necessary:
+The seal is **ad-hoc**, **not Developer ID signed or notarized**. Gatekeeper can block it;
+local signature integrity does not establish Apple trust or a successful first launch.
+Verify provenance before using an OS-provided approval path, and do not disable Gatekeeper
+or assume that an “is damaged” error is just quarantine. No Gatekeeper/first-launch test ran.
+The plist and Mach-O encode a **13.0** minimum as metadata, **not validated runtime support**; this
+build was compiled on macOS 27.2.1 without running the app, even on that build host.
 
-```bash
-xattr -dr com.apple.quarantine "Patent Forge Lite.app"
-```
+**Linux x86_64:** download the
+[Linux tarball](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz)
+and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256).
+Stable v0.2.1 preserves the original `-candidate` filename as-is. The member directory
+does **not** contain that suffix.
 
-**Linux x86_64:**
-
-```bash
-tar xzf patent-forge-lite-v0.1.0-linux-x64.tar.gz
-cd patent-forge-lite-v0.1.0-linux-x64
+```sh
+sha256sum --check patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256
+tar xzf patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz
+cd patent-forge-lite-0.2.1-linux-x64
 ./pfl-desktop
 ```
 
-Requirements: a working GPU/driver (Vulkan or GL), plus the usual desktop libraries
-(`libxkbcommon`, `libwayland-client`, `libx11-xcb`, `fontconfig`, `freetype`). On Debian/Ubuntu:
+This is a dynamically linked portable directory, with **no package signature**, not an
+AppImage, Flatpak or distro package. It requires **glibc 2.39+ / Ubuntu 24.04-class**
+libraries; Ubuntu 22.04 and Debian 12 are too old for these bytes. A working display/driver,
+X11/Wayland, font and graphics libraries are also needed; there is no validated minimal
+apt recipe or supported graphics matrix. Do not replace the system glibc to work around
+an ABI error. See the [platform runbook](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/PLATFORM-RUNBOOK.md).
 
-```bash
-sudo apt install libfontconfig1 libfreetype6 libx11-xcb1 libxkbcommon0 \
-                 libxkbcommon-x11-0 libwayland-client0 libvulkan1
-```
-
-To add a menu entry, copy `pfl-desktop.desktop` into `~/.local/share/applications/`.
+The exact-tag CI test kept the **identical ELF** alive ten seconds under Xvfb/Mesa and
+observed a fresh profile. **No fresh clean-desktop test** or launch of this newly assembled
+archive ran. Extracting it does not install PATH, icon or menu integration. The supplied
+desktop template has `Exec=pfl-desktop` and `Icon=patent-forge-lite`; simply copying it does
+not resolve those names. The bundled Linux README has optional per-user copy/menu directions
+using absolute paths. Those commands were not installed or tested as part of this release.
 
 ### Requirements
 
@@ -235,9 +244,9 @@ To add a menu entry, copy `pfl-desktop.desktop` into `~/.local/share/application
 - Local inference needs an **already-installed loopback server** (Ollama, LM Studio or an
   OpenAI-compatible server) and a usable model. Discovery distinguishes loaded models from files
   merely on disk where the server exposes that state. Lite never pulls, loads or unloads models.
-- The public v0.1.0 macOS/Linux archives have compile/test evidence, not installed or interactive
-  acceptance. Later Mac hardware app-launch and Linux headless records are separate, dated evidence,
-  not interactive acceptance of 0.2.1. No public 0.2.1 macOS/Linux package is implied.
+- Public v0.2.1 package verification is not interactive acceptance. Mac has build/package/ad-hoc
+  seal checks with no app launch; Linux has identical-ELF CI proof, no fresh clean-desktop test.
+  Historical Mac launches and older platform proofs remain separate, dated evidence.
 
 ---
 
@@ -736,19 +745,19 @@ A failed search is an error, never an empty result.
 ## 15. Known limits
 
 - Windows distribution requires the app and installer to be signed and verified separately. Local diagnostic builds are unsigned and are not for publication. macOS and Linux artifacts do not have Windows Authenticode signatures; macOS is not Developer ID signed or notarised.
-- macOS and Linux are offered as **artifacts**, not equally verified support. The public v0.1.0
-  archives have compile/test evidence, not installed or interactive acceptance. Later Mac hardware
-  app-launch and Linux headless records are separate dated proofs, not current-candidate interactive
-  acceptance.
+- The public v0.2.1 platforms are not equally verified support. Windows has silent host
+  setup/removal only, no app launch or clean-guest/interactive pass. Mac has build/package/ad-hoc
+  seal checks, no app launch or Gatekeeper acceptance; Linux has exact-tag identical-ELF CI proof,
+  no fresh clean-desktop test. Historical Mac launches and older platform proofs do not transfer.
 - Cloud execution is **available in the desktop** with a session-only key and per-run paid approval; `pfl-cli serve` remains **replay-only**.
-- `pfl-cli` is **not bundled** in the installer.
+- `pfl-cli` is **not bundled** in any desktop download.
 - Real-invention runs are **Local-only**: replay is synthetic by construction, Cloud refuses real
   data, and prior-art search refuses it too, so on-machine inference is the only path for a real
   invention.
 - A provider stream that ends before its terminal frame is recorded as **Truncated**, never as
   Completed; the partial text is not committed as a result.
 - Hosted Cloud inference has mock coverage; exact-release paid live-provider acceptance remains
-  unverified. Historical provider records are not proof for these signed Windows bytes.
+  unverified. Historical provider records are not proof for the exact three-platform release bytes.
 - Live research is USPTO PatentsView with a session-only key and per-run opt-in; the generic HTTP
   contract and the fixture source remain for local use. No live query has been verified from this
   build yet, so treat retrieval as unproven until one is.

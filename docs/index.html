@@ -158,7 +158,7 @@
       </p>
       <div class="cta">
         <a id="windows-download" class="btn btn-primary" href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe">Download Windows v0.2.1</a>
-        <a id="legacy-platform-downloads" class="btn btn-ghost" href="https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0">macOS &amp; Linux (v0.1.0)</a>
+        <a id="platform-downloads" class="btn btn-ghost" href="https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1">macOS &amp; Linux v0.2.1</a>
       </div>
       <div class="trust">
         <span>Signed Windows installer (Azure Trusted Signing)</span>
@@ -264,8 +264,8 @@
 <section id="install">
   <div class="wrap">
     <div class="section-head">
-      <h2>Install: Windows v0.2.1, macOS/Linux v0.1.0</h2>
-      <p><a href="https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1">Windows x64 v0.2.1 is public and stable</a>, with a signed app and installer. macOS arm64/Linux x64 remain on older <a href="https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0">v0.1.0 unsigned archives</a>; there are no public 0.2.1 binaries for them. Verify each checksum before execution. The current manual does not imply v0.1.0 feature parity.</p>
+      <h2>Install v0.2.1: Windows, Apple Silicon and Linux</h2>
+      <p><a href="https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1">v0.2.1 is public and stable on all three platforms</a>, not equally tested desktop support. Verify each exact checksum and the different trust limits below. The historical <a href="https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0">v0.1.0 archives</a> remain unchanged.</p>
     </div>
     <div class="install">
       <div class="platform" data-platform="windows">
@@ -276,20 +276,22 @@
         <p class="small"><a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe">Download EXE</a> · <a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe.sha256">SHA-256</a></p>
       </div>
       <div class="platform" data-platform="macos">
-        <h3>macOS arm64 · v0.1.0</h3>
-        <div class="state">Unsigned · artifacts only</div>
-        <p class="small">Unzip, then right-click → Open the first time. Requires macOS 13+.</p>
-        <pre>unzip patent-forge-lite-v0.1.0-macos-arm64.zip
+        <h3>Apple Silicon · v0.2.1</h3>
+        <div class="state">Ad-hoc · not notarized</div>
+        <p class="small">A .app ZIP, not a DMG or Intel/universal build. Not Developer ID signed or notarized; Gatekeeper can block it. Plist/Mach-O floor 13.0 is metadata, not validated runtime support. Built on macOS 27.2.1; no app launch or Gatekeeper acceptance.</p>
+        <pre>shasum -a 256 -c patent-forge-lite-0.2.1-macos-arm64.zip.sha256
+unzip patent-forge-lite-0.2.1-macos-arm64.zip
 open "Patent Forge Lite.app"</pre>
-        <p class="small"><a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip">Download ZIP</a> · <a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip.sha256">SHA-256</a></p>
+        <p class="small"><a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip">Download ZIP</a> · <a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip.sha256">SHA-256</a></p>
       </div>
       <div class="platform" data-platform="linux">
-        <h3>Linux x86_64 · v0.1.0</h3>
-        <div class="state">Unsigned · artifacts only</div>
-        <p class="small">Extract and run. Needs a working GPU and the usual desktop libraries.</p>
-        <pre>tar xzf patent-forge-lite-v0.1.0-linux-x64.tar.gz
-./patent-forge-lite-v0.1.0-linux-x64/pfl-desktop</pre>
-        <p class="small"><a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz">Download tarball</a> · <a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.1.0/patent-forge-lite-v0.1.0-linux-x64.tar.gz.sha256">SHA-256</a></p>
+        <h3>Linux x86_64 · v0.2.1</h3>
+        <div class="state">Portable · no package signature</div>
+        <p class="small">Requires glibc 2.39+ / Ubuntu 24.04-class, a working display/driver and desktop libraries. Stable release preserves the inherited -candidate filename; the extracted root has no such suffix. Exact-tag CI exercised the identical ELF under Xvfb/Mesa, not this new archive: no fresh clean-desktop test.</p>
+        <pre>sha256sum --check patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256
+tar xzf patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz
+./patent-forge-lite-0.2.1-linux-x64/pfl-desktop</pre>
+        <p class="small"><a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz">Download tarball</a> · <a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256">SHA-256</a></p>
       </div>
     </div>
     <div class="notice" style="margin-top:22px">
@@ -299,7 +301,14 @@ open "Patent Forge Lite.app"</pre>
       This is not a clean-guest or interactive acceptance pass.
       See the <a href="evidence/install/2026-11-29-windows-host/summary.md">bounded host record</a>
       and <a href="RELEASE-MANIFEST.md">exact release manifest</a>, including both signing receipts.
-      The tagged manual inside the signed installer is immutable; online publication corrections do not rebuild it.
+      The tagged Windows manual and d814613 Mac/Linux doc snapshots are immutable.
+      They can retain older publication/private-candidate wording; use the
+      <a href="https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md">current online manual</a>.
+      Online corrections do not rebuild, replace or recertify any archive or its six offline figures.
+      Mac has no app launch or Gatekeeper acceptance; Linux has no fresh clean-desktop test.
+      Checksum agreement and ad-hoc integrity are not a trusted-publisher or desktop acceptance guarantee.
+      Do not disable Gatekeeper. Linux extraction does not install PATH, icon or menu integration;
+      see the <a href="PLATFORM-RUNBOOK.md">platform runbook</a>.
     </div>
     <p class="small muted" style="margin-top:22px">
       Analysis needs an inference runtime unless you use replay. Local mode expects an
@@ -314,7 +323,7 @@ open "Patent Forge Lite.app"</pre>
       <h2>New here? Ten minutes, no account and no model</h2>
       <p>Recorded replay runs the workflows against stored synthetic responses, with no model call.
          Leave optional research off for a fully offline walkthrough. Opted-in external research is a separate
-         synthetic-only request. The steps below describe 0.2.1 controls, not feature parity with the older macOS/Linux archives.</p>
+         synthetic-only request. The steps below describe 0.2.1 controls, not a completed native acceptance pass on every platform.</p>
     </div>
     <pre class="mermaid">
 flowchart LR
@@ -328,7 +337,7 @@ flowchart LR
     G -->|no| I[Try claims, compliance<br/>and the application]
     </pre>
     <ol style="margin-top:22px">
-      <li><strong>Install</strong> public Windows v0.2.1 as explained above, or note the older macOS/Linux v0.1.0 limits.</li>
+      <li><strong>Install</strong> the correct public v0.2.1 download above, checking its platform and trust limits.</li>
       <li><strong>Launch once</strong> — the first launch creates the workspace and tells you where it is.</li>
       <li><strong>Create a project</strong> and fill the intake: title, description, technical field. The nine optional
           context fields improve the output but are not required.</li>
@@ -454,9 +463,10 @@ flowchart TB
       <h2>Status, honestly</h2>
       <p>Windows x64 v0.2.1 is public and stable: the verified 53-file documentation-refresh installer
       with a separately signed app. The original private 47-file beta is a different immutable artifact.
-      macOS/Linux public binaries remain unsigned v0.1.0, not newer CI outputs. The
-      <a href="RELEASE-MANIFEST.md">exact manifest</a> records unchanged release hashes and the limited host result.
-      Scott chose publication without the proposed human beta; signatures and silent setup/removal are not interactive acceptance.</p>
+      Apple Silicon and Linux x64 v0.2.1 are also published as-is: Mac is ad-hoc, not Developer ID signed
+      or notarized; Linux has no package signature. The
+      <a href="RELEASE-MANIFEST.md">exact manifest</a> records archive hashes, separately pinned resources and proof limits.
+      Publication adds no app-launch, clean-guest or interactive acceptance. Historical v0.1.0 assets and proof remain separate.</p>
     </div>
     <table>
       <thead><tr><th>Area</th><th>State</th></tr></thead>
@@ -465,9 +475,10 @@ flowchart TB
         <tr><td>Windows desktop</td><td><span class="part">Historical builds launched/driven by hand and automation; exact v0.2.1 interactive acceptance remains unverified</span></td></tr>
         <tr><td>Windows installer, public v0.1.0</td><td><span class="ok">Built, signed, installed, uninstalled, verified for those historical bytes</span></td></tr>
         <tr><td>Windows installer, public v0.2.1</td><td><span class="ok">Signed app and installer; verified payload; silent host setup/removal exit 0/0, no app launch. User-data folder presence only, not a clean-guest or interactive pass.</span></td></tr>
-        <tr><td>macOS &amp; Linux desktop</td><td><span class="part">Compiles and passes tests in CI; no interactive acceptance yet</span></td></tr>
-        <tr><td>macOS &amp; Linux packages, public v0.1.0</td><td><span class="part">Published unsigned; no installed or interactive acceptance for those release artifacts. Later Mac hardware/Linux headless records are separate.</span></td></tr>
-        <tr><td>Local inference</td><td><span class="part">Historical Ollama verification on one model, not rerun on the published Windows bytes</span></td></tr>
+        <tr><td>Apple Silicon package, public v0.2.1</td><td><span class="part">Build/package/ad-hoc seal verified; not Developer ID signed or notarized. Floor 13.0 is metadata, not validated runtime support; no app launch or Gatekeeper acceptance.</span></td></tr>
+        <tr><td>Linux x64 package, public v0.2.1</td><td><span class="part">glibc 2.39+ / Ubuntu 24.04-class; exact-tag CI identical-ELF Xvfb/Mesa proof, no fresh clean-desktop test or current archive launch.</span></td></tr>
+        <tr><td>macOS &amp; Linux packages, historical v0.1.0</td><td><span class="part">Older archives and their dated proof remain unchanged, not acceptance of the new release.</span></td></tr>
+        <tr><td>Local inference</td><td><span class="part">Historical Ollama verification on one model, not rerun on the exact three-platform release bytes</span></td></tr>
         <tr><td>Cloud inference</td><td><span class="part">Selectable in the desktop with a session-only key and per-run paid approval; verified against a loopback stand-in, not a live endpoint</span></td></tr>
         <tr><td>Live prior-art research</td><td><span class="part">USPTO PatentsView with a session-only key and per-run opt-in; no live query verified yet</span></td></tr>
       </tbody>
