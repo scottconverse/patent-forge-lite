@@ -17,7 +17,7 @@ for exact bytes and verification limits; it is a maintainer record, not an insta
 > not the provider that answered. Do not use either as proof that confidential
 > invention text stayed on-machine. The model-picker/locality/attribution repair
 > is **unreleased working-tree work**, not an installed update. See
-> [current status](STATUS.md#unreleased-model-picker-and-locality-repair).
+> [current status](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/STATUS.md#unreleased-model-picker-and-locality-repair).
 
 Start with [the ten-minute path](#0-new-here-the-ten-minute-path). Beginners can use synthetic
 replay without a model; day-to-day desktop users should read §§4–12; technical users should read
@@ -362,7 +362,7 @@ The unreleased repair requires positive local GGUF metadata without remote or
 ambiguous markers before every Ollama generation and refuses Cloud/Unverified
 models without silently trying a fallback. A model name or loaded flag is not enough.
 Older/incomplete Ollama metadata and non-GGUF formats are intentionally blocked as
-Unverified. See [the exact policy](PROVIDERS.md#the-rules-that-are-enforced-and-where).
+Unverified. See [the exact policy](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/PROVIDERS.md#the-rules-that-are-enforced-and-where).
 Distinct trusted generic loopback adapters use a different adapter/address policy,
 not Ollama GGUF verification. A generic local proxy can still forward traffic or
 misreport metadata.
