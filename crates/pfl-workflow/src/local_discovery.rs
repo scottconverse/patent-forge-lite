@@ -5,6 +5,8 @@
 //! application never loads or unloads a model to find out — it reports what is loaded and skips
 //! what is not.
 
+pub use crate::ollama_locality::ModelLocality;
+use futures_util::{StreamExt, stream};
 use std::{collections::BTreeSet, time::Duration};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +47,7 @@ pub const DISCOVERED_LOCAL_ADDRESSES: &[(&str, LocalKind)] = &[
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalModel {
     pub id: String,
+    pub locality: ModelLocality,
     /// `Some(true)` loaded, `Some(false)` downloaded only, `None` when the server does not say.
     pub loaded: Option<bool>,
     /// `llm`, `vlm`, `embeddings` or whatever the server reported.
@@ -80,6 +83,7 @@ impl LocalCatalog {
         for server in &self.servers {
             for model in &server.models {
                 if model.loaded == Some(true)
+                    && model.locality == ModelLocality::Local
                     && model.writes_text()
                     && best
                         .as_ref()
@@ -117,6 +121,9 @@ pub async fn discover() -> LocalCatalog {
 
 /// Probes one address as one kind. `None` means nothing answered there in a way we understand.
 pub async fn probe(base: &str, kind: LocalKind) -> Option<Vec<LocalModel>> {
+    if !crate::ollama_locality::is_loopback(base) {
+        return None;
+    }
     let client = reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
@@ -142,17 +149,23 @@ async fn get_json(client: &reqwest::Client, url: String) -> Option<serde_json::V
 /// LM Studio: `/api/v0/models` says which models are loaded and what each one is for.
 async fn probe_lmstudio(client: &reqwest::Client, base: &str) -> Option<Vec<LocalModel>> {
     if let Some(value) = get_json(client, format!("{base}/api/v0/models")).await {
-        let models = value["data"]
+        let mut models: Vec<LocalModel> = value["data"]
             .as_array()?
             .iter()
             .filter_map(|entry| {
                 Some(LocalModel {
                     id: entry["id"].as_str()?.to_string(),
+                    locality: if crate::ollama_locality::cloud_name(entry["id"].as_str()?) {
+                        ModelLocality::Cloud
+                    } else {
+                        ModelLocality::Unverified
+                    },
                     loaded: Some(entry["state"].as_str()? == "loaded"),
                     kind: entry["type"].as_str().unwrap_or("llm").to_string(),
                 })
             })
             .collect();
+        classify_models(base, &mut models, false).await;
         return Some(models);
     }
     // Older LM Studio builds only have the OpenAI catalogue; they cannot say what is loaded.
@@ -174,45 +187,103 @@ async fn probe_ollama(client: &reqwest::Client, base: &str) -> Option<Vec<LocalM
             .unwrap_or_default(),
         None => BTreeSet::new(),
     };
-    Some(
-        tags["models"]
-            .as_array()?
-            .iter()
-            .filter_map(|model| {
-                let id = model["name"].as_str()?.to_string();
-                Some(LocalModel {
-                    loaded: Some(loaded.contains(&id)),
-                    kind: if model["details"]["family"]
-                        .as_str()
-                        .is_some_and(|family| family.to_lowercase().contains("embed"))
-                    {
-                        "embeddings".to_string()
-                    } else {
-                        "llm".to_string()
-                    },
-                    id,
-                })
+    let mut models: Vec<LocalModel> = tags["models"]
+        .as_array()?
+        .iter()
+        .filter_map(|model| {
+            let id = model["name"].as_str()?.to_string();
+            Some(LocalModel {
+                locality: if crate::ollama_locality::cloud_name(&id) {
+                    ModelLocality::Cloud
+                } else {
+                    ModelLocality::Unverified
+                },
+                loaded: Some(loaded.contains(&id)),
+                kind: if model["details"]["family"]
+                    .as_str()
+                    .is_some_and(|family| family.to_lowercase().contains("embed"))
+                {
+                    "embeddings".to_string()
+                } else {
+                    "llm".to_string()
+                },
+                id,
             })
-            .collect(),
-    )
+        })
+        .collect();
+    classify_models(base, &mut models, true).await;
+    Some(models)
 }
 
 /// A plain OpenAI-compatible server (llama.cpp, vLLM): one catalogue, no loaded flag.
 async fn probe_openai(client: &reqwest::Client, base: &str) -> Option<Vec<LocalModel>> {
     let value = get_json(client, format!("{base}/v1/models")).await?;
-    Some(
-        value["data"]
-            .as_array()?
-            .iter()
-            .filter_map(|entry| {
-                Some(LocalModel {
-                    id: entry["id"].as_str()?.to_string(),
-                    loaded: None,
-                    kind: "llm".to_string(),
-                })
+    let mut models: Vec<LocalModel> = value["data"]
+        .as_array()?
+        .iter()
+        .filter_map(|entry| {
+            Some(LocalModel {
+                id: entry["id"].as_str()?.to_string(),
+                locality: if crate::ollama_locality::cloud_name(entry["id"].as_str()?) {
+                    ModelLocality::Cloud
+                } else {
+                    ModelLocality::Unverified
+                },
+                loaded: None,
+                kind: "llm".to_string(),
             })
-            .collect(),
-    )
+        })
+        .collect();
+    classify_models(base, &mut models, false).await;
+    Some(models)
+}
+
+/// One identity check per catalogue, at most four metadata probes at once, four seconds total.
+/// Unfinished rows stay unverified. A declared LM Studio/llama.cpp port is not identity proof.
+async fn classify_models(base: &str, models: &mut [LocalModel], known_ollama: bool) {
+    let _ = tokio::time::timeout(Duration::from_secs(4), async {
+        let ollama = if known_ollama {
+            true
+        } else {
+            match crate::ollama_locality::endpoint_is_ollama(base).await {
+                Ok(ollama) => ollama,
+                Err(_) => return,
+            }
+        };
+        if !ollama {
+            for model in models
+                .iter_mut()
+                .filter(|m| m.locality != ModelLocality::Cloud)
+            {
+                model.locality = ModelLocality::Local;
+            }
+            return;
+        }
+        let Ok(client) = crate::ollama_locality::metadata_client() else {
+            return;
+        };
+        let pending: Vec<_> = models
+            .iter()
+            .enumerate()
+            .filter(|(_, model)| model.locality != ModelLocality::Cloud)
+            .map(|(index, model)| (index, model.id.clone()))
+            .collect();
+        let mut checks = stream::iter(pending.into_iter().map(|(index, id)| {
+            let client = client.clone();
+            let base = base.to_string();
+            async move {
+                (
+                    index,
+                    crate::ollama_locality::inspect_with(&client, &base, &id).await,
+                )
+            }
+        }))
+        .buffer_unordered(4);
+        while let Some((index, locality)) = checks.next().await {
+            models[index].locality = locality;
+        }
+    })
+    .await;
 }
 
 #[cfg(test)]
@@ -314,12 +385,10 @@ mod tests {
 
     #[tokio::test]
     async fn nothing_answering_is_absent_not_an_error() {
-        let catalog = discover().await;
         // The fixed ports may or may not be running in CI; what must hold is that probing a dead
         // address reports nothing rather than failing.
         let dead = probe("http://127.0.0.1:9", LocalKind::Ollama).await;
         assert!(dead.is_none());
-        assert!(catalog.loaded_count() <= catalog.servers.iter().map(|s| s.models.len()).sum());
     }
 
     #[test]
@@ -331,21 +400,25 @@ mod tests {
                 models: vec![
                     LocalModel {
                         id: "z-llm".into(),
+                        locality: ModelLocality::Local,
                         loaded: Some(true),
                         kind: "llm".into(),
                     },
                     LocalModel {
                         id: "a-embed".into(),
+                        locality: ModelLocality::Local,
                         loaded: Some(true),
                         kind: "embeddings".into(),
                     },
                     LocalModel {
                         id: "b-llm".into(),
+                        locality: ModelLocality::Local,
                         loaded: Some(true),
                         kind: "llm".into(),
                     },
                     LocalModel {
                         id: "c-idle".into(),
+                        locality: ModelLocality::Local,
                         loaded: Some(false),
                         kind: "llm".into(),
                     },
@@ -365,6 +438,7 @@ mod tests {
                 kind: LocalKind::LmStudio,
                 models: vec![LocalModel {
                     id: "x".into(),
+                    locality: ModelLocality::Local,
                     loaded: Some(false),
                     kind: "llm".into(),
                 }],

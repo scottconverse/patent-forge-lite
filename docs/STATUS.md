@@ -10,6 +10,48 @@ limits are in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 [ACCEPTANCE.md](ACCEPTANCE.md) is the evidence inventory, not a promise that every historical
 test was rerun on the candidate.
 
+## Unreleased model-picker and locality repair
+
+**2026-11-30, working tree only.** The published and installed v0.2.1 binaries remain
+unchanged and exposed to the Ollama cloud-on-local-address bug: loopback identifies
+the server address, not where its selected model executes. An older fallback
+checkpoint can also record the first configured rung instead of the answering rung.
+Neither the released Local label nor that historical receipt is a privacy attestation.
+Keep confidential invention data away from cloud or unverified models.
+
+The scoped repair contracts require positive Ollama local GGUF metadata without
+remote/ambiguous markers, rechecked before each native or equivalent `/v1`
+generation. Cloud/unverified Ollama refusals must send no inference request and
+must not silently try a fallback. Metadata probes contain the model identifier,
+not invention prompts. Arbitrary local proxies can still forward traffic or
+misreport metadata; a loopback URL is not an end-to-end locality guarantee.
+Older/incomplete Ollama metadata and non-GGUF formats are intentionally blocked.
+Distinct generic loopback adapters retain their trusted adapter/address policy;
+they are not GGUF-verified by that exception. The
+[provider policy](PROVIDERS.md#the-rules-that-are-enforced-and-where) states the
+exact fields and bounded discovery behavior.
+
+The picker work must add bounded searchable selection and explicit configuration,
+with textual Local, Cloud/off-device, Unverified and Replay distinctions. Configured
+baseline, selected override, permitted plan and successful checkpoint provider are
+different facts. A Local fallback result does not prove an earlier Cloud attempt
+sent nothing; older runs cannot be repaired by relabeling their saved snapshots.
+Unknown historical provider kinds also decode as Replay for safe compatibility;
+that lossy normalization is not evidence that the old run used fixtures or made
+no live call. Explicit Replay configured now is a separate no-model-inference choice.
+
+Automated source integration checks passed on the frozen working tree: **428
+workspace tests passed, 2 live-machine probes ignored; 55 native-feature unit tests
+passed**. Formatting, workspace/native strict Clippy and the Windows native dev
+build also passed. See the [source-only verification record](evidence/models/2026-11-30-locality-picker/summary.md)
+for exact commands and limits. These are not distinct-test totals to add together.
+
+No native window or real model/service was opened, and no installed profile,
+signing, release publication or replacement was authorized by this source-only
+repair. Native interaction remains unobserved. The old release's strict runtime/
+payload freshness gates must continue to reject changed working-tree code/docs;
+the acceptance check still reports the expected stale-runtime failure.
+
 ## Source documentation versus immutable packages
 
 The [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)

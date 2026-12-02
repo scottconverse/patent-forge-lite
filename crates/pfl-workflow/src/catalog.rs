@@ -10,6 +10,7 @@ use crate::registry::{self, Env, ProviderId};
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct ModelView {
     pub id: String,
+    pub locality: crate::local_discovery::ModelLocality,
     /// `Some(true)` loaded, `Some(false)` downloaded only, `None` when the server does not say.
     pub loaded: Option<bool>,
 }
@@ -74,6 +75,7 @@ pub fn build(env: &Env, discovered: &LocalCatalog, sign_ins: &[(&str, bool)]) ->
                                 .iter()
                                 .map(|model| ModelView {
                                     id: model.id.clone(),
+                                    locality: model.locality,
                                     loaded: model.loaded,
                                 })
                                 .collect::<Vec<_>>()
@@ -86,9 +88,9 @@ pub fn build(env: &Env, discovered: &LocalCatalog, sign_ins: &[(&str, bool)]) ->
                     .find(|(provider, _)| *provider == name)
                     .map(|(_, signed)| *signed)
             });
-            let available = (entry.enabled)(env)
-                || signed_in == Some(true)
-                || (!models.is_empty() && local_kind(id).is_some());
+            let available = if local_kind(id).is_some() {
+                models.iter().any(|m| m.locality == crate::local_discovery::ModelLocality::Local)
+            } else { (entry.enabled)(env) || signed_in == Some(true) };
             let note = if available {
                 None
             } else if let Some(name) = cli_provider(id) {
@@ -97,7 +99,8 @@ pub fn build(env: &Env, discovered: &LocalCatalog, sign_ins: &[(&str, bool)]) ->
                     _ => format!("{name} is not installed"),
                 })
             } else if local_kind(id).is_some() {
-                Some("nothing answered at this address".to_string())
+                Some(if models.is_empty() { "nothing answered at this address" }
+                    else { "no model has confirmed local metadata; Cloud/unverified models are blocked in Local mode" }.to_string())
             } else {
                 Some("not configured".to_string())
             };
@@ -129,11 +132,13 @@ mod tests {
                 models: vec![
                     LocalModel {
                         id: "b".into(),
+                        locality: crate::local_discovery::ModelLocality::Local,
                         loaded: Some(true),
                         kind: "llm".into(),
                     },
                     LocalModel {
                         id: "a".into(),
+                        locality: crate::local_discovery::ModelLocality::Local,
                         loaded: Some(false),
                         kind: "llm".into(),
                     },

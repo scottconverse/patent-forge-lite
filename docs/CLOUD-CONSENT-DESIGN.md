@@ -1,8 +1,11 @@
 # Cloud consent design
 
-Status: **implemented: the window configures Cloud with a session-only key, and the service refuses a paid run without a per-run approval.** The engine already enforces the paid-call gate; the desktop
-has no Cloud path. This note records exactly what the desktop change will do, and the one decision
-that is not mine to make.
+Status: **the window configures Cloud with a session-only key, and the service refuses a
+paid run without per-run approval.** This is the configured Cloud-baseline contract,
+not proof that an endpoint labeled Local cannot forward off-machine.
+The published/installed v0.2.1 has the Ollama cloud-on-loopback gap and historical
+first-rung fallback attribution. The 2026-11-30 locality/attribution repair is
+unreleased working-tree work; see [current status](STATUS.md#unreleased-model-picker-and-locality-repair).
 
 ## What exists already
 
@@ -15,10 +18,12 @@ that is not mine to make.
 | Cost estimate from operator-supplied rates, with a stated basis | implemented |
 | Model catalogue for local endpoints | implemented |
 
-So the remaining work is the desktop surface: choose Cloud, hold a key, confirm a cost, refuse
-safely.
+The desktop surface chooses Cloud, holds the session key and requires approval.
+Configuration, the allowed provider plan and the provider that answers a stage
+must remain distinct. A Local fallback answer does not prove an earlier approved
+Cloud request sent nothing.
 
-## Behaviour to implement
+## Configured Cloud contract
 
 1. **Mode selection.** Execution setup gains *Cloud* alongside Replay and Local. Selecting it does
    not send anything; it only records which provider family a later run may use.
@@ -33,13 +38,19 @@ safely.
 5. **Refusal.** Declining sends **zero** requests and starts no run. Verified with the loopback mock
    by counting requests.
 6. **Usage.** Recorded on the run as today, with unknown distinguished from zero.
-7. **No fallback.** A failed Cloud call never retries on Local or another model.
-8. **Profile interaction.** Lean is Cloud-only and currently unusable; once Cloud exists, Lean
-   becomes meaningful and must refuse Local as designed. Full permits both.
+7. **No implicit fallback.** A single Cloud provider has none. An explicitly
+   configured ranked ladder can try consented alternatives for eligible failures;
+   content/privacy/locality refusal must not advance it. The unreleased repair
+   must include every rung in the permitted plan before generation and record the
+   answering provider per call, without treating history as a network-attempt log.
+8. **Profile interaction.** Lean permits Cloud and Replay but refuses Local.
+   Full permits both subject to data/consent and model-locality checks.
 
-## The decision I need
+## Key-retention policy
 
-**Where may the API key live between sessions?**
+**Current policy: memory only; re-enter it each launch.** No profile/database
+credential storage is authorized by this repair. The alternatives remain design
+constraints, not implemented persistence claims:
 
 | Option | Consequence |
 | --- | --- |
@@ -47,7 +58,9 @@ safely.
 | Windows Credential Manager / macOS Keychain / Linux Secret Service | Convenient; requires platform code and a stated retention policy |
 | Profile file | Rejected: the profile is copied to other machines and shipped in backups |
 
-I will implement whichever is chosen. Until then I will not put a key anywhere persistent.
+Saved connections do not imply complete OS-store key resolution or credential editing.
+Subscription CLIs retain their own sign-ins; this application does not read their
+credential files.
 
 ## Explicitly out of scope for this change
 

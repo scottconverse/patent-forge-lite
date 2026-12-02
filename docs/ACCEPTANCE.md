@@ -3,6 +3,14 @@
 Evidence inventory, not acceptance of every current artifact. One row per requirement,
 grouped by phase. Historical installed/mock/hardware rows retain their original scope.
 
+**Unreleased repair, 2026-11-30:** source-only model-picker/locality/attribution work
+is under validation. Published/installed v0.2.1 still has the Ollama
+cloud-on-loopback gap and historical first-rung fallback attribution. The Local
+label and old checkpoint metadata are not privacy proof. No source test closes
+installed/native-window acceptance or recertifies those immutable binaries.
+The candidate runtime-source check must reject runtime drift; its failure is a
+stale-release boundary, not permission to move the old revision/hash pins.
+
 **Release status:** stable v0.2.1 is public for Windows x64, Apple Silicon and Linux x64.
 Historical v0.1.0 archives remain unchanged. The documentation refresh corrected the audit's
 D01–D11 and added six offline manual figures. The Windows source package has 53 files; the immutable original signed
@@ -47,12 +55,13 @@ not the new archive, with no fresh clean-desktop test. See [PLATFORM-RUNBOOK.md]
 | blocked — key | 1 |
 | blocked — authorization | 4 |
 | blocked — harness | 2 |
-| open defect | 0 |
+| open defect | 1 |
 
 ## Phase A — Cloud correctness and consent
 
 | Item | Evidence | Result |
 | --- | --- | --- |
+| Published/installed v0.2.1 enforces Ollama model locality and trustworthy actual-route history | tagged runtime versus source-only repair contract in `docs/PROVIDERS.md`; current `docs/STATUS.md` | **open** — cloud-backed Ollama can pass a loopback Local label, fallback history can stamp its first rung, and unknown stored kinds can normalize to Replay. The working-tree repair is not in the published/installed binaries; no old snapshot is recertified |
 | Split UTF-8 across SSE chunks reassembles; invalid UTF-8 is an error, not U+FFFD | unit, 3 tests including the old defect | pass |
 | Terminal frame required; a stream without one is `Truncated` | unit, installed run | pass |
 | Stop-reason allowlist (`stop` / `end_turn` / `stop_sequence`) | unit | pass |
@@ -238,7 +247,7 @@ not the new archive, with no fresh clean-desktop test. See [PLATFORM-RUNBOOK.md]
 | An installed-but-stopped Ollama is started; a server that answers is never spawned; a spawn that never serves is a failure | unit (`ollama_supervision`, 5 tests) + wired into discovery | pass — every branch by fake probe/spawn; on this machine Ollama was already running and was left alone |
 | The Automatic order this machine would try is shown, not implied | run (`pfl-cli models` now reports `automatic`) | pass — this machine reports `automatic: ["claude"]`, which is the registry ladder filtered to what is reachable |
 | A run can carry the provider plan behind its choice, and an older run without one still parses and permits only its own provider | unit (`provider_plan_tests`, 3 tests) | pass — plan membership authorizes, a non-member is refused, an older payload parses with an empty plan |
-| A checkpoint records the provider that answered it, so a receipt cannot claim another rung; an older checkpoint without the field still reads | `Checkpoint.provider` (serde default) + legacy migration sets `None` | pass — the answering provider is recorded on every new checkpoint and legacy ones stay `None` |
+| A checkpoint persists an optional provider snapshot; an older checkpoint without the field still reads | `Checkpoint.provider` (serde default) + legacy migration sets `None` | pass — serialization/compatibility only; before the unreleased repair a ladder could stamp its first rung instead of the answering rung. Historical snapshots are not corrected or certified by this row |
 | A service's runs carry the provider plan the service was given, and an empty plan keeps today's behaviour of permitting exactly the named provider | unit (workspace regression, `permits`) | pass — all three run constructions use the service's plan; empty is the default |
 | The plan can be declared on a service before it is shared, so a caller outside the workflow crate can set it | `set_provider_plan` (public API) + workspace regression | pass — the setter is exercised by the full suite through the default empty plan |
 | A run's stages can be served by different providers: the session precomputes a stage→provider map, gives the service a resolver, and declares the plan before sharing | run-level test (`a_resolver_serves_every_stage_and_each_request_names_who_answered`) | pass — a resolved run names its answering provider on every request; a second test proves two providers answering two different stages, each recorded, with both in the plan |

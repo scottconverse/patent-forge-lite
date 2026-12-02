@@ -15,6 +15,64 @@ seal checks, no app launch or Gatekeeper acceptance; Linux v0.2.1 has exact-tag 
 proof, no fresh clean-desktop test of the new archive. This current-status preface does not
 rewrite the historical development log below or the immutable copies bundled in archives.
 
+## Source-only model-picker/locality integration, 2026-11-30
+
+Uncommitted working tree based on `b91cef6`, **not** a new build of the public
+v0.2.1 release. Fixture-only checks used the pinned Rust toolchain, offline/locked
+Cargo, two compiler jobs and a bounded process PATH that excluded installed model
+CLIs. The 137 source inputs had the same digest before and after the final gates.
+
+| Check | Observed result |
+| --- | --- |
+| `cargo fmt --all -- --check` | Pass. |
+| `cargo test --workspace --locked --offline -- --test-threads=2` | 428 passed, 0 failed, 2 deliberately ignored live-machine probes. This default-feature build does not compile the `native` module, so the two Setup layout tests are counted only in the native lib row below. |
+| `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` | Pass. |
+| `cargo test -p pfl-desktop --features native --lib --locked --offline -- --test-threads=2` | 57 passed, 0 ignored, including the two Setup layout tests added 2026-12-01; overlaps workspace unit coverage, not 57 additional distinct tests. |
+| `cargo clippy -p pfl-desktop --features native --all-targets --locked --offline -- -D warnings` | Pass. |
+| `cargo build -p pfl-desktop --features native --locked --offline` | Windows dev build linked; no launch, signing or executable hand-over. |
+
+The final workspace run includes native/equivalent-OpenAI Ollama refusal and local
+success, actual fallback attribution, complete-plan consent, actor/CLI entry points,
+stale-list identity, override expiry and unrelated-stage exclusion. Integration also
+found research was dropped when replacing the stage-routing service; the fix preserves
+it, and the final research-consent test passed across mode and selected-start changes.
+
+Documentation checks and the separate expected stale-release acceptance failure are
+recorded in the [verification record](evidence/models/2026-11-30-locality-picker/summary.md).
+No real provider, native window, installed data or public artifact was used or replaced.
+This proves neither native usability nor an arbitrary local proxy's execution location.
+The published/installed v0.2.1 locality/history defect remains an open release defect.
+
+## Setup layout tests, 2026-12-01
+
+Two headless tests in `crates/pfl-desktop/src/native/mod.rs` (module `setup_layout_tests`) build
+the real `Desktop` on `Page::Settings` with 37 listed models inside GPUI's in-memory
+`TestPlatform` and read the laid-out bounds back from the drawn frame. No window, GPU, provider,
+network or stored data is involved. They need the added
+`gpui = { workspace = true, features = ["test-support"] }` dev-dependency in
+`crates/pfl-desktop/Cargo.toml`, with its entries in `Cargo.lock`: without the feature
+`TestAppContext` and `VisualTestContext::debug_bounds` do not exist. `native` is behind a feature
+of `pfl-desktop`, so the workspace row above does not build these two tests; the native lib row
+does. `cargo test -p pfl-desktop --features native --lib --locked --offline -- --test-threads=2`
+reports 57 passed, 0 failed, 0 ignored, and the workspace command in the table above reports 428
+passed, 0 failed, 2 ignored.
+
+| Check | Observed result |
+| --- | --- |
+| `cargo fmt --all -- --check` | Pass. |
+| `cargo clippy -p pfl-desktop --features native --all-targets --locked --offline -- -D warnings` | Pass. |
+| `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` | Pass. |
+| `git diff --check` | Pass. |
+
+At 1400x900 and 1120x820 the execution-mode card measures 906 px and 626 px wide, the 330 px
+authorization column ends at 1368 px and 1088 px inside the window, and the two picker footer
+labels wrap inside the card (856 px and 576 px wide) instead of drawing 1030 px and 1167 px wide
+across it. With the card's `.min_w_0()` removed the card measured 2259 px and the authorization
+column ended at 2721 px in a 1400 px page, so the test fails without the repair. GPUI's
+`TestPlatform` text system gives every glyph 0.6 em, so absolute widths differ from DirectWrite
+metrics; the inequalities and the min-content mechanism do not. Rendered text, focus order and
+legibility still need a human, which this run did not use.
+
 ## Foundation
 
 Base bootstrap: `bb48ae813242bd3ed4403d5da9aeecaf901d80a4`.

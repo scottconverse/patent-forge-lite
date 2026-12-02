@@ -1,6 +1,6 @@
 # PatentForge Lite — User Manual
 
-Applies to the **0.2.1 source and public stable Windows x64, Apple Silicon and Linux x64 release**.
+Applies to the **0.2.1 public stable Windows x64, Apple Silicon and Linux x64 release**; the unreleased source tree in this commit is version 0.2.2.
 The archives and their bundled docs are immutable: Windows contains the
 [tagged manual](https://github.com/scottconverse/patent-forge-lite/blob/v0.2.1/docs/USER-MANUAL.md);
 Mac/Linux user docs were pinned at `d814613` and can retain older public-v0.1.0 wording.
@@ -10,6 +10,14 @@ supersedes their download/setup status, not their measured proof. No archive, si
 tagged snapshot or offline figure is rewritten, rebuilt or recertified by updating this page.
 See the [release manifest](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/RELEASE-MANIFEST.md)
 for exact bytes and verification limits; it is a maintainer record, not an installed file.
+
+> **Privacy warning for published/installed v0.2.1:** Ollama can offer cloud-backed
+> models through `localhost`. The released Local label does not prove local
+> execution, and an older fallback receipt may name the first configured rung,
+> not the provider that answered. Do not use either as proof that confidential
+> invention text stayed on-machine. The model-picker/locality/attribution repair
+> is **unreleased working-tree work**, not an installed update. See
+> [current status](STATUS.md#unreleased-model-picker-and-locality-repair).
 
 Start with [the ten-minute path](#0-new-here-the-ten-minute-path). Beginners can use synthetic
 replay without a model; day-to-day desktop users should read §§4–12; technical users should read
@@ -258,8 +266,9 @@ listing can probe endpoints; Models → Refresh can also start an installed Olla
 Three regions matter:
 
 - **The rail on the left** — Projects, Intake, Analysis, History, Report, Models, Setup, Quit.
-- **The top bar** — the product name, and pills showing your current execution mode and, once a
-  run is selected, the provider and model that produced it.
+- **The top bar** — the product name, configured execution mode and recorded
+  provider/model details. Configuration is not an actual-route receipt; older
+  fallback snapshots may name the wrong rung. Read the history warning in §9.
 - **The status bar** — the single most useful line in the application. When something is refused
   or fails, the reason appears here. Read it before assuming the app is broken.
 
@@ -328,7 +337,7 @@ may start an installed Ollama server. Do not equate “no generation” with “
 | Mode | What it does | Network | Cost |
 | --- | --- | --- | --- |
 | **Recorded replay** | Plays bundled synthetic model output for every stage | None | Free |
-| **Local** | Calls an on-machine Ollama or OpenAI-compatible server (LM Studio, llama.cpp) | Loopback | No hosted token bill |
+| **Local** | Calls an Ollama or OpenAI-compatible endpoint intended for on-machine use | First hop is loopback, not a locality guarantee | A local address alone does not establish billing or execution location |
 | **Cloud** | Anthropic API — selectable on the Setup page, below the local runtime card | Yes | Paid, per run, approved each time |
 
 Start with replay. It is instant, deterministic and free, and it lets you learn the interface
@@ -347,7 +356,16 @@ To configure local inference:
    with `ollama list`.
 3. Click **Configure existing local runtime**.
 
-On-machine processing means a loopback endpoint: `127.0.0.1`, `::1` or `localhost`.
+Loopback (`127.0.0.1`, `::1` or `localhost`) identifies the first server, not where
+its model executes. In particular, Ollama can list Cloud models at that address.
+The unreleased repair requires positive local GGUF metadata without remote or
+ambiguous markers before every Ollama generation and refuses Cloud/Unverified
+models without silently trying a fallback. A model name or loaded flag is not enough.
+Older/incomplete Ollama metadata and non-GGUF formats are intentionally blocked as
+Unverified. See [the exact policy](PROVIDERS.md#the-rules-that-are-enforced-and-where).
+Distinct trusted generic loopback adapters use a different adapter/address policy,
+not Ollama GGUF verification. A generic local proxy can still forward traffic or
+misreport metadata.
 The Ollama adapter refuses remote hosts. A remote OpenAI-compatible gateway is classified as
 Cloud, not Local, and requires paid approval plus synthetic data. A remote server is never a
 way to send a real invention through the Local declaration.
@@ -385,9 +403,14 @@ A data declaration plus one authorization gates every run:
 
 - **Synthetic test data** — the text is authored test material. Required for Recorded replay,
   which only produces synthetic output.
-- **Real invention data (stays on this machine)** — the text is a real invention and you consent
-  to local processing. Valid only with Local mode; replay refuses it outright.
+- **Real invention data (local-only required)** — the unreleased source-repair label.
+  The text is a real invention and you permit local processing only. Valid only
+  with Local mode; replay refuses it outright.
 - **Authorize local inference** — required when the mode is Local.
+
+Published v0.2.1 instead labels that declaration **Real invention data (stays on
+this machine)**. That wording is not verified network-path evidence; the repair
+changes it to state the required restriction, not promise attested execution.
 
 The declaration is recorded in the run itself, so a saved run always states which kind of data it
 contained. A run with neither declaration is refused before any provider call.
@@ -541,9 +564,30 @@ be empty: an export never overwrites an existing package.
 
 ### Pick a local model
 
-**List installed models** asks the configured runtime what it actually has and fills the model
-field from that list. It reports the count, says plainly when the runtime holds no models, and
-says when the runtime cannot be reached — an unreachable runtime is never shown as an empty one.
+**Published v0.2.1** has the earlier model-list control and the privacy warning at the
+start of this manual. The following describes the **unreleased source repair**, not an
+installed update or an observed native-window test:
+
+1. In Setup, enter the endpoint and click **List installed models**. Listing sends no
+   inference prompt. Empty, unreachable, waiting and no-search-match states are distinct.
+2. The single **Local model** field is both the pending name and a case-insensitive
+   substring search. Clear it to browse the list. An exact listed name restores the
+   list, so choosing a model does not strand you in a one-row result.
+3. Scroll the bounded result area, or Tab to it and use arrows, Page Up/Down,
+   Home/End and Enter. Click or Enter only puts a selectable name in the field.
+   Escape clears it. Very large inventories show a render-cap count; type to narrow.
+4. Read the textual Local/Cloud/Unverified status separately from loaded/downloaded
+   state. Cloud and Unverified entries cannot be picked for Local mode. A manually
+   typed, unlisted name is not preverified; the backend remains the authority.
+5. Click **Configure existing local runtime** to apply. Typing, searching, scrolling
+   and picking do not configure or generate. **Applied baseline** and **Not applied**
+   compare both endpoint and model, and distinguish Replay/Cloud baselines.
+
+A list belongs to the endpoint it was requested from. Editing the endpoint makes that
+list stale, not evidence about the new server. Configure and every Ollama generation
+must still pass the locality check even after a successful listing. Saved assignments
+or a next-run override can replace the baseline; the run's plan and recorded successful
+stage provider are separate facts.
 
 ---
 
@@ -558,6 +602,16 @@ running.
 
 Each row is a durable run: its inputs, provider, prompt version and any upstream text it consumed
 are stored with it.
+
+The configured baseline, a selected override, the allowed provider plan and a
+successful stage's answering provider are different records. Older fallback runs
+may contain first-rung attribution, which cannot be repaired from that snapshot.
+An unknown stored provider kind can also decode as Replay for safe compatibility;
+that does not prove the historical execution used fixtures or made no live call.
+Current explicitly configured Replay is a separate no-model-inference choice.
+Even correct Local output after fallback does not prove an earlier Cloud request
+sent nothing. Treat these records as configuration/result metadata, not a complete
+network-attempt audit or a guarantee that an entire mixed-provider run was local.
 
 ---
 
@@ -601,8 +655,8 @@ you also want the data gone.
 | Nothing happens when you launch; exits instantly | You are running the non-native stub build | Use the installed application or `cargo build -p pfl-desktop --features native` |
 | "PatentForge Lite is already using this data location" | Another copy already owns the workspace | Close the other window, or wait for the process to exit |
 | "Choose recorded replay or configure local inference first" | No execution mode selected | Setup → select a mode |
-| "declare the run's data first…" | Neither declaration ticked | Setup → tick *Synthetic test data* or *Real invention data* |
-| "recorded replay produces synthetic output…" | Real data declared while replay is the mode | Switch to Local, or tick synthetic instead |
+| "declare the run's data first…" | Neither declaration ticked | Setup → tick *Synthetic test data* or *Real invention data* (the repair adds *local-only required*) |
+| "recorded replay produces synthetic output…" | Real data declared while replay is the mode | Use a trusted Local configuration, or tick synthetic instead |
 | "invention title and description of at least 50 words required" | Description too short | Extend the description; the counter turns green at 50 |
 | "… must complete a … run before this workflow can start" | Prerequisite analysis missing | Run the named analysis first |
 | "Lean setup is Cloud-only…" | Profile is Lean, mode is Local | Setup → choose **Full** |
@@ -727,8 +781,11 @@ A failed search is an error, never an empty result.
 
 - **Replay generation is local.** For a fully offline journey, leave research disabled and do not
   invoke provider discovery/configuration probes. Replay plus opted-in research is not offline.
-- **On-machine inference requires loopback.** Remote Ollama endpoints are refused. A remote
-  OpenAI-compatible endpoint is Cloud-classified, not Local, regardless of the machine running it.
+- **Loopback alone does not establish local inference.** Ollama Cloud models can
+  be served through a local address; the published app has the warning at the
+  start of this manual. The unreleased guard checks local GGUF metadata without
+  remote/ambiguous markers before each Ollama request. Generic local proxies
+  remain a trust limit. A remote OpenAI-compatible endpoint is Cloud-classified.
 - **Off-machine providers** include Anthropic/hosted APIs and subscription CLIs. This beta refuses
   real-invention data for all of them. Metered APIs additionally require approval for each run.
 - **Research is opt-in.** USPTO PatentsView is available with a session-only key and a per-run opt-in;
@@ -751,9 +808,10 @@ A failed search is an error, never an empty result.
   no fresh clean-desktop test. Historical Mac launches and older platform proofs do not transfer.
 - Cloud execution is **available in the desktop** with a session-only key and per-run paid approval; `pfl-cli serve` remains **replay-only**.
 - `pfl-cli` is **not bundled** in any desktop download.
-- Real-invention runs are **Local-only**: replay is synthetic by construction, Cloud refuses real
-  data, and prior-art search refuses it too, so on-machine inference is the only path for a real
-  invention.
+- Real-invention runs are intended to be **Local-only**: replay, Cloud kinds and
+  prior-art search refuse them. The released Ollama locality gap means that policy
+  is not proof of on-machine execution. Do not put confidential invention data
+  into a Cloud or Unverified model or rely on an old Local label as a privacy guarantee.
 - A provider stream that ends before its terminal frame is recorded as **Truncated**, never as
   Completed; the partial text is not committed as a result.
 - Hosted Cloud inference has mock coverage; exact-release paid live-provider acceptance remains

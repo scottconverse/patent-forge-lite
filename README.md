@@ -2,17 +2,28 @@
 
 **A standalone, native patent research and drafting workspace.** Point it at an invention,
 and it walks four analyses in order: feasibility, claims, compliance and a full application
-draft. Runs, prompts and reports stay in your local workspace. Off-machine inference and
-prior-art research require separate authorization and accept synthetic data only.
+draft. Runs, prompts and reports are saved in your local workspace. Off-machine inference and
+prior-art research are intended for separately authorized synthetic data; read the locality warning below.
 
 Rust core · GPUI desktop · Windows, macOS and Linux · no browser shell or legacy services.
 Replay/local use needs no product account; optional off-machine providers need your own credentials.
+
+> **Known privacy gap in the published/installed v0.2.1:** an Ollama server on
+> `localhost` can run a cloud-backed model. The released Local label does not prove
+> inference stays on this machine, and older fallback history can name the first
+> configured provider rather than the provider that answered. Do not rely on either
+> for confidential invention data. A searchable-picker/locality/attribution repair
+> is being validated in the **unreleased working tree only**. No installed app,
+> public archive or tag has been replaced. See [current repair status](docs/STATUS.md#unreleased-model-picker-and-locality-repair).
 
 **Version 0.2.1** is the [public stable release for Windows x64, Apple Silicon and Linux x64](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
 Windows has a separately signed app and installer. The Mac ZIP is **ad-hoc signed, not
 Developer ID signed or notarized**; the Linux tarball has **no package signature**.
 Publication is not equal platform acceptance. The [release manifest](docs/RELEASE-MANIFEST.md)
 pins each archive, source revision and proof boundary.
+
+The unreleased source tree in this commit is **Version 0.2.2**, a patch repair of that
+release. It has no tag, public archive or installer yet; publication remains pending.
 
 Published archives and their bundled docs remain immutable. Windows contains the tagged
 manual; Mac/Linux user docs were pinned at `d814613`. Those copies can retain older publication
@@ -163,14 +174,16 @@ The [current manual](docs/USER-MANUAL.md#2-set-up-install-and-what-ready-means) 
 2. **New project** → fill in the title and a description of at least 50 words (the counter turns
    green when you meet it) → **Save intake**.
 3. Open **Execution setup** → *Use synthetic recorded replay* → tick **Synthetic test data**.
-   (The other declaration — **Real invention data (stays on this machine)** — is for Local mode and
-   is refused by replay, which only produces synthetic output.)
+   The other declaration, **Real invention data**, is for Local mode and is refused by replay.
+   The unreleased repair labels it **Real invention data (local-only required)**, a restriction,
+   not an attestation that a network path was verified.
 4. Back to **Analysis** → pick a workflow → **Start new version**. In replay this is instant.
 5. Open **Report** → read it → **Export Word**.
 
-That path works offline with no model when research is off. When you want real analysis, point it at your local
-Ollama in Execution setup, choose **Full** setup profile, and switch the declaration to **Real
-invention data** — the run then records that a real invention was processed locally.
+That replay path works offline with no model when research is off and no provider probes are invoked.
+Do not treat the released Local declaration, a loopback address, a model name or an old provider
+receipt as proof that confidential invention data stayed on-machine. The declaration records
+intent, not a network audit. The repair linked above is not yet a replacement for the installed app.
 
 Use **Models** for provider discovery, connections, workflow/stage assignments, approved fallback
 and “Next run only.” Off-machine providers refuse real-invention data; hosted APIs also require

@@ -535,6 +535,7 @@ impl OllamaProvider {
             client,
         })
     }
+    /// Loopback transport only. This is not a model-locality attestation; call `check_ready`.
     pub fn is_on_machine(&self) -> bool {
         reqwest::Url::parse(self.snapshot.endpoint.as_deref().unwrap_or(""))
             .ok()
@@ -576,6 +577,14 @@ impl Provider for OllamaProvider {
     fn snapshot(&self) -> ProviderSnapshot {
         self.snapshot.clone()
     }
+    async fn check_ready(&self, cancellation: CancellationToken) -> Result<()> {
+        crate::ollama_locality::ensure_local(
+            self.snapshot.endpoint.as_deref().unwrap_or(""),
+            &self.snapshot.model,
+            cancellation,
+        )
+        .await
+    }
     async fn generate(
         &self,
         request: ProviderRequest,
@@ -597,6 +606,7 @@ impl Provider for OllamaProvider {
         if cancellation.is_cancelled() {
             return Err(Error::Cancelled);
         }
+        self.check_ready(cancellation.clone()).await?;
         let endpoint = format!(
             "{}/api/chat",
             self.snapshot.endpoint.as_deref().unwrap_or("")
@@ -700,50 +710,43 @@ impl Provider for OllamaProvider {
 ///
 /// Loopback only, read-only, and no inference: `GET /api/tags` is a catalogue read.
 pub async fn list_local_models(endpoint: &str) -> Result<Vec<String>> {
-    let endpoint = endpoint.trim_end_matches('/');
-    let url = reqwest::Url::parse(endpoint)
-        .map_err(|_| Error::Invalid("invalid Ollama endpoint URL".into()))?;
-    if !is_loopback_host(url.host_str().unwrap_or("")) {
+    Ok(list_local_model_views(endpoint)
+        .await?
+        .into_iter()
+        .filter(|model| model.locality == crate::local_discovery::ModelLocality::Local)
+        .map(|model| model.id)
+        .collect())
+}
+
+pub async fn list_local_model_views(endpoint: &str) -> Result<Vec<crate::catalog::ModelView>> {
+    let endpoint = endpoint.trim_end_matches('/').trim_end_matches("/v1");
+    crate::ollama_locality::validate_endpoint(endpoint)?;
+    if !crate::ollama_locality::is_loopback(endpoint) {
         return Err(Error::Invalid(
             "listing models requires a loopback endpoint; remote runtimes are not supported in this build".into(),
         ));
     }
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(std::time::Duration::from_secs(5))
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|_| Error::Provider("cannot initialize the Ollama HTTP client".into()))?;
-    let response = client
-        .get(format!("{endpoint}/api/tags"))
-        .send()
+    let kind = if crate::ollama_locality::endpoint_is_ollama(endpoint).await? {
+        crate::local_discovery::LocalKind::Ollama
+    } else {
+        crate::local_discovery::LocalKind::LlamaCpp
+    };
+    let models = crate::local_discovery::probe(endpoint, kind)
         .await
-        .map_err(|_| {
-            Error::Provider("Ollama is not reachable on the configured endpoint".into())
+        .ok_or_else(|| {
+            Error::Locality("model catalogue or locality could not be verified".into())
         })?;
-    if !response.status().is_success() {
-        return Err(Error::Provider(format!(
-            "Ollama returned HTTP {} for its model list",
-            response.status().as_u16()
-        )));
-    }
-    let body: serde_json::Value = response
-        .json()
-        .await
-        .map_err(|_| Error::Provider("Ollama returned a malformed model list".into()))?;
-    let mut names: Vec<String> = body["models"]
-        .as_array()
-        .map(|models| {
-            models
-                .iter()
-                .filter_map(|model| model["name"].as_str().map(str::to_string))
-                .collect()
+    let mut models: Vec<_> = models
+        .into_iter()
+        .map(|model| crate::catalog::ModelView {
+            id: model.id,
+            loaded: model.loaded,
+            locality: model.locality,
         })
-        .unwrap_or_default();
-    names.sort();
-    names.dedup();
-    Ok(names)
+        .collect();
+    models.sort_by(|a, b| a.id.cmp(&b.id));
+    models.dedup_by(|a, b| a.id == b.id);
+    Ok(models)
 }
 
 /// Any server that speaks OpenAI's `/v1/chat/completions`.
@@ -765,9 +768,12 @@ impl OpenAiCompatibleProvider {
         model: impl Into<String>,
         key: Option<String>,
     ) -> Result<Self> {
-        let base = base.into().trim_end_matches('/').to_string();
-        let url = reqwest::Url::parse(&base)
-            .map_err(|_| Error::Invalid("invalid OpenAI-compatible base URL".into()))?;
+        let base = base
+            .into()
+            .trim_end_matches('/')
+            .trim_end_matches("/v1")
+            .to_string();
+        let url = crate::ollama_locality::validate_endpoint(&base)?;
         if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
             return Err(Error::Invalid(
                 "the base URL must be an HTTP(S) URL with a host".into(),
@@ -804,6 +810,9 @@ impl Provider for OpenAiCompatibleProvider {
             endpoint: Some(self.base.clone()),
         }
     }
+    async fn check_ready(&self, cancellation: CancellationToken) -> Result<()> {
+        crate::ollama_locality::guard_openai(&self.base, &self.model, cancellation).await
+    }
 
     async fn generate(
         &self,
@@ -811,6 +820,27 @@ impl Provider for OpenAiCompatibleProvider {
         cancellation: CancellationToken,
         deltas: UnboundedSender<String>,
     ) -> Result<ProviderResponse> {
+        if request.input.provider != self.snapshot() {
+            return Err(Error::Invalid(
+                "inference requires the exact configured endpoint/model".into(),
+            ));
+        }
+        if request.input.authorization.synthetic_data == request.input.authorization.real_data {
+            return Err(Error::Invalid("choose exactly one data declaration".into()));
+        }
+        if self.kind == ProviderKind::Local && !request.input.authorization.local_inference {
+            return Err(Error::Invalid(
+                "local inference requires explicit local authorization".into(),
+            ));
+        }
+        if self.kind != ProviderKind::Local
+            && (request.input.authorization.real_data || !request.input.authorization.paid_provider)
+        {
+            return Err(Error::Invalid(
+                "off-machine inference requires synthetic data and paid authorization".into(),
+            ));
+        }
+        self.check_ready(cancellation.clone()).await?;
         let mut body = serde_json::json!({
             "model": self.model,
             "stream": true,
@@ -967,7 +997,7 @@ pub async fn list_openai_models(base: &str) -> Result<Vec<String>> {
         .get(format!("{base}/v1/models"))
         .send()
         .await
-        .map_err(|_| Error::Provider(format!("no /v1/models answer from {base}")))?;
+        .map_err(|_| Error::Provider("no OpenAI-compatible model catalogue answer".into()))?;
     if !response.status().is_success() {
         return Err(Error::Provider(format!(
             "model catalogue HTTP {}",
@@ -989,10 +1019,13 @@ pub async fn list_openai_models(base: &str) -> Result<Vec<String>> {
 
 /// Which API a local endpoint answers: Ollama, or the OpenAI shape.
 pub async fn local_flavour(endpoint: &str) -> &'static str {
-    if list_openai_models(endpoint).await.is_ok() {
-        "openai"
-    } else {
+    if crate::ollama_locality::endpoint_is_ollama(endpoint)
+        .await
+        .unwrap_or(true)
+    {
         "ollama"
+    } else {
+        "openai"
     }
 }
 

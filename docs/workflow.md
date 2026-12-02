@@ -4,6 +4,12 @@ Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x6
 This is the execution contract, not live-provider acceptance. Dated logs keep their revision
 scope; source-doc edits do not rebuild or recertify immutable packages or bundled docs.
 
+**Unreleased source repair (2026-11-30):** the positive Ollama-locality check and
+per-call attribution contract below is under validation. Published/installed
+v0.2.1 remains exposed to cloud-backed Ollama through loopback and first-rung
+fallback attribution. No current source test updates those binaries.
+See [repair status](STATUS.md#unreleased-model-picker-and-locality-repair).
+
 ## The four workflows
 
 One run belongs to exactly one workflow. Stage numbering restarts at 1 inside each
@@ -69,8 +75,9 @@ request future before permitting replacement.
 
 ## Durability and original behavior
 
-Inputs, exact provider destination/model, authorization and prompt hashes are
-immutable per run. Resume rejects a different provider or prompt snapshot.
+Inputs, configured provider baseline/allowed plan, authorization and prompt hashes
+are immutable per run. They are not an assertion that the baseline answered every
+stage. Resume rejects a different provider or prompt snapshot.
 Completed stages form a contiguous prefix; resumed attempts reuse that prefix,
 including interruption before stage 1 and after the workflow's last stage but before finalization.
 The same run ID/version remains selected. New idempotency keys are explicit new
@@ -104,12 +111,28 @@ installations, launch/stop runtimes, inspect secrets, pull models or make reques
 Actual calls use cancellable direct `/api/chat` NDJSON with the selected model,
 no tools, no research calls, no redirects/proxies, and no alternate destination.
 HTTP credentials/query/fragment in the endpoint are rejected. **Remote Ollama endpoints are
-refused**; `is_on_machine()` reports the validated loopback destination. No availability is fabricated.
+refused**; `is_on_machine()` describes the first-hop loopback destination, not
+proof that the selected model executes there. No availability is fabricated.
+The unreleased guard requires positive local GGUF metadata without remote or
+ambiguous markers before every native or equivalent `/v1` Ollama generation.
+Metadata probes contain model identity, not invention prompts. Cloud/Unverified
+and failed metadata checks must refuse before inference and must not silently fall back.
 
 `OpenAiCompatibleProvider` covers LM Studio, llama.cpp and compatible `/v1` gateways. A loopback
 URL is Local; a remote URL is Cloud-classified, not “remote Local.” Claude/Codex/Gemini CLI
 adapters use the operator's programs/sign-ins but send prompts off-machine. Models/assignments,
 one-run overrides and configured fallback are described in [PROVIDERS.md](PROVIDERS.md).
+That recorded Local kind is not end-to-end attestation for a generic proxy.
+
+In the unreleased attribution repair, `Provider::plan` includes every fallback
+rung for consent, and `generate_with_attribution` returns a response with its
+actual per-call snapshot in one inference call. `RunInput.provider` remains the
+starting configuration; `provider_plan` is the allowed list; `Checkpoint.provider`
+records the successful responder, not every attempted rung. Per-stage mixed
+providers and missing/older first-rung records must remain visible as such.
+A Local answer after an eligible Cloud failure does not prove no prompt left
+the machine. Typed locality refusal stops even if its message mentions a timeout,
+authentication problem or malformed metadata.
 
 Every entry path needs an explicit data declaration: synthetic test material or a
 real-invention acknowledgement, never both. A real-invention run is local-only: Cloud

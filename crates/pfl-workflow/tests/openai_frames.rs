@@ -88,6 +88,7 @@ fn request(snapshot: ProviderSnapshot) -> ProviderRequest {
         },
         authorization: Authorization {
             synthetic_data: true,
+            local_inference: true,
             paid_provider: true,
             ..Default::default()
         },

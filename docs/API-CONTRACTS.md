@@ -12,6 +12,16 @@ Editing either file in source does not alter the tagged API guide in the publish
 signed Windows installer or the `d814613` Mac/Linux doc snapshots. The CLI/API server is
 not bundled in any desktop download. No archive is rebuilt or recertified for these corrections.
 
+**2026-11-30 working-tree repair:** Ollama locality validation and per-call
+attribution are under validation, not a new protocol/schema or published app.
+The installed/public v0.2.1 still accepts a cloud-backed Ollama model through a
+local address and can store first-rung fallback attribution. Loopback and old
+snapshots are not privacy proof. The new contract rechecks positive local GGUF
+metadata before each native/equivalent `/v1` Ollama generation and sends no
+inference prompt when locality is Cloud or Unverified. Metadata probes carry
+only model identity. Generic proxies remain outside any locality guarantee.
+See [current status](STATUS.md#unreleased-model-picker-and-locality-repair).
+
 ## Current contract (2026-11-29)
 
 ### What is verified, and how
@@ -72,12 +82,12 @@ Every accepted command is listed; the usage text is generated from the same list
 | `import-replay` | Migrates a synthetic legacy fixture, then runs a new analysis beside the preserved one. | no — recorded replay |
 | `pipeline` | Runs all four workflows in dependency order over one synthetic project. | no — recorded replay |
 | `serve` | The HTTP surface over an already initialized synthetic workspace. | no — recorded replay, no research source |
-| `live` | All four workflows against an explicitly selected loopback Ollama endpoint/model, synthetic intake only. | yes — local loopback inference |
+| `live` | All four workflows against an explicitly selected loopback Ollama endpoint/model, synthetic intake only; the unreleased guard must confirm model locality. | yes — inference, not proof of locality from an address alone |
 | `inspect` | Read-only project/run inventory of an existing `--database`; refuses a missing file. | no |
 | `validate-claims` | Structural claim checks on `--file`; exits 1 when errors are found. | no |
 | `package` | Handoff package with a hash manifest for the selected revisions. | no |
 | `save-revision` | Saves an edited claims/application document as a new revision. | no |
-| `models` | Prints the provider catalog and what this machine can reach; with `--endpoint`, lists models from that loopback runtime; with `--set-surface`, `--provider`, `--rank`, `--project` and `--database`, writes a provider assignment. | no model request; loopback probes only |
+| `models` | Prints the provider catalog and what this machine can reach; with `--endpoint`, lists models from that loopback runtime; with `--set-surface`, `--provider`, `--rank`, `--project` and `--database`, writes a provider assignment. | no inference; server/model metadata and CLI sign-in probes |
 | `usage` | Per-run token usage and unknown-count summary from stored history. | no |
 | `revisions` | Lists document revisions for the marked workspace. | no |
 | `diff` | Text diff between two revisions of one project. | no |
@@ -90,7 +100,10 @@ Two rules the CLI enforces rather than documents:
 
 - **Replay versus live.** `replay`, `pipeline` and `serve` never contact a model
   provider. `live` refuses a non-loopback endpoint, never downloads a model and
-  never falls back. `--research-endpoint` is loopback-only as well.
+  never falls back. The unreleased locality guard additionally requires positive
+  local GGUF metadata without remote/ambiguous markers before each Ollama generation;
+  listing/configuration is not cached permission to infer. `--research-endpoint`
+  is loopback-only as well.
 - **A failed listing is an error.** `models` reports an unreachable runtime as
   unreachable, never "no models", and a failed legacy read is never "nothing to
   import".

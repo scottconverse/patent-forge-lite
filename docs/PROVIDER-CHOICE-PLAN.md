@@ -1,5 +1,41 @@
 # Provider choice and release readiness: bounded implementation plan
 
+## Current scoped repair, 2026-11-30
+
+The active work is the **unreleased** searchable model picker, fail-closed Ollama
+locality validation and truthful provider attribution. The installed/published
+v0.2.1 is unchanged and remains exposed until a separately authorized replacement.
+This repair does not close the broader plan below or turn old evidence into a pass.
+Its current instructions authorize no Git commit/push, installed-app replacement,
+real service/model contact, paid call, sign-in, signing or publication.
+
+Required integration contracts:
+
+- Shared `ModelLocality::{Local, Cloud, Unverified}` across discovery/catalogue.
+  Loopback, model names and loaded state alone are insufficient. Positive local
+  GGUF metadata with no remote/ambiguous markers is required for Ollama; recheck
+  before every native or equivalent `/v1` generation without sending prompts in
+  metadata probes. Explicit locality refusal must not advance a ladder.
+- Search/filter a bounded native viewport; selection and keyboard navigation do
+  not configure or start a model. Configure is explicit. Text, not color alone,
+  distinguishes Local, Cloud/off-device, Unverified and Replay.
+- Keep configured baseline, selected assignment/one-run override, complete
+  permitted fallback plan and per-call answering checkpoint provider distinct.
+  `Provider::generate_with_attribution` must make one inference call; `Provider::plan`
+  must include every fallback. Preserve old storage formats without recertifying
+  old first-rung snapshots. Successful Local output is not proof that no earlier
+  Cloud request was attempted.
+- Loopback fixtures must prove zero inference/fallback requests for cloud or
+  ambiguous metadata and preserve usable genuinely local models. Test per-call
+  attribution, mixed-stage providers, full-plan consent, stale selections and
+  explicit configuration. Generic proxies remain a stated trust limit.
+- Run source-only focused/workspace/native checks in the shared Cargo sequence.
+  Leave immutable release freshness checks fail-closed. Native-window input,
+  live services, new installers and release gates remain separate authorizations.
+
+The historical task sequence and future gates below remain requirements for their
+original broader scope, not instructions to exceed this repair's authority.
+
 **Direction: everything here is "must be done." The only excluded actions are tagging a release and
 publishing it.** No item below may be dropped, deferred or reclassified as optional. If an item
 cannot be completed, that is a defect to report, not a scope cut.

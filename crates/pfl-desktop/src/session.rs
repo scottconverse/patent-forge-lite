@@ -144,6 +144,7 @@ pub enum Request {
     },
     ListLocalModels {
         endpoint: String,
+        request_id: u64,
     },
     /// Re-runs the given stage and every later stage of that run, carrying the earlier
     /// stages from the base run. Suffix only.
@@ -201,7 +202,11 @@ pub enum Reply {
     Revision(DocumentRevision),
     PackageExported(PathBuf),
     ResearchConfigured,
-    LocalModels(Vec<String>),
+    LocalModels {
+        endpoint: String,
+        request_id: u64,
+        result: std::result::Result<Vec<pfl_workflow::catalog::ModelView>, String>,
+    },
     /// The project's model assignments, ordered by surface and rank.
     Assignments(Vec<ModelAssignment>),
     /// Saved custom endpoints, which a run may address as `conn-<id>`.
@@ -452,6 +457,89 @@ impl Actor {
         );
     }
 
+    /// Resolve this run's request afresh, including selected-revision starts. An expired
+    /// one-shot override must never become the next run's baseline.
+    async fn prepare_run_provider(
+        &mut self,
+        project: &ProjectId,
+        kind: WorkflowKind,
+    ) -> Result<()> {
+        let mode = self.mode.clone().ok_or_else(|| {
+            Error::Invalid("Choose recorded replay or configure local inference first".into())
+        })?;
+        if let Some(slug) = self.pending_override.take() {
+            let row = ModelAssignment {
+                surface: "override".into(),
+                rank: 0,
+                provider: slug,
+                model: None,
+                effort: None,
+            };
+            let Some(provider) = self.provider_for_assignment(&row).await? else {
+                return Err(Error::Locality(
+                    "next-run provider could not be verified; no alternate selected".into(),
+                ));
+            };
+            let mut service = WorkflowService::new_with_research(
+                self.store.clone(),
+                provider.clone(),
+                tokio::runtime::Handle::current(),
+                self.research.clone(),
+            );
+            Arc::get_mut(&mut service)
+                .expect("a service that was just built is not shared yet")
+                .set_provider_plan(provider.plan());
+            self.service = service;
+        } else {
+            let workflow = match self.assigned_provider(project, kind).await? {
+                Some(workflow) => workflow,
+                None => self.build_provider(&mode).await?,
+            };
+            let rows = self.store.assignments(project)?;
+            let mut by_stage: Vec<(Stage, Arc<dyn Provider>)> = Vec::new();
+            for row in rows.iter().filter(|row| row.rank == 0) {
+                let Some(stage) = kind
+                    .stages()
+                    .iter()
+                    .copied()
+                    .find(|stage| row.surface == format!("stage-{}", stage.slug()))
+                else {
+                    continue;
+                };
+                if let Some(provider) = self.provider_for_assignment(row).await? {
+                    by_stage.push((stage, provider));
+                }
+            }
+            let mut plan = workflow.plan();
+            for (_, provider) in &by_stage {
+                for snapshot in provider.plan() {
+                    if !plan.contains(&snapshot) {
+                        plan.push(snapshot);
+                    }
+                }
+            }
+            let fallback = workflow.clone();
+            let mut service = WorkflowService::new_with_stage_provider_and_research(
+                self.store.clone(),
+                workflow,
+                tokio::runtime::Handle::current(),
+                Arc::new(move |stage: Stage| {
+                    by_stage
+                        .iter()
+                        .find(|(candidate, _)| *candidate == stage)
+                        .map(|(_, provider)| provider.clone())
+                        .unwrap_or_else(|| fallback.clone())
+                }),
+                self.research.clone(),
+            );
+            Arc::get_mut(&mut service)
+                .expect("a service that was just built is not shared yet")
+                .set_provider_plan(plan);
+            self.service = service;
+        }
+        Ok(())
+    }
+
     /// The provider an assignment names, when it names one this build can use safely.
     ///
     /// Only local servers for now: they are loopback, so a run's text does not leave the machine.
@@ -523,11 +611,13 @@ impl Actor {
             let Some(model) = model else {
                 return Ok(None);
             };
-            return Ok(Some(Arc::new(OpenAiCompatibleProvider::new(
+            let provider = Arc::new(OpenAiCompatibleProvider::new(
                 connection.base_url,
                 model,
                 None,
-            )?)));
+            )?);
+            provider.check_ready(CancellationToken::new()).await?;
+            return Ok(Some(provider));
         }
         if row.provider == "anthropic" {
             // A hosted assignment needs the session's key, exactly as the Cloud mode does. Without
@@ -545,23 +635,54 @@ impl Actor {
         let Some(server) = assigned_local_kind(&row.provider) else {
             return Ok(None);
         };
+        if row
+            .model
+            .as_deref()
+            .is_some_and(pfl_workflow::ollama_locality::cloud_name)
+        {
+            return Err(Error::Locality(
+                "Cloud model is blocked in a Local assignment".into(),
+            ));
+        }
         let catalog = pfl_workflow::local_discovery::discover().await;
         let Some(server) = catalog.servers.iter().find(|s| s.kind == server) else {
-            return Ok(None);
+            return Err(Error::Locality(
+                "assigned Local server/model is unverified; no alternate mode selected".into(),
+            ));
         };
         // An empty model means "whatever is loaded"; a named one is used as given.
         let model = match row.model.clone() {
             Some(model) if !model.trim().is_empty() => model,
-            _ => match catalog.pick_loaded() {
-                Some((_, model)) => model.id.clone(),
-                None => return Ok(None),
+            _ => match server
+                .models
+                .iter()
+                .filter(|model| {
+                    model.loaded == Some(true)
+                        && model.locality == pfl_workflow::local_discovery::ModelLocality::Local
+                        && model.writes_text()
+                })
+                .min_by_key(|model| &model.id)
+            {
+                Some(model) => model.id.clone(),
+                None => {
+                    return Err(Error::Locality(
+                        "no loaded model has confirmed Local metadata".into(),
+                    ));
+                }
             },
         };
-        Ok(Some(Arc::new(OpenAiCompatibleProvider::new(
-            server.base_url.clone(),
-            model,
-            None,
-        )?)))
+        let provider: Arc<dyn Provider> =
+            if server.kind == pfl_workflow::local_discovery::LocalKind::Ollama {
+                Arc::new(OllamaProvider::new(server.base_url.clone(), model)?)
+            } else {
+                Arc::new(OpenAiCompatibleProvider::new(
+                    server.base_url.clone(),
+                    model,
+                    None,
+                )?)
+            };
+        provider.check_ready(CancellationToken::new()).await?;
+        Ok(Some(provider))
     }
     async fn build_provider(&self, mode: &Mode) -> Result<Arc<dyn Provider>> {
         Ok(match mode {
@@ -570,15 +691,23 @@ impl Actor {
                 // "Local" means a runtime on this machine, not one brand of it: LM Studio,
                 // llama.cpp, vLLM and Ollama's own OpenAI endpoint all answer /v1/models, while
                 // Ollama answers /api/tags. Ask the server instead of guessing.
-                if pfl_workflow::providers::local_flavour(endpoint).await == "openai" {
-                    Arc::new(OpenAiCompatibleProvider::new(
-                        endpoint.clone(),
-                        model.clone(),
-                        None,
-                    )?)
-                } else {
-                    Arc::new(OllamaProvider::new(endpoint.clone(), model.clone())?)
+                if !pfl_workflow::ollama_locality::is_loopback(endpoint) {
+                    return Err(Error::Locality(
+                        "Local mode requires a credential-free loopback endpoint".into(),
+                    ));
                 }
+                let provider: Arc<dyn Provider> =
+                    if !pfl_workflow::ollama_locality::endpoint_is_ollama(endpoint).await? {
+                        Arc::new(OpenAiCompatibleProvider::new(
+                            endpoint.clone(),
+                            model.clone(),
+                            None,
+                        )?)
+                    } else {
+                        Arc::new(OllamaProvider::new(endpoint.clone(), model.clone())?)
+                    };
+                provider.check_ready(CancellationToken::new()).await?;
+                provider
             }
             Mode::Cloud { model } => {
                 let key = self.cloud_key.clone().ok_or_else(|| {
@@ -753,14 +882,20 @@ impl Actor {
                 let rows = self.store.assignments(&project)?;
                 self.reply(Reply::Assignments(rows));
             }
-            Request::ListLocalModels { endpoint } => {
-                // Ollama first; if it does not answer, read the OpenAI-style catalogue so LM
-                // Studio, llama.cpp and vLLM are listed too.
-                let models = match pfl_workflow::list_local_models(&endpoint).await {
-                    Ok(models) => models,
-                    Err(_) => pfl_workflow::providers::list_openai_models(&endpoint).await?,
-                };
-                self.reply(Reply::LocalModels(models));
+            Request::ListLocalModels {
+                endpoint,
+                request_id,
+            } => {
+                // Success and failure both retain request identity so the picker can discard
+                // stale replies, even when two refreshes target the same address.
+                let result = pfl_workflow::providers::list_local_model_views(&endpoint)
+                    .await
+                    .map_err(|error| error.to_string());
+                self.reply(Reply::LocalModels {
+                    endpoint,
+                    request_id,
+                    result,
+                });
             }
             Request::RegenerateFrom {
                 run,
@@ -879,6 +1014,7 @@ impl Actor {
                         ));
                     }
                 }
+                self.prepare_run_provider(&project, kind).await?;
                 let run = self
                     .service
                     .start_workflow_with_selection(
@@ -1028,75 +1164,7 @@ impl Actor {
                     }
                     _ => {}
                 }
-                // An assignment overrides the configured mode, but only where this build can honour
-                // it safely (loopback servers). Everything else keeps the mode above.
-                // Per-stage providers are built before the run: the resolver is synchronous, but
-                // building a provider can need discovery. A stage whose provider cannot be built
-                // falls back to the workflow's.
-                // A per-run override wins over the project''s assignments and is spent by this run:
-                // it never changes what the project holds.
-                if let Some(slug) = self.pending_override.take() {
-                    let row = ModelAssignment {
-                        surface: "override".into(),
-                        rank: 0,
-                        provider: slug,
-                        model: None,
-                        effort: None,
-                    };
-                    if let Some(provider) = self.provider_for_assignment(&row).await? {
-                        let mut service = WorkflowService::new_with_research(
-                            self.store.clone(),
-                            provider.clone(),
-                            tokio::runtime::Handle::current(),
-                            self.research.clone(),
-                        );
-                        std::sync::Arc::get_mut(&mut service)
-                            .expect("a service that was just built is not shared yet")
-                            .set_provider_plan(vec![provider.snapshot()]);
-                        self.service = service;
-                    }
-                } else if let Some(workflow) = self.assigned_provider(&project, kind).await? {
-                    let rows = self.store.assignments(&project)?;
-                    let mut by_stage: Vec<(Stage, Arc<dyn Provider>)> = Vec::new();
-                    for row in rows.iter().filter(|row| row.rank == 0) {
-                        let Some(stage) = Stage::ALL
-                            .iter()
-                            .copied()
-                            .find(|stage| row.surface == format!("stage-{}", stage.slug()))
-                        else {
-                            continue;
-                        };
-                        if let Some(provider) = self.provider_for_assignment(row).await? {
-                            by_stage.push((stage, provider));
-                        }
-                    }
-                    // The plan lists every provider the resolver can return, or a later resume is
-                    // correctly refused for naming one the run never permitted.
-                    let mut plan = vec![workflow.snapshot()];
-                    for (_, provider) in &by_stage {
-                        let snapshot = provider.snapshot();
-                        if !plan.contains(&snapshot) {
-                            plan.push(snapshot);
-                        }
-                    }
-                    let fallback = workflow.clone();
-                    let mut service = WorkflowService::new_with_stage_provider(
-                        self.store.clone(),
-                        workflow,
-                        tokio::runtime::Handle::current(),
-                        std::sync::Arc::new(move |stage: Stage| {
-                            by_stage
-                                .iter()
-                                .find(|(candidate, _)| *candidate == stage)
-                                .map(|(_, provider)| provider.clone())
-                                .unwrap_or_else(|| fallback.clone())
-                        }),
-                    );
-                    std::sync::Arc::get_mut(&mut service)
-                        .expect("a service that was just built is not shared yet")
-                        .set_provider_plan(plan);
-                    self.service = service;
-                }
+                self.prepare_run_provider(&project, kind).await?;
                 let snapshot = self
                     .service
                     .start_workflow(project, kind, idempotency_key, authorization)

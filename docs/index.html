@@ -149,13 +149,18 @@
   <div class="wrap hero-grid">
     <div>
       <div class="eyebrow">Native · Local-first</div>
-      <h1>Patent research that runs on your machine, not someone else's.</h1>
+      <h1>Patent research in a native workspace.</h1>
       <p class="lede">
         A standalone desktop application that takes an invention description through four
         real analyses — feasibility, claims, compliance and a full application draft — and
         hands you draft documents you can open, edit and review, not file without legal review. No browser, no legacy
         services.
       </p>
+      <p role="note"><strong>Known privacy gap in published v0.2.1:</strong>
+        an Ollama cloud model can run through <code>localhost</code>. Local labels and old fallback
+        history do not prove on-machine execution. A picker/locality/attribution repair is under
+        validation in the unreleased working tree only; no installed app or public archive is replaced.
+        <a href="STATUS.md#unreleased-model-picker-and-locality-repair">Read the repair status before using confidential invention data.</a></p>
       <div class="cta">
         <a id="windows-download" class="btn btn-primary" href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe">Download Windows v0.2.1</a>
         <a id="platform-downloads" class="btn btn-ghost" href="https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1">macOS &amp; Linux v0.2.1</a>
@@ -251,7 +256,7 @@
       </div>
       <div class="card">
         <h3>Fail-closed providers</h3>
-        <p>No unapproved fallback or model downloads. Automatic uses only its recorded authorized provider plan. Hosted APIs require per-run paid consent; Local requires an on-machine endpoint. Real-invention data is refused off-machine and for external research.</p>
+        <p>No model downloads. Hosted APIs require per-run paid consent, and off-machine kinds refuse real-invention data. Loopback alone does not establish local execution: published v0.2.1 has the Ollama classification gap described above. The unreleased repair validates Ollama metadata and full fallback plans below the UI.</p>
       </div>
       <div class="card">
         <h3>Accessible and keyboard-first</h3>

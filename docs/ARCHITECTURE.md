@@ -8,6 +8,11 @@ do not rebuild either. See [current status](STATUS.md), [packaging](PACKAGING.md
 [exact-byte provenance](RELEASE-MANIFEST.md) for what was built, signed or actually exercised.
 Protocol/foundation labels such as `CONTRACT-V0.md` are not application release versions.
 
+**Unreleased repair, 2026-11-30:** model selection/locality/attribution changes
+are source-only and under validation. The public/installed v0.2.1 still has the
+Ollama cloud-on-loopback gap and first-rung fallback attribution. The Local label
+and historical snapshots are not an on-machine processing guarantee.
+
 ## Product and current boundary
 
 PatentForge Lite is a separate application that coexists with PatentForge. `pfl-domain` owns
@@ -129,11 +134,25 @@ Synthetic migration fixtures can demonstrate imported projects/history without t
 
 ## Data/privacy policy
 
-Exactly one synthetic/real declaration is required. Real inventions are restricted to on-machine
-Local inference: replay produces synthetic text, and off-machine APIs, subscription CLIs and
+Exactly one synthetic/real declaration is required. The intended policy restricts real inventions to
+on-machine Local inference: replay produces synthetic text, and off-machine APIs, subscription CLIs and
 research refuse real data. Remote Ollama is refused; a remote OpenAI-compatible gateway is
 Cloud-classified, not “remote Local.” Metered APIs need fresh paid approval per run/resume/regeneration.
 Subscription CLIs own their sign-in state; application API keys remain session-only.
+
+Loopback is insufficient to enforce that intent for cloud-backed Ollama models
+in the published app. The unreleased guard rechecks positive local GGUF metadata
+without remote/ambiguous markers before native and equivalent `/v1` Ollama
+generation. Cloud/unverified metadata refusal is below the view and cannot advance
+a fallback ladder. Metadata queries carry no invention prompt. A generic local
+proxy remains a trust boundary, not a proven local inference runtime.
+
+The repair's `ModelLocality` is discovered metadata; `ExecutionLocation` classifies
+recorded provider kinds, including separate Cloud/off-device, Unverified and Replay.
+Configuration/override, the complete consent plan, and a successful checkpoint's
+per-call provider have distinct meanings. Old first-rung snapshots cannot be
+recertified, and successful Local output is not an exhaustive attempted-route audit.
+See [the provider contract](PROVIDERS.md#unreleased-route-and-attribution-contract).
 
 Replay generation is offline, **not an unconditional promise that selecting Replay prevents every
 network action**. Separately opted-in synthetic research sends a title/technical field to

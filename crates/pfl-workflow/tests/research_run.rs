@@ -61,10 +61,12 @@ async fn opt_in_research_records_verified_references_and_opt_out_queries_nothing
     let source = Arc::new(PatentsViewSource::with_endpoint("key", &endpoint).unwrap());
     let store: Arc<dyn Store> = Arc::new(SqliteStore::in_memory().unwrap());
     let provider: Arc<dyn Provider> = Arc::new(ReplayProvider::all_workflows());
-    let service = WorkflowService::new_with_research(
+    let stage_provider = provider.clone();
+    let service = WorkflowService::new_with_stage_provider_and_research(
         store,
         provider,
         tokio::runtime::Handle::current(),
+        Arc::new(move |_| stage_provider.clone()),
         Some(source),
     );
     let project = service.create_project(intake()).await.unwrap();

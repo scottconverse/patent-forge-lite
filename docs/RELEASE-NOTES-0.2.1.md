@@ -7,6 +7,26 @@ archives as-is without new app tests. Historical v0.1.0 assets and proof remain 
 These current source notes do not rewrite the tag, archives or bundled documentation.
 Exact original and refreshed provenance is in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 
+## Unreleased working-tree repair, 2026-11-30
+
+The searchable picker, fail-closed Ollama locality and per-call provider
+attribution repair is under validation. It is **not in the published/installed
+v0.2.1**, which remains exposed to cloud-backed Ollama through a loopback address
+and older first-rung fallback attribution. Local/localhost, a model name or an old
+receipt is not proof that confidential invention data stayed on-machine.
+
+The source contracts require positive local Ollama GGUF metadata without remote/
+ambiguous markers before each native/equivalent `/v1` generation, zero inference
+and no silent fallback on locality refusal, explicit searchable model configuration
+and textual Local/Cloud/off-device/Unverified/Replay distinctions. Complete allowed
+plans and actual successful checkpoint providers must not be conflated with the
+baseline or with a record of every attempted request. Arbitrary proxies and old
+history remain stated trust/attribution limits.
+
+No tag, archive, installer, signing receipt, installed app or 53-file proof is
+updated or recertified by this source-only work. The old release's freshness check
+must reject changed runtime inputs. See [repair status](STATUS.md#unreleased-model-picker-and-locality-repair).
+
 ## What the source provides
 
 - **Four analyses**: feasibility (6 stages), claims (4), compliance (4) and application (5).

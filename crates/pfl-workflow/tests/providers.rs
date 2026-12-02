@@ -44,6 +44,13 @@ fn request(stage: Stage) -> ProviderRequest {
 }
 
 async fn spawn(app: Router) -> String {
+    let app = app.route(
+        "/api/show",
+        post(|| async {
+            axum::Json(serde_json::json!({"details":{"format":"gguf"},
+            "model_info":{"general.architecture":"llama","general.parameter_count":1000}}))
+        }),
+    );
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     tokio::spawn(async move {
@@ -399,8 +406,8 @@ async fn lean_setup_refuses_a_local_runtime_but_full_setup_allows_it() {
             profile_chosen: true,
         })
         .unwrap();
-    let local: Arc<dyn Provider> =
-        Arc::new(OllamaProvider::new("http://127.0.0.1:1", "m").unwrap());
+    let base = spawn(Router::new().route("/api/chat", post(ollama_ok))).await;
+    let local: Arc<dyn Provider> = Arc::new(OllamaProvider::new(base, "mock-model").unwrap());
     let full = WorkflowService::new(store.clone(), local, tokio::runtime::Handle::current());
     let accepted = full
         .start_workflow(

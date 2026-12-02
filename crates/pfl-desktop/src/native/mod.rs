@@ -5,6 +5,7 @@ mod theme;
 
 use crate::{
     editor::TextBuffer,
+    model_route::{self, Entry, Locality, Pending},
     session::{
         APPLICATION_ID, APPLICATION_NAME, ApplicationSession, ExportFormat, Mode, Reply, Request,
         data_directory,
@@ -13,8 +14,8 @@ use crate::{
 };
 use gpui::{
     App, Bounds, BoxShadow, Context, Div, Entity, FocusHandle, FontWeight, KeyBinding, Role,
-    SharedString, Window, WindowBounds, WindowOptions, actions, div, prelude::*, px, rgb, rgba,
-    size,
+    ScrollHandle, SharedString, Window, WindowBounds, WindowOptions, actions, div, prelude::*, px,
+    rgb, rgba, size,
 };
 use input::TextInput;
 use pfl_domain::*;
@@ -205,6 +206,49 @@ pub fn run() -> Result<()> {
     Ok(())
 }
 
+/// Where the last "List installed models" request got to. Kept apart from the status text so
+/// loading, an empty runtime and an unreachable one cannot be read as each other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LocalPhase {
+    Idle,
+    Loading,
+    Ready,
+    Empty,
+    Failed,
+}
+
+/// The rows and counts the Setup picker draws for the current search text.
+struct PickerView {
+    rows: Vec<Entry>,
+    total: usize,
+    matched: usize,
+}
+
+/// The window's locality vocabulary, from the runtime's own decision. The match is
+/// exhaustive, so a new backend locality cannot be silently mislabelled.
+fn locality(value: pfl_workflow::local_discovery::ModelLocality) -> Locality {
+    use pfl_workflow::local_discovery::ModelLocality;
+    match value {
+        ModelLocality::Local => Locality::Local,
+        ModelLocality::Cloud => Locality::Cloud,
+        ModelLocality::Unverified => Locality::Unverified,
+    }
+}
+
+/// What each completed stage recorded as its responder, read from the checkpoint itself. A
+/// stage that has not written a checkpoint contributes nothing, so nothing is inferred for it.
+fn recorded_answers(checkpoints: &[Checkpoint]) -> Vec<Option<String>> {
+    checkpoints
+        .iter()
+        .map(|checkpoint| {
+            checkpoint
+                .provider
+                .as_ref()
+                .map(model_route::snapshot_identity)
+        })
+        .collect()
+}
+
 struct Desktop {
     session: Rc<ApplicationSession>,
     state: DesktopState,
@@ -220,12 +264,20 @@ struct Desktop {
     connection_name: Entity<TextInput>,
     connection_url: Entity<TextInput>,
     model: Entity<TextInput>,
+    /// Highlighted row in the picker, an index into the rows currently drawn.
+    model_highlight: usize,
+    /// Focus target for the result list, so arrow keys reach it after a mouse pick and it is
+    /// a real Tab stop rather than an anonymous clickable box.
+    model_list_focus: FocusHandle,
+    /// Scroll position of the result list. Arrow keys scroll the highlighted row into view,
+    /// and the wheel reaches rows past the visible height.
+    model_scroll: ScrollHandle,
     saved_intake: Intake,
     mode: Option<Mode>,
     workflow: WorkflowKind,
     profile: SetupProfile,
     synthetic: bool,
-    /// The operator acknowledged the invention is real and stays on this machine.
+    /// The operator acknowledged the invention is real, so only a local-only run may use it.
     real_data: bool,
     authorized_local: bool,
     /// The operator approved the paid Cloud request for the next run.
@@ -237,12 +289,26 @@ struct Desktop {
     research_configured: bool,
     /// True until the operator has chosen Full or Lean on a fresh profile.
     first_run: bool,
-    /// Models the local runtime reported, newest listing wins.
-    local_models: Vec<String>,
+    /// Models the runtime reported for the typed endpoint, newest listing wins. Each carries
+    /// the runtime's locality decision, so the picker never guesses from the name.
+    local_models: Vec<pfl_workflow::catalog::ModelView>,
+    /// How far the last listing got.
+    local_phase: LocalPhase,
+    /// The endpoint the current list was requested from, so a list cannot be read as
+    /// describing a different address after the field is edited.
+    local_listed_endpoint: Option<String>,
+    /// The listing this window is waiting for: the exact endpoint it sent and the request id.
+    /// A reply is accepted only when both match, so a superseded or relabelled list is dropped.
+    local_pending: Option<model_route::PendingListing>,
+    /// Monotonic id for listing requests, echoed back by the runtime's reply.
+    local_seq: u64,
     /// The joined provider catalogue, refreshed on request.
     providers: Vec<pfl_workflow::catalog::ProviderView>,
     /// Which provider runs each surface for the open project.
     assignments: Vec<pfl_domain::ModelAssignment>,
+    /// True once a project's saved assignments have been listed, so "none saved" and "not
+    /// loaded" cannot be shown as the same thing.
+    assignments_loaded: bool,
     /// Saved custom endpoints, which a run may address as `conn-<id>`.
     connections: Vec<pfl_domain::ApiConnection>,
     /// Honest readiness text for the runtime: a count, or why it could not be asked.
@@ -324,8 +390,11 @@ impl Desktop {
         });
         let connection_url =
             cx.new(|cx| TextInput::new(TextBuffer::new("", false), 42., cx).labelled("Base URL"));
+        // The one model field: it holds the pending name and, as the operator types, narrows
+        // the discovered list below it. There is no second search box to disagree with it.
         let model = cx.new(|cx| {
-            TextInput::new(TextBuffer::new("", false), 42., cx).labelled("Local model name")
+            TextInput::new(TextBuffer::new("", false), 42., cx)
+                .labelled("Local model name, which also narrows the discovered list")
         });
         let cloud_model = cx.new(|cx| {
             TextInput::new(TextBuffer::new("", false), 42., cx).labelled("Cloud model name")
@@ -343,6 +412,7 @@ impl Desktop {
                 .labelled("Cloud API key")
                 .masked(true)
         });
+        let model_list_focus = cx.focus_handle().tab_stop(true);
         let view = cx.weak_entity();
         window.on_window_should_close(cx, move |_, cx| {
             view.update(cx, |view, cx| view.can_close(cx))
@@ -362,6 +432,21 @@ impl Desktop {
             }
         })
         .detach();
+        // The model field is also the picker's query, so a change repaints the list and, when
+        // the text is exactly a listed model, moves the highlight onto that row.
+        cx.observe(&model, |this, model, cx| {
+            let typed = model.read(cx).buffer.text().to_string();
+            let entries = this.model_entries();
+            this.model_highlight = entries
+                .iter()
+                .position(|entry| entry.name.trim() == typed.trim())
+                .unwrap_or(0);
+            cx.notify();
+        })
+        .detach();
+        // The endpoint is half of the applied route and the binding of the list, so editing it
+        // must repaint the panels that compare against it.
+        cx.observe(&endpoint, |_, _, cx| cx.notify()).detach();
         Self {
             session,
             state: DesktopState::default(),
@@ -376,6 +461,9 @@ impl Desktop {
             connection_name,
             connection_url,
             model,
+            model_highlight: 0,
+            model_list_focus,
+            model_scroll: ScrollHandle::new(),
             saved_intake: Intake::default(),
             mode: None,
             workflow: WorkflowKind::Feasibility,
@@ -391,8 +479,13 @@ impl Desktop {
             research_configured: false,
             first_run: false,
             local_models: Vec::new(),
+            local_phase: LocalPhase::Idle,
+            local_listed_endpoint: None,
+            local_pending: None,
+            local_seq: 0,
             providers: Vec::new(),
             assignments: Vec::new(),
+            assignments_loaded: false,
             connections: Vec::new(),
             local_status: "Runtime not queried yet.".into(),
             revisions: Vec::new(),
@@ -501,6 +594,7 @@ impl Desktop {
                     self.state.projects = projects;
                 }
                 Reply::Opened(project, history) => {
+                    let id = project.id.clone();
                     self.load_intake(&project.intake, cx);
                     self.state.open(project);
                     self.state.history = history;
@@ -510,6 +604,12 @@ impl Desktop {
                     // A paid approval belongs to the run it was given for, and that run is no
                     // longer on screen after opening another project.
                     self.cloud_approved = false;
+                    // Saved assignments are part of what a start may honour, so load them with
+                    // the project instead of only when the Models page is opened. The old
+                    // project's rows are dropped first: a stale assignment is worse than none.
+                    self.assignments.clear();
+                    self.assignments_loaded = false;
+                    self.send(Request::ListAssignments { project: id }, cx);
                 }
                 Reply::Saved(project) => {
                     // Do not replace editor content: typing may continue while save is in flight.
@@ -558,6 +658,7 @@ impl Desktop {
                 // dropped on the floor while the page is built.
                 Reply::Assignments(rows) => {
                     self.assignments = rows;
+                    self.assignments_loaded = true;
                     cx.notify();
                 }
                 Reply::Connections(rows) => {
@@ -568,13 +669,72 @@ impl Desktop {
                     self.providers = providers;
                     cx.notify();
                 }
-                Reply::LocalModels(models) => {
-                    self.local_status = if models.is_empty() {
-                        "The runtime answered, but reports no installed models.".into()
+                Reply::LocalModels {
+                    endpoint,
+                    request_id,
+                    result,
+                } => {
+                    // Accept only the request actually in flight: the echoed endpoint must
+                    // equal the one sent and the id must be the current one, so a superseded
+                    // reply cannot be drawn as the newest list and a list for another address
+                    // is never relabelled as the one typed since.
+                    let current = model_route::match_listing(
+                        self.local_pending.as_ref(),
+                        &endpoint,
+                        request_id,
+                    );
+                    if current == model_route::ReplyMatch::Current {
+                        self.local_pending = None;
+                        self.local_listed_endpoint = Some(endpoint);
+                        match result {
+                            Err(error) => {
+                                // A failed listing reads as unreachable, not as an empty
+                                // runtime, and leaves no rows behind to be picked.
+                                self.local_phase = LocalPhase::Failed;
+                                self.local_models.clear();
+                                self.local_status = format!("Runtime unreachable: {error}");
+                            }
+                            Ok(models) => {
+                                // The picker never guesses locality from a model's name: every
+                                // entry carries what the runtime said about it.
+                                self.local_phase = if models.is_empty() {
+                                    LocalPhase::Empty
+                                } else {
+                                    LocalPhase::Ready
+                                };
+                                self.local_status = if models.is_empty() {
+                                    "The runtime answered, but reports no installed models.".into()
+                                } else {
+                                    let blocked = models
+                                        .iter()
+                                        .filter(|model| locality(model.locality).blocked_in_local())
+                                        .count();
+                                    if blocked == 0 {
+                                        format!("{} model(s) listed by the runtime.", models.len())
+                                    } else {
+                                        format!(
+                                            "{} model(s) listed; {blocked} cannot be used in Local mode.",
+                                            models.len()
+                                        )
+                                    }
+                                };
+                                // A refresh keeps the highlight on the pending model when the
+                                // new listing still contains it, so the selection survives.
+                                let pending = self.model.read(cx).buffer.text().to_string();
+                                self.local_models = models;
+                                let entries = self.model_entries();
+                                self.model_highlight = entries
+                                    .iter()
+                                    .position(|entry| entry.name.trim() == pending.trim())
+                                    .unwrap_or(0);
+                            }
+                        }
                     } else {
-                        format!("{} model(s) available from the runtime.", models.len())
-                    };
-                    self.local_models = models;
+                        self.local_status = format!(
+                            "Ignored a model list that was not the one in flight: {} · request {request_id}.",
+                            endpoint.trim()
+                        );
+                    }
                 }
                 Reply::ResearchConfigured => {
                     self.state.notice =
@@ -608,7 +768,8 @@ impl Desktop {
                 Reply::Error(error) => {
                     // A failed model listing must read as unreachable, not as an empty
                     // runtime: readiness stays honest.
-                    if self.local_status.starts_with("Querying the runtime") {
+                    if self.local_phase == LocalPhase::Loading {
+                        self.local_phase = LocalPhase::Failed;
                         self.local_status = format!("Runtime unreachable: {error}");
                     }
                     self.state.notice = Some(error);
@@ -1235,6 +1396,616 @@ impl Desktop {
         theme::pill(name, fg, bg)
     }
 
+    /// Every discovered model, with the locality the runtime reported for it.
+    fn model_entries(&self) -> Vec<Entry> {
+        self.local_models
+            .iter()
+            .map(|model| Entry::new(model.id.clone(), locality(model.locality), model.loaded))
+            .collect()
+    }
+
+    /// The rows the picker draws, the full count, and how many the model field matched.
+    fn picker(&self, cx: &App) -> PickerView {
+        let entries = self.model_entries();
+        let query = self.model.read(cx).buffer.text().to_string();
+        let (rows, matched) =
+            model_route::listing(&entries, &query, model_route::PICKER_RENDER_CAP);
+        PickerView {
+            rows: rows.into_iter().cloned().collect(),
+            total: entries.len(),
+            matched,
+        }
+    }
+
+    /// Applying a pick only changes the pending name. A blocked entry is left untouched:
+    /// Local mode is the authority, and a UI gate must not stand in for it.
+    fn pick_model(&mut self, entry: &Entry, cx: &mut Context<Self>) {
+        if !entry.locality.selectable() {
+            self.state.notice = Some(format!(
+                "{} · {}. The model field is unchanged; Local mode will not use it.",
+                entry.name,
+                entry.locality.tag()
+            ));
+            cx.notify();
+            return;
+        }
+        self.model
+            .update(cx, |input, cx| input.load(entry.name.clone(), cx));
+        self.state.notice = Some(format!(
+            "{} is the pending Local model. Configure applies it; nothing was sent.",
+            entry.name
+        ));
+        cx.notify();
+    }
+
+    /// The configured mode in the picker's own vocabulary, borrowing the stored strings.
+    fn baseline(&self) -> model_route::Baseline<'_> {
+        match &self.mode {
+            None => model_route::Baseline::None,
+            Some(Mode::Replay) => model_route::Baseline::Replay,
+            Some(Mode::Cloud { model }) => model_route::Baseline::Cloud(model.as_str()),
+            Some(Mode::Local { endpoint, model }) => {
+                model_route::Baseline::Local(model_route::AppliedLocal {
+                    endpoint: endpoint.as_str(),
+                    model: model.as_str(),
+                })
+            }
+        }
+    }
+
+    /// True when the drawn list was requested from the address the field now holds.
+    fn listing_matches_endpoint(&self, endpoint: &str) -> bool {
+        self.local_listed_endpoint
+            .as_deref()
+            .is_some_and(|listed| model_route::list_belongs_to(listed, endpoint))
+    }
+
+    /// What the last listing said about a name. `Unknown` is not a claim either way, and a
+    /// listing made for another endpoint says nothing about this one.
+    fn locality_of(&self, endpoint: &str, name: &str) -> Locality {
+        if !self.listing_matches_endpoint(endpoint) {
+            return Locality::Unknown;
+        }
+        self.local_models
+            .iter()
+            .find(|candidate| candidate.id.trim() == name.trim())
+            .map(|candidate| locality(candidate.locality))
+            .unwrap_or(Locality::Unknown)
+    }
+
+    /// The applied baseline, in the same words as the picker and the run ledger.
+    fn baseline_identity(&self) -> String {
+        match &self.mode {
+            None => "No baseline mode".to_string(),
+            Some(Mode::Replay) => model_route::provider_identity(ExecutionLocation::Replay, ""),
+            Some(Mode::Local { model, .. }) => {
+                model_route::provider_identity(ExecutionLocation::Local, model)
+            }
+            Some(Mode::Cloud { model }) => {
+                model_route::provider_identity(ExecutionLocation::Cloud, model)
+            }
+        }
+    }
+
+    fn baseline_tag(&self) -> &'static str {
+        match &self.mode {
+            None => "No route configured",
+            Some(Mode::Replay) => model_route::route_tag(ExecutionLocation::Replay),
+            Some(Mode::Local { .. }) => model_route::route_tag(ExecutionLocation::Local),
+            Some(Mode::Cloud { .. }) => model_route::route_tag(ExecutionLocation::Cloud),
+        }
+    }
+
+    /// The catalogue's own words for a provider, with the slug as the fallback.
+    fn provider_label(&self, id: &str) -> String {
+        self.providers
+            .iter()
+            .find(|provider| provider.id == id)
+            .map(|provider| provider.label.clone())
+            .unwrap_or_else(|| id.to_string())
+    }
+
+    /// On-machine or off-device, from the catalogue's `off_machine` decision. Unknown when the
+    /// catalogue has not been scanned.
+    fn provider_locality_tag(&self, id: &str) -> &'static str {
+        match self.providers.iter().find(|provider| provider.id == id) {
+            Some(provider) if provider.off_machine && provider.metered => "Off-device · metered",
+            Some(provider) if provider.off_machine => "Off-device · not metered",
+            Some(_) => "On-machine server",
+            None => "Not scanned",
+        }
+    }
+
+    /// One sentence about the applied baseline. It says what is configured, never what a run
+    /// will choose: saved project, per-surface and one-run choices live on Models.
+    fn baseline_detail(&self) -> String {
+        match &self.mode {
+            None => "No mode is configured, so Start refuses until one is chosen. This sets the default; saved project, per-surface and one-run choices are on Models.".to_string(),
+            Some(Mode::Replay) => "Replay reads recorded fixtures and still needs a synthetic-data declaration. This configured mode runs no live model inference.".to_string(),
+            Some(Mode::Local { endpoint, model }) => {
+                let mut text = if model.trim().is_empty() {
+                    format!("Endpoint {endpoint}. Model: the runtime's default loaded model.")
+                } else {
+                    format!("Endpoint {endpoint}. Model {model}.")
+                };
+                if !model_route::loopback_endpoint(endpoint) {
+                    text.push_str(" That address is not a loopback address, so a request would leave this machine.");
+                }
+                text
+            }
+            Some(Mode::Cloud { model }) => format!(
+                "Anthropic API, off-device. {model}. This sets the default; Models can assign a different provider per surface."
+            ),
+        }
+    }
+
+    /// The applied baseline, drawn apart from the picker's pending text so the two cannot be
+    /// mistaken for each other.
+    fn applied_baseline_panel(&self, cx: &App) -> gpui::Stateful<Div> {
+        // Endpoint and model are compared together: the same name on another address is a
+        // different route, and "Applied" must never describe a route the field no longer names.
+        let field_endpoint = self.endpoint.read(cx).buffer.text().to_string();
+        let field_model = self.model.read(cx).buffer.text().to_string();
+        let baseline = self.baseline();
+        let pending = (
+            model_route::pending_line(baseline, &field_endpoint, &field_model),
+            match model_route::pending_state(baseline, &field_endpoint, &field_model) {
+                Pending::Applied => theme::OK,
+                _ => theme::MUTED,
+            },
+        );
+        // A name the runtime tagged Cloud or Unverified is not silently treated as local, even
+        // when it is the applied baseline: the gate is the backend's, this only says so.
+        let field_locality = if field_model.trim().is_empty() {
+            None
+        } else {
+            let locality = self.locality_of(&field_endpoint, &field_model);
+            locality.blocked_in_local().then(|| {
+                format!(
+                    "{} · {}. Local mode refuses this name, and the baseline does not change.",
+                    field_model.trim(),
+                    locality.tag()
+                )
+            })
+        };
+        let mut panel = div()
+            .id("applied-baseline")
+            .accessibility_id("applied-baseline")
+            .role(Role::Group)
+            .aria_label(format!(
+                "Applied baseline {}. {}",
+                self.baseline_identity(),
+                self.baseline_tag()
+            ))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .w_full()
+            .px_3()
+            .py_3()
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(theme::BORDER_SOFT))
+            .bg(rgb(theme::RAIL))
+            .child(theme::micro("APPLIED BASELINE"))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(rgb(theme::TEXT))
+                            .child(self.baseline_identity()),
+                    )
+                    .child(theme::pill(self.baseline_tag(), theme::MUTED, 0x1b3247)),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(theme::FAINT))
+                    .child(self.baseline_detail()),
+            )
+            .child(
+                div()
+                    .id("pending-model")
+                    .role(Role::Status)
+                    .aria_label(pending.0.clone())
+                    .text_xs()
+                    .text_color(rgb(pending.1))
+                    .child(pending.0),
+            );
+        if let Some(warning) = field_locality {
+            panel = panel.child(div().text_xs().text_color(rgb(theme::WARN)).child(warning));
+        }
+        if !self.assignments_loaded {
+            panel = panel.child(div().text_xs().text_color(rgb(theme::FAINT)).child(
+                "Project assignments have not loaded yet. Open a project to see any saved per-surface choice; this baseline is what a run uses when none applies.",
+            ));
+        }
+        panel
+    }
+
+    /// What a start would run under right now: the baseline, any saved per-surface choice, the
+    /// limits it must satisfy and the data declaration. It never says what will answer; the run
+    /// page shows that from the checkpoints a run actually wrote.
+    fn start_route_panel(&self) -> gpui::Stateful<Div> {
+        let mut panel = theme::panel()
+            .id("start-route")
+            .accessibility_id("start-route")
+            .p_5()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(theme::micro("ROUTE FOR THIS START"))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(rgb(theme::TEXT))
+                            .child(format!("Baseline: {}", self.baseline_identity())),
+                    )
+                    .child(theme::pill(self.baseline_tag(), theme::MUTED, 0x1b3247)),
+            )
+            .child(div().text_xs().text_color(rgb(theme::FAINT)).child(
+                "A saved project assignment or a one-run choice can replace this baseline. What a stage actually answered appears here only after that stage has written a checkpoint.",
+            ))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(theme::MUTED))
+                    .child(model_route::limits_line(
+                        self.authorized_local,
+                        self.cloud_approved,
+                        self.research_authorized,
+                    )),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(theme::FAINT))
+                    .child(model_route::data_declaration(self.real_data, self.synthetic)),
+            );
+        if self.assignments_loaded {
+            if self.assignments.is_empty() {
+                panel = panel.child(div().text_xs().text_color(rgb(theme::FAINT)).child(
+                    "No saved per-surface assignment for this project, so the baseline is what a start would request.",
+                ));
+            } else {
+                let mut rows = div().flex().flex_col().gap_1();
+                for assignment in &self.assignments {
+                    let model = assignment
+                        .model
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|model| !model.is_empty())
+                        .unwrap_or("provider default model");
+                    rows = rows.child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(rgb(theme::MUTED))
+                                    .child(format!("{}:", assignment.surface)),
+                            )
+                            .child(div().text_xs().text_color(rgb(theme::TEXT)).child(format!(
+                                "{} · {model}{}",
+                                self.provider_label(&assignment.provider),
+                                if assignment.rank > 0 {
+                                    " (fallback)"
+                                } else {
+                                    ""
+                                }
+                            )))
+                            .child(div().text_xs().text_color(rgb(theme::FAINT)).child(
+                                self.provider_locality_tag(&assignment.provider).to_string(),
+                            )),
+                    );
+                }
+                panel = panel.child(rows);
+            }
+        } else {
+            panel = panel.child(div().text_xs().text_color(rgb(theme::FAINT)).child(
+                "Saved assignments are not loaded for this project yet, so only the baseline is known here.",
+            ));
+        }
+        panel
+    }
+
+    /// Arrow, Home/End, Enter and Escape for the result list. Scoped to the list itself, so a
+    /// key pressed in a text field never applies a model.
+    fn model_picker_key(&mut self, event: &gpui::KeyDownEvent, cx: &mut Context<Self>) {
+        let modifiers = event.keystroke.modifiers;
+        if modifiers.control || modifiers.alt || modifiers.platform {
+            return;
+        }
+        // Nothing is drawn for an address the list was not requested from, so the keys must
+        // not act on those rows either.
+        let endpoint_now = self.endpoint.read(cx).buffer.text().to_string();
+        if !self.listing_matches_endpoint(&endpoint_now) {
+            return;
+        }
+        let rows = self.picker(cx).rows;
+        let len = rows.len();
+        match event.keystroke.key.as_str() {
+            "down" => {
+                self.model_highlight =
+                    model_route::step(Some(self.model_highlight), len, 1).unwrap_or(0);
+            }
+            "up" => {
+                self.model_highlight =
+                    model_route::step(Some(self.model_highlight), len, -1).unwrap_or(0);
+            }
+            "home" => self.model_highlight = 0,
+            "end" => self.model_highlight = len.saturating_sub(1),
+            "pagedown" => {
+                self.model_highlight = model_route::step(
+                    Some(self.model_highlight),
+                    len,
+                    model_route::PICKER_ROWS as isize,
+                )
+                .unwrap_or(0);
+            }
+            "pageup" => {
+                self.model_highlight = model_route::step(
+                    Some(self.model_highlight),
+                    len,
+                    -(model_route::PICKER_ROWS as isize),
+                )
+                .unwrap_or(0);
+            }
+            "enter" | "space" => {
+                let index = model_route::clamp_highlight(Some(self.model_highlight), len);
+                if let Some(entry) = index.and_then(|index| rows.get(index)).cloned() {
+                    self.pick_model(&entry, cx);
+                }
+            }
+            "escape" => {
+                self.model
+                    .update(cx, |input, cx| input.load(String::new(), cx));
+                self.model_highlight = 0;
+                self.state.notice =
+                    Some("Model field cleared. Every listed model is shown again.".into());
+            }
+            _ => return,
+        }
+        // Keep the highlighted row inside the scroll region, so arrowing past the visible
+        // height brings the next model into view instead of moving an invisible cursor.
+        if let Some(index) = model_route::clamp_highlight(Some(self.model_highlight), len) {
+            self.model_scroll.scroll_to_item(index);
+        }
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    /// The searchable list of discovered models. It draws every match inside a fixed-height
+    /// scroll region, so a runtime with dozens of models neither pushes Configure off the page
+    /// nor hides a row behind a search the operator would have to guess.
+    fn model_picker_panel(&mut self, cx: &mut Context<Self>) -> gpui::Stateful<Div> {
+        let endpoint_now = self.endpoint.read(cx).buffer.text().to_string();
+        // A list belongs to the address it was requested from. After the endpoint is edited,
+        // drawing it as if it described the new address would be a false readiness claim.
+        let stale = if self.listing_matches_endpoint(&endpoint_now) {
+            None
+        } else {
+            self.local_listed_endpoint.clone()
+        };
+        let view = if stale.is_some() {
+            PickerView {
+                rows: Vec::new(),
+                total: 0,
+                matched: 0,
+            }
+        } else {
+            self.picker(cx)
+        };
+        let shown = view.rows.len();
+        let highlight = model_route::clamp_highlight(Some(self.model_highlight), shown);
+        let count = match &stale {
+            Some(listed) => {
+                format!("Not listed for this address; the last list came from {listed}.")
+            }
+            None => {
+                let mut text = model_route::count_line(view.total, view.matched, shown);
+                // The list belongs to the address it was requested from, not the one typed since.
+                if view.total > 0
+                    && let Some(endpoint) = self
+                        .local_listed_endpoint
+                        .as_deref()
+                        .map(str::trim)
+                        .filter(|endpoint| !endpoint.is_empty())
+                {
+                    text.push_str(&format!(" Polled {endpoint}."));
+                }
+                text
+            }
+        };
+        let note = highlight
+            .and_then(|index| view.rows.get(index))
+            .map(|entry| entry.locality.note())
+            .unwrap_or(
+                "Picking a name only fills the model field. Configure is the action that applies it.",
+            );
+        let panel = div()
+            .id("model-picker")
+            .accessibility_id("model-picker")
+            .flex()
+            .flex_col()
+            .gap_1()
+            .w_full()
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_between()
+                    .gap_2()
+                    .child(theme::micro("DISCOVERED MODELS"))
+                    .child(div().text_xs().text_color(rgb(theme::FAINT)).child(count)),
+            );
+        if let Some(listed) = stale {
+            return panel.child(
+                div()
+                    .id("model-list-stale")
+                    .accessibility_id("model-list-stale")
+                    .role(Role::Status)
+                    .text_xs()
+                    .text_color(rgb(theme::WARN))
+                    .child(format!(
+                        "The endpoint now reads {}. The last list came from {listed}; list installed models to ask this address, and Configure applies whatever the field holds.",
+                        endpoint_now.trim()
+                    )),
+            );
+        }
+        if shown == 0 {
+            let line = match self.local_phase {
+                LocalPhase::Idle => {
+                    "Not listed yet. List installed models asks your endpoint what it has."
+                }
+                LocalPhase::Loading => {
+                    "Waiting for the runtime to answer. Configure stays available for a name you type."
+                }
+                LocalPhase::Empty => {
+                    "The runtime answered with no models. Type an exact name above if you have one."
+                }
+                LocalPhase::Failed => {
+                    "The runtime did not answer, so nothing is listed. Check the endpoint; an exact name you type still works."
+                }
+                LocalPhase::Ready => {
+                    "No listed model matches that name. Clear the field to see them all."
+                }
+            };
+            return panel.child(div().text_xs().text_color(rgb(theme::FAINT)).child(line));
+        }
+        let mut list = div()
+            .id("model-results")
+            .debug_selector(|| "model-results".to_string())
+            .accessibility_id("model-results")
+            .role(Role::ListBox)
+            .aria_label("Discovered models")
+            .track_focus(&self.model_list_focus)
+            .focusable()
+            .tab_stop(true)
+            .focus_visible(|s| s.border_color(rgb(theme::ACCENT)))
+            .flex()
+            .flex_col()
+            .w_full()
+            // A fixed height keeps the page compact. Every match is drawn inside it and the
+            // list scrolls, so the ninth and thirty-seventh model are reachable by wheel,
+            // by keyboard, and by click.
+            .max_h(px(model_route::PICKER_ROWS as f32 * 30.))
+            .overflow_y_scroll()
+            .track_scroll(&self.model_scroll)
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(theme::BORDER))
+            .bg(rgb(theme::SURFACE))
+            .py_1()
+            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+                this.model_picker_key(event, cx);
+            }));
+        for (index, entry) in view.rows.into_iter().enumerate() {
+            let selected = highlight == Some(index);
+            let blocked = entry.locality.blocked_in_local();
+            let label = match entry.readiness() {
+                Some(ready) => format!(
+                    "{} · {ready}. {}. {}",
+                    entry.name,
+                    entry.locality.tag(),
+                    entry.locality.note()
+                ),
+                None => format!(
+                    "{}. {}. {}",
+                    entry.name,
+                    entry.locality.tag(),
+                    entry.locality.note()
+                ),
+            };
+            let readiness = entry.readiness();
+            let name = entry.name.clone();
+            let locality = entry.locality;
+            let picked = entry;
+            list = list.child(
+                div()
+                    .id(SharedString::from(format!("model-row-{index}")))
+                    .role(Role::ListBoxOption)
+                    .aria_selected(selected)
+                    .aria_label(label)
+                    .cursor_pointer()
+                    .px_3()
+                    .py_2()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .when(selected, |row| row.bg(rgb(theme::SURFACE_2)))
+                    .hover(|row| row.bg(rgb(0x1f2c3c)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_sm()
+                            .text_color(rgb(if blocked { theme::MUTED } else { theme::TEXT }))
+                            .child(name),
+                    )
+                    .when_some(readiness, |row, ready| {
+                        row.child(div().text_xs().text_color(rgb(theme::FAINT)).child(ready))
+                    })
+                    .child(theme::pill(
+                        locality.tag(),
+                        if blocked { theme::WARN } else { theme::OK },
+                        if blocked { 0x33280f } else { 0x14281f },
+                    ))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        // Focus the list as well as applying, so the next arrow key lands here.
+                        this.model_list_focus.focus(window, cx);
+                        this.pick_model(&picked, cx);
+                    })),
+            );
+        }
+        // Both labels are sentences, not columns: give each a shrunken minimum so it wraps
+        // inside the card, and let the row wrap so one label is never squeezed beside the
+        // other. Without `min_w_0` a text element keeps its unwrapped width as its automatic
+        // minimum and draws straight out of the card and over the authorization column.
+        panel.child(list).child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .justify_between()
+                .gap_3()
+                .child(
+                    div()
+                        .min_w_0()
+                        .debug_selector(|| "picker-key-help".to_string())
+                        .text_xs()
+                        .text_color(rgb(theme::FAINT))
+                        .child(
+                            "Tab to the list · ↑ ↓ or PgUp PgDn move · Enter puts it in the field · Configure applies · Esc clears the field · the wheel reaches every match",
+                        ),
+                )
+                .child(
+                    div()
+                        .min_w_0()
+                        .debug_selector(|| "picker-note".to_string())
+                        .text_xs()
+                        .text_color(rgb(theme::MUTED))
+                        .child(note),
+                ),
+        )
+    }
+
     fn mode_pill(&self) -> Div {
         match &self.mode {
             None => theme::pill("No mode · no inference", theme::MUTED, 0x1b3247),
@@ -1675,6 +2446,7 @@ impl Render for Desktop {
                     tabs = tabs.child(self.workflow_tab(kind, kind == self.workflow, cx));
                 }
                 content = content.child(tabs);
+                content = content.child(self.start_route_panel());
 
                 // Compliance can be started against chosen revisions; the selection is
                 // recorded in the run's immutable input.
@@ -2205,14 +2977,22 @@ impl Render for Desktop {
                                         .flex()
                                         .flex_col()
                                         .gap_1()
-                                        .child(theme::micro("PROVIDER"))
+                                        .child(theme::micro("REQUESTED (BASELINE)"))
                                         .child(div().text_sm().text_color(rgb(theme::TEXT)).child(
-                                            format!(
-                                                "{:?} · {}",
-                                                view.snapshot.input.provider.kind,
-                                                view.snapshot.input.provider.model
+                                            model_route::snapshot_identity(
+                                                &view.snapshot.input.provider,
                                             ),
-                                        )),
+                                        ))
+                                        .child(
+                                            div().text_xs().text_color(rgb(theme::FAINT)).child(
+                                                model_route::location_tag(
+                                                    view.snapshot
+                                                        .input
+                                                        .provider
+                                                        .execution_location(),
+                                                ),
+                                            ),
+                                        ),
                                 )
                                 .child(
                                     div()
@@ -2240,6 +3020,63 @@ impl Render for Desktop {
                                                 .child(view.snapshot.attempts.len().to_string()),
                                         ),
                                 ),
+                        )
+                        // The request is the baseline the run was started with. What answered
+                        // comes only from the checkpoints that were written, and a single
+                        // Local answer is never read as proof that nothing left the machine.
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap_1()
+                                .w_full()
+                                .child(theme::micro("ACTUAL (ANSWERED BY)"))
+                                .child(
+                                    div()
+                                        .id("actual-provider")
+                                        .accessibility_id("actual-provider")
+                                        .role(Role::Status)
+                                        .text_sm()
+                                        .text_color(rgb(theme::TEXT))
+                                        .child(model_route::actual_line(
+                                            &model_route::actual_summary(&recorded_answers(
+                                                &view.snapshot.checkpoints,
+                                            )),
+                                        )),
+                                )
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(rgb(theme::FAINT))
+                                        .child(model_route::ANSWERED_CAVEAT),
+                                )
+                                // Always shown with the run, not only when a record is
+                                // incomplete: a legacy label is weaker than a stamped one.
+                                .child(
+                                    div()
+                                        .id("history-caveat")
+                                        .accessibility_id("history-caveat")
+                                        .role(Role::Status)
+                                        .aria_label(model_route::HISTORY_CAVEAT)
+                                        .text_xs()
+                                        .text_color(rgb(theme::FAINT))
+                                        .child(model_route::HISTORY_CAVEAT),
+                                )
+                                .when(!view.snapshot.input.provider_plan.is_empty(), |block| {
+                                    let plan: Vec<String> = view
+                                        .snapshot
+                                        .input
+                                        .provider_plan
+                                        .iter()
+                                        .map(model_route::snapshot_identity)
+                                        .collect();
+                                    block.child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(rgb(theme::FAINT))
+                                            .child(model_route::plan_line(&plan)),
+                                    )
+                                }),
                         );
 
                     if let Some(message) = &view.message {
@@ -2333,9 +3170,40 @@ impl Render for Desktop {
                                 .child(
                                     div()
                                         .flex_1()
-                                        .text_sm()
-                                        .text_color(rgb(label_color))
-                                        .child(stage.label()),
+                                        .flex()
+                                        .flex_col()
+                                        .gap_1()
+                                        .child(
+                                            div()
+                                                .text_sm()
+                                                .text_color(rgb(label_color))
+                                                .child(stage.label()),
+                                        )
+                                        // Only a written checkpoint is evidence. A running or
+                                        // pending stage says nothing about its responder.
+                                        .when_some(checkpoint, |column, checkpoint| {
+                                            let (text, colour) = match &checkpoint.provider {
+                                                Some(snapshot) => (
+                                                    // "recorded": this is what the checkpoint
+                                                    // kept, not a live locality claim.
+                                                    format!(
+                                                        "Answered by {} · recorded",
+                                                        model_route::snapshot_identity(snapshot)
+                                                    ),
+                                                    theme::MUTED,
+                                                ),
+                                                None => (
+                                                    "Answered by: provider not recorded on this checkpoint".to_string(),
+                                                    theme::FAINT,
+                                                ),
+                                            };
+                                            column.child(
+                                                div()
+                                                    .text_xs()
+                                                    .text_color(rgb(colour))
+                                                    .child(text),
+                                            )
+                                        }),
                                 )
                                 .child(div().text_xs().text_color(rgb(theme::FAINT)).child(
                                     match chars {
@@ -2788,14 +3656,29 @@ impl Render for Desktop {
                     "Choose explicitly. Configuration does not send a request, start Ollama or pull a model.",
                     None,
                 ));
-                let mut columns = div().flex().flex_row().items_start().gap_4().w_full();
+                // The columns row, the card and the authorization panel carry debug selectors
+                // so the layout test measures where these boxes land instead of re-describing
+                // the styles from source.
+                let mut columns = div()
+                    .debug_selector(|| "setup-columns".to_string())
+                    .flex()
+                    .flex_row()
+                    .items_start()
+                    .gap_4()
+                    .w_full();
 
+                // Built before the card so the applied baseline and the pending picker are
+                // separate elements, in that order, instead of one ambiguous field.
+                let applied_baseline = self.applied_baseline_panel(cx);
+                let picker = self.model_picker_panel(cx);
                 let mut mode_card = theme::panel()
+                    .debug_selector(|| "execution-mode-card".to_string())
                     .p_6()
                     .flex()
                     .flex_col()
                     .gap_4()
                     .flex_1()
+                    .min_w_0()
                     .child(theme::micro("EXECUTION MODE"))
                     .child(
                         div()
@@ -2815,67 +3698,97 @@ impl Render for Desktop {
                     ))
                     .child(theme::divider())
                     .child(self.labelled(
-                        "LOCAL OLLAMA ENDPOINT (ON-MACHINE ONLY)",
+                        "LOCAL OLLAMA ENDPOINT (USE A LOOPBACK ADDRESS FOR ON-MACHINE INFERENCE)",
                         self.endpoint.clone(),
                     ))
-                    .child(self.labelled("ALREADY-INSTALLED MODEL NAME", self.model.clone()))
-                    .child(self.button(
-                        "list-models",
-                        "List installed models",
-                        |this, _, cx| {
-                            let endpoint = this.endpoint.read(cx).buffer.text().to_string();
-                            this.local_status = "Querying the runtime...".into();
-                            this.send(Request::ListLocalModels { endpoint }, cx);
-                        },
-                        cx,
-                    ))
+                    // One control for the model: the field holds the pending name and, as it
+                    // is typed, narrows the list directly below. There is no second search
+                    // box to disagree about which model is pending.
                     .child(
                         div()
-                            .id("local-readiness")
-                            .accessibility_id("local-readiness")
-                            .role(Role::Status)
-                            .aria_label(self.local_status.clone())
-                            .text_xs()
-                            .text_color(rgb(theme::MUTED))
-                            .child(self.local_status.clone()),
-                    )
-                    .child({
-                        let mut row = div().flex().flex_row().flex_wrap().gap_2();
-                        for (index, name) in self.local_models.clone().into_iter().enumerate() {
-                            let picked = name.clone();
-                            row = row.child(self.button(
-                                format!("pick-model-{index}"),
-                                name.clone(),
-                                move |this, _, cx| {
-                                    this.model
-                                        .update(cx, |input, cx| input.load(picked.clone(), cx));
-                                    this.state.notice = Some(format!("Model {picked} selected."));
-                                    cx.notify();
+                            .flex()
+                            .flex_row()
+                            .items_end()
+                            .gap_2()
+                            .w_full()
+                            .child(div().flex_1().child(self.labelled(
+                                "LOCAL MODEL (TYPE AN EXACT NAME OR PICK FROM THE LIST)",
+                                self.model.clone(),
+                            )))
+                            .child(self.button(
+                                "list-models",
+                                "List installed models",
+                                |this, _, cx| {
+                                    let endpoint =
+                                        this.endpoint.read(cx).buffer.text().to_string();
+                                    // One listing in flight: the id makes a superseded or late
+                                    // reply provably stale, even for the same address.
+                                    this.local_seq = this.local_seq.wrapping_add(1);
+                                    let request_id = this.local_seq;
+                                    this.local_phase = LocalPhase::Loading;
+                                    this.local_pending = Some(model_route::PendingListing {
+                                        endpoint: endpoint.clone(),
+                                        request_id,
+                                    });
+                                    this.local_status = "Querying the runtime...".into();
+                                    this.send(
+                                        Request::ListLocalModels {
+                                            endpoint,
+                                            request_id,
+                                        },
+                                        cx,
+                                    );
                                 },
                                 cx,
-                            ));
-                        }
-                        row
-                    })
-                    .child(self.primary_button(
-                        "local-mode",
-                        "Configure existing local runtime",
-                        |this, _, cx| {
-                            if this.profile == SetupProfile::Lean {
-                                this.state.notice = Some(
-                                    "The Lean profile refuses a local runtime. Choose Full in Setup to use your own.".into(),
-                                );
-                                cx.notify();
-                                return;
-                            }
-                            let mode = Mode::Local {
-                                endpoint: this.endpoint.read(cx).buffer.text().into(),
-                                model: this.model.read(cx).buffer.text().into(),
-                            };
-                            this.send(Request::Configure(mode), cx);
-                        },
-                        cx,
-                    ));
+                            )),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_row()
+                            .items_center()
+                            .gap_3()
+                            .w_full()
+                            // Configure stays in the first screenful: the results below are
+                            // capped at eight rows, so dozens of models cannot bury it.
+                            .child(self.primary_button(
+                                "local-mode",
+                                "Configure existing local runtime",
+                                |this, _, cx| {
+                                    if this.profile == SetupProfile::Lean {
+                                        this.state.notice = Some(
+                                            "The Lean profile refuses a local runtime. Choose Full in Setup to use your own.".into(),
+                                        );
+                                        cx.notify();
+                                        return;
+                                    }
+                                    let mode = Mode::Local {
+                                        endpoint: this.endpoint.read(cx).buffer.text().into(),
+                                        model: this.model.read(cx).buffer.text().into(),
+                                    };
+                                    this.send(Request::Configure(mode), cx);
+                                },
+                                cx,
+                            ))
+                            .child(
+                                div()
+                                    .id("local-readiness")
+                                    .debug_selector(|| "local-readiness".to_string())
+                                    .accessibility_id("local-readiness")
+                                    .role(Role::Status)
+                                    .aria_label(self.local_status.clone())
+                                    .flex_1()
+                                    .text_xs()
+                                    .text_color(rgb(if self.local_phase == LocalPhase::Failed {
+                                        theme::WARN
+                                    } else {
+                                        theme::MUTED
+                                    }))
+                                    .child(self.local_status.clone()),
+                            ),
+                    )
+                    .child(applied_baseline)
+                    .child(picker);
                 mode_card = mode_card.child(
                     div()
                         .text_xs()
@@ -2946,6 +3859,7 @@ impl Render for Desktop {
                     ));
 
                 let consents = theme::panel()
+                    .debug_selector(|| "setup-authorization".to_string())
                     .p_6()
                     .flex()
                     .flex_col()
@@ -2956,9 +3870,9 @@ impl Render for Desktop {
                     .child(self.button(
                         "real-data-consent",
                         if self.real_data {
-                            "✓  Real invention data (stays on this machine)"
+                            "✓  Real invention data (local-only required)"
                         } else {
-                            "○  Real invention data (stays on this machine)"
+                            "○  Real invention data (local-only required)"
                         },
                         |this, _, cx| {
                             this.real_data = !this.real_data;
@@ -3680,6 +4594,228 @@ mod approval_tests {
         assert_eq!(
             start_block(&gate),
             Some("Approve the paid Cloud request for this run.")
+        );
+    }
+}
+
+/// The Setup page measured as laid out, not as described in source.
+///
+/// The execution-mode card is a flex child of the columns row, so its automatic minimum
+/// width is its min-content width. With models listed, the picker's help line and the
+/// highlighted model's locality sentence sit side by side and are measured unwrapped, which
+/// made the card grow past the pane and push the 330 px authorization column off the right
+/// edge. `.min_w_0()` lets the card take the width the pane offers instead.
+///
+/// These build the real page in GPUI's in-memory `TestPlatform`: no OS window, no GPU, no
+/// provider, no stored data. Bounds come back from the drawn frame, so the numbers are the
+/// ones the layout engine produced.
+#[cfg(test)]
+mod setup_layout_tests {
+    use super::*;
+    use gpui::{TestAppContext, VisualTestContext};
+    use pfl_workflow::catalog::ModelView;
+    use pfl_workflow::local_discovery::ModelLocality;
+
+    /// Thirty-seven names of the length a local runtime reports, so the picker draws a full
+    /// page of rows and one cloud/vendor-tagged name to keep the locality vocabulary honest.
+    fn listed_models() -> Vec<ModelView> {
+        (1..=37)
+            .map(|index| ModelView {
+                id: format!("synthetic-model-{index:02}:8b-instruct-q4_K_M"),
+                locality: if index % 11 == 0 {
+                    ModelLocality::Unverified
+                } else {
+                    ModelLocality::Local
+                },
+                loaded: (index == 1).then_some(true),
+            })
+            .collect()
+    }
+
+    /// The real `Desktop` on the Setup page, one listing already answered.
+    fn setup_page(
+        cx: &mut TestAppContext,
+        session: Rc<ApplicationSession>,
+        width: f32,
+        height: f32,
+    ) -> VisualTestContext {
+        let window = cx.open_window(size(px(width), px(height)), move |window, cx| {
+            let mut desktop = Desktop::new(session, false, None, false, None, window, cx);
+            desktop.state.page = Page::Settings;
+            desktop.local_models = listed_models();
+            desktop.local_phase = LocalPhase::Ready;
+            desktop.local_listed_endpoint = Some("http://127.0.0.1:11434".into());
+            desktop
+        });
+        let visual = VisualTestContext::from_window(window.into(), cx);
+        visual.run_until_parked();
+        visual
+    }
+
+    fn bounds(
+        visual: &mut VisualTestContext,
+        selector: &'static str,
+    ) -> gpui::Bounds<gpui::Pixels> {
+        visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} was not drawn"))
+    }
+
+    /// What the drawn Setup page measured, at one window size.
+    struct SetupLayout {
+        viewport: gpui::Size<gpui::Pixels>,
+        columns: gpui::Bounds<gpui::Pixels>,
+        card: gpui::Bounds<gpui::Pixels>,
+        authorization: gpui::Bounds<gpui::Pixels>,
+        local_readiness: gpui::Bounds<gpui::Pixels>,
+        results: gpui::Bounds<gpui::Pixels>,
+        help: gpui::Bounds<gpui::Pixels>,
+        note: gpui::Bounds<gpui::Pixels>,
+    }
+
+    fn measure(
+        cx: &mut TestAppContext,
+        database: &std::path::Path,
+        width: f32,
+        height: f32,
+    ) -> SetupLayout {
+        let session =
+            Rc::new(ApplicationSession::open(database).expect("an unused workspace opens"));
+        let mut visual = setup_page(cx, session, width, height);
+        let layout = SetupLayout {
+            viewport: visual.update(|window, _| window.viewport_size()),
+            columns: bounds(&mut visual, "setup-columns"),
+            card: bounds(&mut visual, "execution-mode-card"),
+            authorization: bounds(&mut visual, "setup-authorization"),
+            local_readiness: bounds(&mut visual, "local-readiness"),
+            results: bounds(&mut visual, "model-results"),
+            help: bounds(&mut visual, "picker-key-help"),
+            note: bounds(&mut visual, "picker-note"),
+        };
+        println!(
+            "window {width}x{height}:\n{layout}",
+            layout = layout.report()
+        );
+        layout
+    }
+
+    impl SetupLayout {
+        fn report(&self) -> String {
+            format!(
+                "  viewport {:?}\n  columns {:?}\n  card {:?}\n  authorization {:?}\n  readiness {:?}\n  results {:?}\n  help {:?}\n  note {:?}",
+                self.viewport,
+                self.columns,
+                self.card,
+                self.authorization,
+                self.local_readiness,
+                self.results,
+                self.help,
+                self.note
+            )
+        }
+    }
+
+    /// A half-pixel of tolerance for layout rounding, nothing more: the defect was hundreds
+    /// of pixels wide, so a real regression cannot hide inside it.
+    fn slack() -> gpui::Pixels {
+        px(0.5)
+    }
+
+    #[gpui::test]
+    fn setup_columns_fit_the_page_with_thirty_seven_models(cx: &mut TestAppContext) {
+        let directory = tempfile::tempdir().expect("a temporary workspace");
+        for (name, width, height) in [
+            // The width the overflow was reported at, then the size the app opens with.
+            ("wide", 1400., 900.),
+            ("default", 1120., 820.),
+        ] {
+            let layout = measure(
+                cx,
+                &directory.path().join(format!("{name}.sqlite3")),
+                width,
+                height,
+            );
+            assert!(
+                layout.columns.right() <= layout.viewport.width + slack(),
+                "the Setup columns row ends at {:?} but the page is {:?} wide",
+                layout.columns.right(),
+                layout.viewport.width
+            );
+            assert!(
+                layout.card.right() <= layout.authorization.left() + slack(),
+                "the execution-mode card ends at {:?} and the authorization column starts at {:?}: the card is drawing under the controls",
+                layout.card.right(),
+                layout.authorization.left()
+            );
+            assert!(
+                layout.authorization.right() <= layout.viewport.width + slack(),
+                "the authorization column ends at {:?}, outside the {:?} page, so its controls are unreachable",
+                layout.authorization.right(),
+                layout.viewport.width
+            );
+            assert!(
+                layout.results.right() <= layout.card.right() + slack(),
+                "the model list ends at {:?}, past the card's {:?} edge",
+                layout.results.right(),
+                layout.card.right()
+            );
+            assert!(
+                layout.results.size.height <= px(model_route::PICKER_ROWS as f32 * 30.) + slack(),
+                "the model list is {:?} tall, so it is not bounded to {} rows",
+                layout.results.size.height,
+                model_route::PICKER_ROWS
+            );
+        }
+    }
+
+    /// Before the footer row could wrap, these two labels measured 1030 px and 1167 px wide
+    /// inside a 906 px card and were drawn 149 px and 1328 px past its edge (the note ending
+    /// 950 px outside the window). GPUI measures a text element at its unwrapped width when
+    /// asked for a min-content size, and a flex child keeps that as its automatic minimum, so
+    /// shrinking the card alone moved the overflow from the columns row to the card's own
+    /// padding.
+    #[gpui::test]
+    fn setup_text_stays_inside_the_card(cx: &mut TestAppContext) {
+        let directory = tempfile::tempdir().expect("a temporary workspace");
+        let mut problems = Vec::new();
+        for (name, width, height) in [("wide", 1400., 900.), ("default", 1120., 820.)] {
+            let layout = measure(
+                cx,
+                &directory.path().join(format!("{name}.sqlite3")),
+                width,
+                height,
+            );
+            for (selector, drawn) in [
+                ("picker-key-help", layout.help),
+                ("picker-note", layout.note),
+                ("local-readiness", layout.local_readiness),
+            ] {
+                if drawn.right() > layout.card.right() + slack() {
+                    problems.push(format!(
+                        "{name} {width}x{height}: {selector} ends at {:?}, past the card's {:?} edge",
+                        drawn.right(),
+                        layout.card.right()
+                    ));
+                }
+            }
+            // Wrapping, not clipping: a single line of `text_xs` is 19.5 px tall, so a taller
+            // box means the whole sentence was laid out on more than one line inside the card.
+            for (selector, drawn) in [
+                ("picker-key-help", layout.help),
+                ("picker-note", layout.note),
+            ] {
+                if drawn.size.height <= px(20.) {
+                    problems.push(format!(
+                        "{name} {width}x{height}: {selector} is {:?} tall, so its text is one line that was cut off instead of wrapped",
+                        drawn.size.height
+                    ));
+                }
+            }
+        }
+        assert!(
+            problems.is_empty(),
+            "the picker's footer text does not fit the card:\n{}",
+            problems.join("\n")
         );
     }
 }

@@ -25,3 +25,7 @@ gpui_platform = { workspace = true, optional = true }
 tempfile.workspace = true
 async-trait.workspace = true
 axum.workspace = true
+# The layout tests build the real Setup tree in GPUI's in-memory TestPlatform (no OS
+# window, no GPU) and read the laid-out bounds back. `test-support` is what exposes
+# `TestAppContext` and `VisualTestContext::debug_bounds`.
+gpui = { workspace = true, features = ["test-support"] }

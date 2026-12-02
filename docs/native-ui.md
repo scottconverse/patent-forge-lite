@@ -5,6 +5,38 @@ Source capability, historical native acceptance and exact-release
 interactive acceptance are different things. See [STATUS.md](STATUS.md)
 and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) for current evidence and immutable artifact scope.
 
+**2026-11-30 source-only repair:** bounded searchable model selection, explicit
+configuration and textual locality/route status are under validation. Published/
+installed v0.2.1 remains unchanged, with the Ollama cloud-on-loopback gap and
+historical first-rung fallback attribution. A mode pill is configured policy, not
+proof of the actual provider or network path. See
+[current status](STATUS.md#unreleased-model-picker-and-locality-repair).
+No native window or real model/service may be opened to validate this repair.
+
+### Source-repair picker and route display
+
+The Local model field is one control for both the pending name and case-insensitive
+substring filtering. The list has an eight-row-height scroll viewport, not an
+eight-model inventory limit. It renders up to 200 matches with an explicit cap/count
+message for larger inventories. An exact listed name restores the inventory view.
+Click/Enter fills the field; only **Configure existing local runtime** applies it.
+Arrow, Page Up/Down, Home/End and Escape handling is scoped to the focused list.
+Cloud/Unverified entries are labelled in text and cannot be selected in Local mode.
+
+The applied baseline compares endpoint and model together. Lists remain bound to
+their requested endpoint rather than certifying an edited address. Setup's baseline,
+saved/next-run selections, the allowed plan and recorded successful stage providers
+are shown as separate facts. Recorded historical routes carry the first-rung and
+unknown-kind-to-Replay caveat; a Local answer is not an all-attempts privacy receipt.
+
+Ollama's conservative model-metadata policy is different from the adapter/address
+trust used for distinct generic loopback servers. Neither is network-path attestation.
+See [PROVIDERS.md](PROVIDERS.md#the-rules-that-are-enforced-and-where) for exact
+metadata requirements and intentionally blocked older/non-GGUF cases. Final
+workspace tests, native-feature unit tests, strict Clippy and a Windows native dev
+build passed; see the [source verification record](evidence/models/2026-11-30-locality-picker/summary.md).
+None of those checks observes native interaction.
+
 ## Brand
 
 The desktop follows the PatentForge visual identity guide:

@@ -237,6 +237,69 @@ fn the_research_key_never_reaches_the_database_and_opt_in_makes_one_query() {
         "10123456"
     );
 
+    // Selected dependent workflows do not issue a fresh feasibility search, with or without
+    // research consent. Rebuilding their stage resolver must not disable later research.
+    for (key, research) in [
+        ("selected-research-on", true),
+        ("selected-research-off", false),
+    ] {
+        session
+            .request(Request::StartSelected {
+                project: project.id.clone(),
+                kind: WorkflowKind::Claims,
+                idempotency_key: key.into(),
+                authorization: Authorization {
+                    synthetic_data: true,
+                    research,
+                    ..Default::default()
+                },
+                claims_revision: None,
+                specification_revision: None,
+            })
+            .unwrap();
+        let completed = match drain_until(
+            &session,
+            |reply| {
+                matches!(reply, Reply::Poll { snapshot, .. } if snapshot.idempotency_key == key && snapshot.outcome.is_terminal())
+                    || matches!(reply, Reply::Error(_))
+            },
+            key,
+        ) {
+            Reply::Poll { snapshot, .. } => snapshot,
+            other => panic!("selected start failed: {other:?}"),
+        };
+        assert_eq!(completed.outcome, RunOutcome::Completed);
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
+
+    session
+        .request(Request::Start {
+            project: project.id.clone(),
+            kind: WorkflowKind::Feasibility,
+            idempotency_key: "research-after-selected-start".into(),
+            authorization: Authorization {
+                synthetic_data: true,
+                research: true,
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    let after_selected = match drain_until(
+        &session,
+        |reply| {
+            matches!(reply, Reply::Poll { snapshot, .. }
+                if snapshot.idempotency_key == "research-after-selected-start" && snapshot.outcome.is_terminal())
+                || matches!(reply, Reply::Error(_))
+        },
+        "research after selected start",
+    ) {
+        Reply::Poll { snapshot, .. } => snapshot,
+        other => panic!("research after selected start failed: {other:?}"),
+    };
+    assert_eq!(after_selected.outcome, RunOutcome::Completed);
+    assert_eq!(after_selected.input.upstream.prior_art.len(), 1);
+    assert_eq!(calls.load(Ordering::SeqCst), 3);
+
     drop(session);
     // Every file in the directory, not just the main one: WAL and shared-memory sidecars can
     // hold a page the main file has not absorbed yet.

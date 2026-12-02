@@ -21,6 +21,9 @@ pub enum Error {
     Cancelled,
     #[error("provider: {0}")]
     Provider(String),
+    /// A locality/policy failure must never advance a fallback ladder.
+    #[error("locality: {0}")]
+    Locality(String),
     /// The provider stream ended without its terminal frame. The text received
     /// so far is untrustworthy as a completed result.
     #[error("incomplete provider response: {0}")]
@@ -544,6 +547,31 @@ pub struct ProviderSnapshot {
     pub endpoint: Option<String>,
 }
 
+/// Recorded execution classification, not a proof of historical execution or locality.
+/// Legacy unknown provider kinds decode as Replay for compatibility. History must label
+/// these values as recorded classifications, never as a guarantee of no live inference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExecutionLocation {
+    Local,
+    Cloud,
+    Unverified,
+    Replay,
+}
+
+impl ProviderSnapshot {
+    pub fn execution_location(&self) -> ExecutionLocation {
+        match self.kind {
+            ProviderKind::Local => ExecutionLocation::Local,
+            ProviderKind::Replay => ExecutionLocation::Replay,
+            ProviderKind::Cloud
+            | ProviderKind::ClaudeCode
+            | ProviderKind::Codex
+            | ProviderKind::GeminiCli
+            | ProviderKind::OpenAi => ExecutionLocation::Cloud,
+        }
+    }
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PromptSnapshot {
     pub version: String,
@@ -669,6 +697,16 @@ pub struct Checkpoint {
     /// existed, so an older run still reads.
     #[serde(default)]
     pub provider: Option<ProviderSnapshot>,
+}
+
+impl Checkpoint {
+    /// Old checkpoints without attribution are unknown, not the current Setup mode.
+    pub fn execution_location(&self) -> ExecutionLocation {
+        self.provider
+            .as_ref()
+            .map(ProviderSnapshot::execution_location)
+            .unwrap_or(ExecutionLocation::Unverified)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -880,11 +918,35 @@ pub struct ProviderResponse {
     pub usage: Usage,
 }
 
+/// Attribution belongs to this response, not shared mutable provider state.
+pub struct ProviderCompletion {
+    pub response: ProviderResponse,
+    pub provider: ProviderSnapshot,
+}
+
 /// Cancellation belongs to one attempt. A provider must never fall back to
 /// another destination. Streaming deltas do not imply a durable checkpoint.
 #[async_trait]
 pub trait Provider: Send + Sync {
     fn snapshot(&self) -> ProviderSnapshot;
+    fn plan(&self) -> Vec<ProviderSnapshot> {
+        vec![self.snapshot()]
+    }
+    async fn check_ready(&self, _cancellation: CancellationToken) -> Result<()> {
+        Ok(())
+    }
+    async fn generate_with_attribution(
+        &self,
+        request: ProviderRequest,
+        cancellation: CancellationToken,
+        deltas: UnboundedSender<String>,
+    ) -> Result<ProviderCompletion> {
+        let response = self.generate(request, cancellation, deltas).await?;
+        Ok(ProviderCompletion {
+            response,
+            provider: self.snapshot(),
+        })
+    }
     async fn generate(
         &self,
         request: ProviderRequest,

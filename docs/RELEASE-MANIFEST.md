@@ -5,6 +5,19 @@ This is exact-byte provenance, not a claim that every artifact was built from th
 All v0.1.0 assets and historical proof remain unchanged. Stable publication does not turn
 package/static checks into installed or interactive acceptance.
 
+## Unreleased source repair is not in these artifacts
+
+The 2026-11-30 model-picker/locality/attribution repair is working-tree work, not
+a new v0.2.1 artifact or installed-app update. The immutable binaries below still
+have the Ollama cloud-on-loopback locality gap and can misattribute a fallback
+checkpoint to its first rung. Do not treat their Local label/history as proof
+that invention data stayed on-machine. See [current repair status](STATUS.md#unreleased-model-picker-and-locality-repair).
+
+Keep all hashes, candidate revisions, 53-file proof and signing receipts below
+bound to their original bytes. Changed runtime/source docs must fail the current
+freshness/payload checks; no new candidate pin, version relabel, exemption,
+re-signing, publication or installed replacement is implied.
+
 ## Public Apple Silicon and Linux additions, same v0.2.1 tag
 
 These exact archives were authorized as-is, with their name-bound checksum files.

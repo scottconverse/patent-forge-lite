@@ -360,7 +360,7 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, message) = match &self.0 {
             Error::NotFound(_) => (StatusCode::NOT_FOUND, self.0.to_string()),
-            Error::Invalid(_) => (StatusCode::BAD_REQUEST, self.0.to_string()),
+            Error::Invalid(_) | Error::Locality(_) => (StatusCode::BAD_REQUEST, self.0.to_string()),
             Error::Conflict(_) => (StatusCode::CONFLICT, self.0.to_string()),
             _ => {
                 // A client gets a fixed sentence: storage and I/O errors name files and

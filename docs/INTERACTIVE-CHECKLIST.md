@@ -12,6 +12,26 @@ are historical preparation, not a statement that your machine is seeded or ready
 Use a separately authorized synthetic QA profile; do not run the old harness against
 valuable existing data. No step is marked passed by this publication/documentation update.
 
+## Unreleased picker/locality checks, 2026-11-30
+
+These are **uncompleted native-window checks**, not authorization to launch the
+app, contact a real model service or use an existing profile during this repair.
+Fixture/state tests and native compilation do not mark these observations passed.
+Published/installed v0.2.1 remains exposed to cloud-backed Ollama through loopback.
+
+- Search a long catalogue in a bounded viewport; keyboard/filter/scroll selection
+  remains visible without changing the configured provider or starting inference.
+- Configure only with the explicit action; a stale selection, endpoint change or
+  refresh cannot configure a different model accidentally.
+- Read textual Local, Cloud/off-device, Unverified and Replay states without
+  relying on colors. Cloud/Unverified Ollama is blocked from Local setup.
+- Distinguish Setup baseline, selected assignment/one-run override, planned
+  alternatives and successful checkpoint provider in analysis/history.
+- Show mixed-stage routes and the historical attribution limitation. Local output
+  after Cloud fallback must not claim the prompt never left the machine.
+- Verify focus, accessible names, long model IDs and small-window layout in a
+  separately authorized synthetic session, with only controlled provider fixtures.
+
 ---
 
 ## 0. Before you start (30 seconds)

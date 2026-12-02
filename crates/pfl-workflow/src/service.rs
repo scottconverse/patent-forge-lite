@@ -51,7 +51,10 @@ pub struct WorkflowService {
 /// `off_machine` is the load-bearing part: a subscription program runs locally but its prompt does
 /// not, so "not Cloud" is not the same as "stays here". `measured` is the other: a subscription is
 /// already paid for, while a hosted API bills per token.
-fn data_rule_violation(kind: ProviderKind, auth: &Authorization) -> Option<&'static str> {
+pub(crate) fn data_rule_violation(
+    kind: ProviderKind,
+    auth: &Authorization,
+) -> Option<&'static str> {
     let off_machine = !matches!(kind, ProviderKind::Local | ProviderKind::Replay);
     if auth.real_data && off_machine {
         return Some(
@@ -92,7 +95,18 @@ impl WorkflowService {
         runtime: Handle,
         resolve: StageProvider,
     ) -> Arc<Self> {
-        let mut service = Self::new_with_research(store, provider, runtime, None);
+        Self::new_with_stage_provider_and_research(store, provider, runtime, resolve, None)
+    }
+
+    /// Combines stage routing with the already configured, separately authorized research source.
+    pub fn new_with_stage_provider_and_research(
+        store: Arc<dyn Store>,
+        provider: Arc<dyn Provider>,
+        runtime: Handle,
+        resolve: StageProvider,
+        research: Option<Arc<dyn ResearchSource>>,
+    ) -> Arc<Self> {
+        let mut service = Self::new_with_research(store, provider, runtime, research);
         Arc::get_mut(&mut service)
             .expect("a service that was just built is not shared yet")
             .stage_provider = Some(resolve);
@@ -114,11 +128,13 @@ impl WorkflowService {
         runtime: Handle,
         research: Option<Arc<dyn ResearchSource>>,
     ) -> Arc<Self> {
+        let plan = provider.plan();
+        let provider_plan = if plan.len() > 1 { plan } else { Vec::new() };
         Arc::new(Self {
             store,
             provider,
             stage_provider: None,
-            provider_plan: Vec::new(),
+            provider_plan,
             runtime,
             research,
             research_cancel: CancellationToken::new(),
@@ -272,6 +288,18 @@ impl WorkflowService {
         if let Some(reason) = data_rule_violation(input.provider.kind, &input.authorization) {
             return Err(Error::Invalid(reason.into()));
         }
+        for provider in input.plan() {
+            if let Some(reason) = data_rule_violation(provider.kind, &input.authorization) {
+                return Err(Error::Invalid(reason.into()));
+            }
+        }
+        for provider in self.provider.plan() {
+            if !input.permits(&provider) {
+                return Err(Error::Invalid(
+                    "provider plan omits a configured fallback destination".into(),
+                ));
+            }
+        }
         // Real-invention text must not leave the machine: not to a Cloud model, and not to
         // a prior-art service. PatentsView receives the title or technical field, which is
         // enough to disclose an unfiled invention.
@@ -300,6 +328,9 @@ impl WorkflowService {
                 "invention title and description of at least 50 words required".into(),
             ));
         }
+        self.provider
+            .check_ready(self.research_cancel.child_token())
+            .await?;
         Ok(())
     }
 
@@ -914,7 +945,20 @@ impl WorkflowService {
             // cannot claim the plan's first rung when the third one replied.
             let mut request = request;
             request.input.provider = provider.snapshot();
-            let generation = provider.generate(request, cancellation.clone(), tx);
+            for destination in provider.plan() {
+                if !run.input.permits(&destination) {
+                    return Err(Error::Invalid(
+                        "stage provider is not in this run's approved provider plan".into(),
+                    ));
+                }
+                if let Some(reason) =
+                    data_rule_violation(destination.kind, &run.input.authorization)
+                {
+                    return Err(Error::Invalid(reason.into()));
+                }
+            }
+            provider.check_ready(cancellation.clone()).await?;
+            let generation = provider.generate_with_attribution(request, cancellation.clone(), tx);
             tokio::pin!(generation);
             let mut channel_open = true;
             let response = loop {
@@ -929,6 +973,13 @@ impl WorkflowService {
                     result = &mut generation => break result?
                 }
             };
+            let actual_provider = response.provider;
+            let response = response.response;
+            if !run.input.permits(&actual_provider) {
+                return Err(Error::Invalid(
+                    "answering provider was not approved by this run".into(),
+                ));
+            }
             while let Ok(text) = rx.try_recv() {
                 if cancellation.is_cancelled() {
                     return Err(Error::Cancelled);
@@ -949,7 +1000,7 @@ impl WorkflowService {
                 usage: response.usage,
                 completed_at_ms: now_ms(),
                 // The provider that answered, recorded so a receipt cannot claim another rung.
-                provider: Some(provider.snapshot()),
+                provider: Some(actual_provider),
             };
             let id = run.id.clone();
             let aid = attempt.id.clone();

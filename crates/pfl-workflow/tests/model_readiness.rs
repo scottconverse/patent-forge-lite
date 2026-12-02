@@ -2,7 +2,11 @@
 //!
 //! Loopback only. This is a catalogue read, never inference, and it never starts or
 //! installs a runtime.
-use axum::{Router, response::IntoResponse, routing::get};
+use axum::{
+    Router,
+    response::IntoResponse,
+    routing::{get, post},
+};
 use pfl_workflow::*;
 use tokio::net::TcpListener;
 
@@ -28,6 +32,13 @@ async fn broken() -> impl IntoResponse {
 }
 
 async fn spawn(router: Router) -> String {
+    let router = router.route(
+        "/api/show",
+        post(|| async {
+            axum::Json(serde_json::json!({"details":{"format":"gguf"},
+            "model_info":{"general.architecture":"llama","general.parameter_count":1000}}))
+        }),
+    );
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     tokio::spawn(async move {

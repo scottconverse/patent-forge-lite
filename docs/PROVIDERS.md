@@ -5,6 +5,13 @@ This describes controls and limits, not live verification of every provider on t
 release bytes. See [STATUS.md](STATUS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md);
 source-doc updates do not rebuild or recertify immutable archives or bundled doc snapshots.
 
+> **Unreleased repair warning (2026-11-30).** Published/installed v0.2.1 can treat an
+> Ollama cloud-backed model at a loopback address as Local. Its fallback history
+> can also stamp the first rung rather than the answering provider. Those labels
+> are not proof that prompts stayed on-machine. The source repair is under
+> validation; it has not replaced any installed app or public archive. See
+> [current status](STATUS.md#unreleased-model-picker-and-locality-repair).
+
 ## The shape
 
 - **Registry** — `crates/pfl-workflow/src/registry.rs`. Pure: no I/O, no environment reads. Eight
@@ -24,26 +31,52 @@ source-doc updates do not rebuild or recertify immutable archives or bundled doc
 |---|---|---|---|
 | `claude` / `codex` / `gemini` | yes | no | the operator's signed-in program; no credential is read, stored or logged |
 | `anthropic` / hosted OpenAI-compatible gateway | yes | yes | Anthropic uses a session key; general saved-connection key resolution is incomplete |
-| `local-lmstudio` / `local-ollama` / `local-llamacpp` | no | no | loopback server and usable model; discovery reports loaded state where supported |
+| `local-lmstudio` / `local-ollama` / `local-llamacpp` | not established by loopback alone | not established by an address | a local endpoint may proxy elsewhere; released Ollama classification has the warning above |
 | `replay` | no | no | recorded fixtures; cannot carry a real invention |
 
 ## The rules that are enforced, and where
 
 **One consent rule** (`service.rs::data_rule_violation`) covers every kind, because the question is
 not "is this Cloud" but "does this run leave the machine, and is this provider metered". A
-subscription program runs locally but its prompt does not; a hosted API bills per token; a local
-server does neither. Tests cover the matrix by kind; credential presence is not consent.
+subscription program runs locally but its prompt does not; a hosted API bills per token.
+A Local-classified server is treated as on-machine by that rule, subject to the trust
+limits below. Tests cover the matrix by kind; credential presence is not consent.
 
-**Data never leaves by accident**: a run with real-invention data is refused for every off-machine
-kind before the program is started.
+**Consent checks declared provider kinds**: a run with real-invention data is refused
+for an off-machine kind before its program/request starts. The released Ollama
+classification gap can wrongly call a cloud-backed model Local; do not extend the
+kind-level tests into a blanket guarantee for the published app.
 
 **No model acquisition:** discovery reports `loaded` where the server says so. The application
 issues no pull/load/unload request. Use a model already loaded by the operator; a server's own
 behavior on a chat request is not an application-side readiness guarantee.
 
-**Local means loopback:** Ollama refuses remote endpoints. An OpenAI-compatible remote URL is
-Cloud-classified and cannot carry real-invention data. Subscription CLIs are also off-machine.
+**Loopback is an address, not proof of local execution:** Ollama refuses remote
+endpoints, but its loopback server can still offer cloud-backed models. The
+unreleased repair requires confirmed local GGUF metadata without remote/ambiguous
+markers before each Ollama generation, including equivalent `/v1` routes; refusal
+must not silently fall back. A generic proxy can lie about metadata or forward
+requests, so this is not cryptographic or network-path attestation.
+An OpenAI-compatible remote URL is Cloud-classified and cannot carry real-invention
+data. Subscription CLIs are also off-machine.
 Research is a separate per-run opt-in and refuses real data, even with replay or local generation.
+
+**Exact conservative Ollama policy in the repair:** `/api/show` must report
+`details.format = "gguf"`, a nonblank `model_info["general.architecture"]` and a
+positive integer `model_info["general.parameter_count"]`. `remote_host` and `remote_model`
+must be absent or exactly empty strings. Nonempty strings identify remote execution;
+null, boolean, array and whitespace-only markers are not evidence of absence and
+are denied. Older/incomplete metadata and non-GGUF formats remain Unverified and
+blocked even when the operator believes they are local. Names, loaded state and
+loopback alone cannot pass this policy. Metadata requests carry only model identity,
+use no proxy or redirect, and are repeated before generation.
+
+Discovery checks at most four Ollama model records concurrently, within a four-second
+classification budget; unfinished records stay Unverified. Listing does not authorize
+generation. Configure checks the chosen model lazily, and generation checks it again.
+Distinct trusted generic loopback adapters retain access under their adapter/address
+classification, **not** Ollama GGUF verification. They and arbitrary forwarding
+proxies remain a trust boundary, not a promise about the final inference location.
 
 **Discovery has a bounded side effect:** Models → Refresh probes servers and CLI sign-ins. It
 may start an installed-but-stopped Ollama with `ollama serve`; it leaves a running server alone,
@@ -52,6 +85,39 @@ never installs Ollama, and does not stop that server on application exit.
 **One sign-in at a time**: two Codex device flows print two codes and only one works.
 
 ## Using it
+
+### Unreleased route and attribution contract
+
+The repair keeps these facts separate rather than deriving them from one green badge:
+
+| Record | Meaning | Not proof of |
+|---|---|---|
+| `ModelLocality` (`Local`, `Cloud`, `Unverified`) | Discovery policy result: positive local metadata for Ollama; trusted adapter/address classification for distinct generic loopback servers | GGUF verification of every adapter, an arbitrary proxy's trustworthiness or a future inference request |
+| Configured Setup baseline | The default execution policy/provider | Which assignment, override or fallback will answer |
+| Selected assignment / next-run override | Requested routing choice, subject to construction and consent | A completed generation |
+| `RunInput.provider` | Immutable starting provider snapshot | Every provider actually tried or answering every stage |
+| `RunInput.provider_plan` | Allowed provider snapshots, including configured fallback rungs in the repair | An attempted-route ledger |
+| `Checkpoint.provider` | Recorded successful responder for that stage in the repair; absent in some older data | A guarantee about old first-rung snapshots or failed earlier attempts |
+| `ExecutionLocation` (`Local`, `Cloud`, `Unverified`, `Replay`) | Recorded provider-kind classification; missing checkpoint provider is Unverified | Independent network-path attestation |
+
+Subscription CLIs are **Cloud/off-device**, not Local just because their process runs
+here. Replay is recorded output with no live model generation, not a local model.
+A mixed-stage run must not inherit the last stage's location for the whole run.
+Some older nonempty checkpoint snapshots name the configured first rung rather
+than the actual responder; absence is not the only historical uncertainty.
+Compatibility decoding also normalizes an unknown stored provider kind to Replay
+so it cannot silently contact a new destination. That lossy historical fallback
+is not proof the old run actually used fixtures or made no live request. A newly
+configured explicit Replay mode is a separate, known no-model-inference choice.
+
+`Provider::generate_with_attribution` returns the response and its per-call
+provider snapshot without a second inference call. `Provider::plan` defaults to
+one snapshot; a ladder supplies all its rungs. The complete plan is subject to
+consent before execution. An explicit `Error::Locality` must stop before string
+timeout/auth/malformed-output classification can trigger a fallback.
+
+These are source-repair contracts under validation. They do not update the public
+v0.2.1 app or reconstruct an old network-attempt history.
 
 - **Models page** — open a project, then Refresh. **Use for every workflow** stores rank 0 for
   each workflow; **As fallback** stores rank 1. **Report only** assigns feasibility's final-report
@@ -72,10 +138,19 @@ never installs Ollama, and does not stop that server on application exit.
   It does not provide complete model/key editing, an assignment picker, or OS-store key resolution.
   Technical assignments can address `conn-<id>` with a model. Do not put keys in URLs.
 
-Stage assignments override a constructible workflow choice. The desktop currently resolves those
-stage rows over the original feasibility stage list; do not infer working nineteen-stage routing
-from the broader registry/store surface list alone. The configured baseline mode and its UI consent
-gate must still be satisfied. End-to-end live routing/fallback verification remains unverified.
+Stage assignments override a constructible workflow choice. The repair recognizes all nineteen
+stage IDs, rather than only the original feasibility list, and constructs stage routes only
+for the workflow being started. An unrelated workflow's stage choice is not part of this run's
+plan. Both plain and selected-revision starts resolve routing afresh, so an expired one-shot
+override cannot become a later baseline. That core routing support does not add a complete
+nineteen-stage picker to the window. The configured baseline mode and its UI consent gate
+must still be satisfied. End-to-end live routing/fallback verification remains unverified.
+
+The repair's Local picker tag is **Local · allowed by current checks**, not a
+per-model GGUF or network-path guarantee for every adapter. Catalogue requests and
+success/failure replies carry the exact endpoint plus a request ID. The picker
+discards superseded replies, including an older refresh of the same endpoint;
+endpoint path case remains significant.
 
 ## Remaining verification and limits
 

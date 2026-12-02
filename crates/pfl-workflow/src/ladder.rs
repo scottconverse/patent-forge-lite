@@ -63,7 +63,10 @@ impl FailureClass {
 /// our own words rather than guessing at a vendor's.
 pub fn classify(error: &Error) -> FailureClass {
     let text = error.to_string().to_lowercase();
-    if matches!(error, Error::Cancelled) {
+    if matches!(
+        error,
+        Error::Cancelled | Error::Locality(_) | Error::Invalid(_)
+    ) {
         // A cancellation is the operator's decision; it never advances the ladder.
         return FailureClass::Unrecognised;
     }
@@ -485,6 +488,15 @@ impl Provider for LadderProvider {
                 endpoint: None,
             })
     }
+    fn plan(&self) -> Vec<ProviderSnapshot> {
+        self.rungs.iter().flat_map(|rung| rung.plan()).collect()
+    }
+    async fn check_ready(&self, cancellation: CancellationToken) -> Result<()> {
+        for rung in &self.rungs {
+            rung.check_ready(cancellation.clone()).await?;
+        }
+        Ok(())
+    }
 
     async fn generate(
         &self,
@@ -492,16 +504,35 @@ impl Provider for LadderProvider {
         cancellation: CancellationToken,
         deltas: tokio::sync::mpsc::UnboundedSender<String>,
     ) -> Result<ProviderResponse> {
+        Ok(self
+            .generate_with_attribution(request, cancellation, deltas)
+            .await?
+            .response)
+    }
+
+    async fn generate_with_attribution(
+        &self,
+        request: ProviderRequest,
+        cancellation: CancellationToken,
+        deltas: tokio::sync::mpsc::UnboundedSender<String>,
+    ) -> Result<ProviderCompletion> {
+        for destination in self.plan() {
+            if let Some(reason) =
+                crate::service::data_rule_violation(destination.kind, &request.input.authorization)
+            {
+                return Err(Error::Invalid(reason.into()));
+            }
+        }
         let mut last: Option<Error> = None;
         for (index, rung) in self.rungs.iter().enumerate() {
+            let mut routed = request.clone();
+            routed.input.provider = rung.snapshot();
             match rung
-                .generate(request.clone(), cancellation.clone(), deltas.clone())
+                .generate_with_attribution(routed, cancellation.clone(), deltas.clone())
                 .await
             {
                 Ok(response) => {
                     *self.answered_by.lock().expect("rung mutex") = Some(index);
-                    // The request carried the first rung's snapshot; the checkpoint is stamped from
-                    // the provider the service asks, so the answer names its own provider here.
                     return Ok(response);
                 }
                 Err(error) => {

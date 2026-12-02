@@ -474,6 +474,23 @@ impl Provider for CountingProvider {
     fn snapshot(&self) -> ProviderSnapshot {
         self.inner.snapshot()
     }
+    fn plan(&self) -> Vec<ProviderSnapshot> {
+        self.inner.plan()
+    }
+    async fn check_ready(&self, cancellation: CancellationToken) -> Result<()> {
+        self.inner.check_ready(cancellation).await
+    }
+    async fn generate_with_attribution(
+        &self,
+        request: ProviderRequest,
+        cancellation: CancellationToken,
+        deltas: tokio::sync::mpsc::UnboundedSender<String>,
+    ) -> Result<ProviderCompletion> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        self.inner
+            .generate_with_attribution(request, cancellation, deltas)
+            .await
+    }
     async fn generate(
         &self,
         request: ProviderRequest,
@@ -748,6 +765,7 @@ async fn live(
     research_endpoint: Option<String>,
 ) -> Result<()> {
     let provider = Arc::new(OllamaProvider::new(&endpoint, &model)?);
+    provider.check_ready(CancellationToken::new()).await?;
     let on_machine = provider.is_on_machine();
     let started = std::time::Instant::now();
     journeys(
@@ -1128,7 +1146,7 @@ async fn main() {
         if command == "models" {
             if let Some(endpoint) = endpoint {
                 // One endpoint, the old shape: keep it working.
-                let models = pfl_workflow::list_local_models(&endpoint).await?;
+                let models = pfl_workflow::providers::list_local_model_views(&endpoint).await?;
                 println!(
                     "{}",
                     serde_json::json!({ "endpoint": endpoint, "models": models })
