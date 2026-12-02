@@ -32,13 +32,15 @@ separate maintainer summary below; it is not an application UI run.
 
 | Field | Value |
 | --- | --- |
-| Revision | `a7e4656` |
-| Candidate version | 0.2.1 — declared in `Cargo.toml` and named by the installer, so there is one version, not an override |
+| Revision | `ef84e79` |
+| Candidate version | 0.2.2 — declared in `Cargo.toml` and named by the installer, so there is one version, not an override |
 | Published release | Windows x64, Apple Silicon and Linux x64 stable v0.2.1; exact hashes and distinct trust/proof are in the manifest |
 
-The revision above is the inherited Windows matrix/runtime-equivalence baseline, not a
-new Mac/Linux build attestation. Those executable sources are pinned separately to tag
-`519ad6b` in the manifest. Publication adds no pass rows to the historical matrices below.
+The revision above is the runtime-source baseline for the unreleased 0.2.2 candidate: the
+0.2.2 runtime sources are identical to `ef84e79`, and the later commits are documentation
+only. It is not a binary-build attestation. The published v0.2.1 executable sources remain
+pinned separately to tag `519ad6b` in the manifest. Publication adds no pass rows to the
+historical matrices below.
 Windows has silent host setup/removal only, no app launch or clean-guest/interactive pass.
 Mac has build/package/ad-hoc seal checks, no app launch or Gatekeeper acceptance; not Developer
 ID signed or notarized, floor 13.0 is metadata, not validated runtime support.

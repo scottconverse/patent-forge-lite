@@ -7,8 +7,8 @@ package/static checks into installed or interactive acceptance.
 
 ## Unreleased source repair is not in these artifacts
 
-The 2026-11-30 model-picker/locality/attribution repair is working-tree work, not
-a new v0.2.1 artifact or installed-app update. The immutable binaries below still
+The 2026-11-30 model-picker/locality/attribution repair is committed source work at
+`ef84e79`, not a new v0.2.1 artifact or installed-app update. The immutable binaries below still
 have the Ollama cloud-on-loopback locality gap and can misattribute a fallback
 checkpoint to its first rung. Do not treat their Local label/history as proof
 that invention data stayed on-machine. See [current repair status](STATUS.md#unreleased-model-picker-and-locality-repair).
@@ -17,6 +17,21 @@ Keep all hashes, candidate revisions, 53-file proof and signing receipts below
 bound to their original bytes. Changed runtime/source docs must fail the current
 freshness/payload checks; no new candidate pin, version relabel, exemption,
 re-signing, publication or installed replacement is implied.
+
+## Unreleased 0.2.2 source candidate
+
+| Field | Value |
+| --- | --- |
+| Revision | `ef84e79` |
+| Branch | `main` |
+| Candidate version | `0.2.2` |
+| Intended tag | `v0.2.2` |
+
+The committed repair's runtime sources at `ef84e79` are identical to the current tree;
+later commits are documentation only. This is the source baseline for the 0.2.2 build,
+not a binary-build attestation. No 0.2.2 installer, archive or public download exists
+yet; the `v0.2.2` tag marks this source candidate only, and every artifact, byte table
+and download link below remains v0.2.1.
 
 ## Public Apple Silicon and Linux additions, same v0.2.1 tag
 
