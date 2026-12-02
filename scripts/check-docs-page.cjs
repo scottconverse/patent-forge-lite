@@ -75,14 +75,18 @@ async function main() {
         assert.equal(await card.locator(`a[href="${url}.sha256"]`).count(), 1);
         assert((await card.locator('h3').innerText()).includes('v0.2.2'));
       }
+      const windowsText = (await page.locator('#install [data-platform="windows"]').innerText()).toLowerCase();
+      for (const fact of ['installed over v0.2.1', 'windows 11', 'hkcu']) {
+        assert(windowsText.includes(fact), `Windows post-publication install fact missing: ${fact}`);
+      }
       const macText = (await page.locator('#install [data-platform="macos"]').innerText()).toLowerCase();
       for (const limit of ['ad-hoc', 'not developer id signed or notarized', 'gatekeeper',
-        'not a dmg', '13.0', 'metadata', 'not validated runtime support', 'no app launch']) {
+        'not a dmg', '13.0', 'metadata', 'not validated runtime support', 'app translocation', 'spctl']) {
         assert(macText.includes(limit), `Mac trust/metadata/proof limit missing: ${limit}`);
       }
       const linuxText = (await page.locator('#install [data-platform="linux"]').innerText()).toLowerCase();
       for (const limit of ['glibc 2.39', 'ubuntu 24.04', 'no package signature',
-        'identical elf', 'no fresh clean-desktop test',
+        'identical elf', 'no fresh clean-desktop test', 'linux mint 22.3',
         './patent-forge-lite-0.2.2-linux-x64/pfl-desktop']) {
         assert(linuxText.includes(limit), `Linux ABI/path/proof limit missing: ${limit}`);
       }

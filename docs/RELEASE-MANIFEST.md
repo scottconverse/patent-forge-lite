@@ -47,13 +47,17 @@ staged files and the GitHub asset digests.
   Nonexecuting extraction found exactly **53 files** with no evidence or unlisted file; payload
   inventory `c7400bae675229de48464a1de30ef8984b45e6c1046806bf2b47b9a2e371a846`, identical
   before and after signing. The payload does not contain this manifest or `ACCEPTANCE.md`.
-  The installer was not installed, upgraded or launched.
+  After publication the signed installer was run over an existing v0.2.1 installation on
+  Windows 11 (see [Post-publication verification](#post-publication-verification)).
 - **macOS:** built at `55a9f00` on macOS 27.2.1 with Rust 1.98.1. Thin arm64 `.app` ZIP, not a DMG
   or Intel/universal build; 54 regular bundle files, 21,826,403 bytes unpacked; both plist versions
   `0.2.2`; packaged executable 21,247,840 bytes,
   `1d592d58b2f864d912bfd1c8da779f0cb4b1b791384c9fbe2613c8bb70715c9d`. Extraction, 50-resource
   byte comparison, safe archive members and strict ad-hoc seal verification passed.
-  **Ad-hoc, not Developer ID signed or notarized**, no Gatekeeper acceptance, no app launch.
+  **Ad-hoc, not Developer ID signed or notarized**, no Gatekeeper acceptance. After publication
+  the bundle was verified on macOS 27.2.1 (26B131) arm64, carried a browser-form quarantine
+  attribute on all 68 entries, and launched under App Translocation for 26 seconds before
+  quitting cleanly; `spctl` rejects it and no ticket is stapled.
   Plist/Mach-O floor **13.0** is metadata, **not validated runtime support**.
 - **Linux:** deterministic restage from manual native run
   [46799629477](https://github.com/scottconverse/patent-forge-lite/actions/runs/46799629477),
@@ -61,17 +65,32 @@ staged files and the GitHub asset digests.
   `659df5dd692975fc7fc78a218ca8e6f3436da551019b96b50ee68e808f105514`, plus 52 Git-blob resources
   from `f1d74e5`. Root `patent-forge-lite-0.2.2-linux-x64/`, 53 files and 10 directories.
   The ELF was not recompiled or edited; it is byte-identical to the CI member. Requires
-  **glibc 2.39+ / Ubuntu 24.04-class**, has no package signature, and was not executed as the
-  restaged archive. CI kept the identical ELF alive for ten seconds under Xvfb/Mesa and observed a
-  fresh profile; **no fresh clean-desktop test** ran.
+  **glibc 2.39** — Ubuntu 24.04-class or newer, nothing older — has no package signature, and
+  was executed after publication on Linux Mint 22.3 x86_64 (kernel 7.0.0-44-generic), headless
+  with an isolated data directory, staying alive 90 seconds with no window rendered. CI kept the
+  identical ELF alive for ten seconds under Xvfb/Mesa and observed a fresh profile;
+  **no fresh clean-desktop test** ran.
 - **CI:** run `46799629477` passed all three jobs at tag `v0.2.2` (Windows 15m50s, macOS 14m26s,
   Ubuntu 21m34s), including the Linux headless launch and the acceptance matrix. CI artifacts are
   build evidence, not installed acceptance.
 
 The 0.2.2 installer and macOS ZIP were built before the final docs-only commits, so their bundled
-copies can still call 0.2.2 unreleased; this manifest and the online manual supersede that wording
-without changing the bytes. No tag was moved during publication, no earlier asset was overwritten,
-and the release remained published (not a draft or prerelease).
+copies still call 0.2.2 a release candidate and describe v0.2.1; this manifest and the online
+manual supersede that wording without changing the bytes. No tag was moved during publication, no
+earlier asset was overwritten, and the release remained published (not a draft or prerelease).
+
+### Post-publication verification
+
+These checks ran after the release was published and changed no asset, tag or signature.
+
+| Check | Record |
+| --- | --- |
+| Windows 11 install over v0.2.1 | Signed installer run; installed version 0.2.2; `pfl-desktop.exe` 22,625,040 bytes, SHA-256 `6402c6a88ea64e42805a83ea0523a7d4629b6b72904bc42548c5097b2254a759`, Authenticode `Valid` with the Scott Converse publisher; HKCU registration 0.2.2; both Start-menu and desktop shortcuts correct. Rollback and uninstall were not exercised. |
+| Linux Mint 22.3 x86_64 (kernel 7.0.0-44-generic) | Archive downloaded anonymously, checksum verified, extracted and executed headless with an isolated data directory; workspace created; process alive 90 seconds; no window rendered or interacted with because no virtual display was available. No GPU, input or distribution-matrix test. |
+| macOS 27.2.1 (26B131) arm64 | Bundle verified; browser-form quarantine attribute on all 68 entries; launched with `open` under App Translocation, ran 26 seconds and quit cleanly. Ad-hoc signed, not notarized; `spctl` rejects it and no ticket is stapled. No Finder double-click or real browser download. |
+
+No live provider, sign-in, paid API, PatentsView or real-invention-data use was part of these
+checks.
 
 ## Public Apple Silicon and Linux additions, same v0.2.1 tag
 
@@ -297,8 +316,9 @@ The published v0.1.0 signed Windows asset remains SHA-256
 
 - Signature/receipt checks and nonexecuting extraction are not installed or interactive acceptance.
 - Silent host setup/removal of the v0.2.1 public installer passed without an app launch.
-  The v0.2.2 installer was not installed, upgraded or launched. Interactive install/upgrade/rollback,
-  native input/GPU behavior and live-provider use remain unverified.
+  The v0.2.2 installer was installed once over v0.2.1 on Windows 11, and the restaged Linux
+  archive ran headless on Linux Mint 22.3; rollback, uninstall, a clean guest, native input/GPU
+  behavior, Gatekeeper acceptance and live-provider use remain unverified.
 - No local model, paid provider, sign-in or live PatentsView query is exercised by these checks.
 - Historical Windows proof only: the older Linux tarball `7e9046edaa7a112a6915ecdd19423ff7d2817cefe54a9ef3aba66ef3fdcd3a07`
   was built from `3535022` and launched headlessly; the Mac hardware record is at

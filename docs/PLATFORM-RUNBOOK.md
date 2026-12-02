@@ -4,9 +4,10 @@
 Windows is separately app/installer signed; Mac is ad-hoc, not Developer ID signed or
 notarized; Linux has no package signature. The v0.2.1 release and historical v0.1.0 archives
 remain published and unchanged. Their proof does not transfer to 0.2.2.
-Windows v0.2.2 payload verification, current Mac package/seal checks, historical Mac launches
-and exact-tag CI identical Linux ELF proof are different evidence, not interactive passes.
-The v0.2.2 installer was not installed or launched. The
+Windows v0.2.2 payload verification, the post-publication Windows install, the limited macOS
+launch under App Translocation and the headless Linux Mint run are different evidence, not
+interactive passes.
+After publication the Windows installer installed over v0.2.1 on Windows 11. The
 [v0.2.1 host record](evidence/install/2026-11-29-windows-host/summary.md) reports setup/removal
 exit 0/0, no app launch and user-data folder presence only, not a clean-guest pass.
 Windows [EXE](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe)
@@ -26,7 +27,7 @@ on a user's desktop. Run
 [46799629477](https://github.com/scottconverse/patent-forge-lite/actions/runs/46799629477)
 passed on all three jobs at tag `v0.2.2`.
 
-## Apple Silicon v0.2.2 (.app ZIP verified, no app launch)
+## Apple Silicon v0.2.2 (.app ZIP verified, launched under App Translocation)
 
 Download
 [patent-forge-lite-0.2.2-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip)
@@ -43,8 +44,11 @@ These are user launch instructions, **not commands run for release acceptance**.
 The release was compiled from `55a9f00` (the tag commit `f1d74e5` differs only in release
 records) with Rust 1.98.1 on macOS 27.2.1, Xcode 27.2/SDK 27.2, and every bundled resource
 taken from that same revision. Extraction, 54-file content/layout/mode checks and strict
-ad-hoc seal verification passed. **No app launch**, clean-download/quarantine/Gatekeeper or
-installed/interactive pass ran.
+ad-hoc seal verification passed. After publication the ZIP was verified on macOS 27.2.1
+(26B131) arm64: all 68 entries carried a browser-form quarantine attribute, and `open`
+launched the app under App Translocation, where it ran 26 seconds and quit cleanly. That is
+not an interactive acceptance pass: no Finder double-click, real browser download or
+Gatekeeper approval was tested, and `spctl` rejects the bundle with no ticket stapled.
 
 The signature is **ad-hoc**, **not Developer ID signed or notarized**, with no Apple-trusted
 identity or stapled ticket. Gatekeeper can block it. Verify archive provenance before using
@@ -84,7 +88,9 @@ or an interactive acceptance pass.
 Still to do for the exact v0.2.2 archive in an authorized synthetic QA environment,
 **not** marked passed by this publication:
 
-1. The app launches from `Applications` and shows the first-run profile prompt.
+1. The app launches from `Applications` and shows the first-run profile prompt. The
+   post-publication run launched the extracted bundle under App Translocation, not an
+   installed copy in `Applications`, and interacted with no window.
 2. Choosing Full allows a loopback Ollama endpoint; choosing Lean refuses it.
 3. A run completes against `scripts/mock-ollama.ps1`'s macOS equivalent, or a real local
    runtime, and the run summary shows the checkpoint count.
@@ -107,7 +113,7 @@ cd patent-forge-lite-0.2.2-linux-x64
 ./pfl-desktop
 ```
 
-The x86_64 ELF requires **glibc 2.39+ / Ubuntu 24.04-class**, not Ubuntu 22.04 or Debian 12.
+The x86_64 ELF requires **glibc 2.39** — Ubuntu 24.04-class or newer; not Ubuntu 22.04 or Debian 12.
 Do not replace system glibc. Direct `DT_NEEDED` entries are `libxcb.so.1`,
 `libxkbcommon.so.0`, `libxkbcommon-x11.so.0`, `libgcc_s.so.1`, `libm.so.6`,
 `libc.so.6`, `ld-linux-x86-64.so.2`; the interpreter is `/lib64/ld-linux-x86-64.so.2`.
@@ -121,8 +127,12 @@ artifact `15566442753`: the ELF is 52,437,656 bytes, SHA-256
 `659df5dd692975fc7fc78a218ca8e6f3436da551019b96b50ee68e808f105514`, plus 52 Git-blob
 resources from `f1d74e5`. The ELF was not recompiled or edited. That exact-tag CI job observed
 the **identical ELF** alive ten seconds under Ubuntu 24.04 Xvfb/Mesa and a fresh profile.
-**No fresh clean-desktop test** or launch of this restaged archive ran: no pristine authorized
-guest was available. There is no package signature.
+After publication the restaged archive was downloaded anonymously, checksum-verified, extracted
+and executed on Linux Mint 22.3 x86_64 (kernel 7.0.0-44-generic): with an isolated data
+directory it started headless, created its workspace and stayed alive 90 seconds. No virtual
+display was available, so no window was rendered or interacted with.
+**No fresh clean-desktop test** is claimed: no pristine authorized guest was available. There is
+no package signature.
 
 Extraction does not install PATH, a menu entry or an icon. The supplied source desktop
 template uses `Exec=pfl-desktop` and `Icon=patent-forge-lite`; simply copying the entry

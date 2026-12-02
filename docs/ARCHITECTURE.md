@@ -163,9 +163,9 @@ loopback-only verification adapter.
 
 | Target | Current distribution and evidence boundary |
 | --- | --- |
-| Windows x64 | Public stable v0.2.2 has a separately signed app and installer with a verified 53-file payload; it was not installed or launched. Historical v0.2.1 silent host setup/removal passed without an app launch. Folder presence only, not a clean-guest or interactive pass. Older v0.1.0/private-beta evidence remains separate. |
-| macOS arm64 | Public v0.2.2 `.app` ZIP, not a DMG; ad-hoc, not Developer ID signed or notarized. Built on macOS 27.2.1; plist/Mach-O floor 13.0 is metadata, not validated runtime support. No app launch, Gatekeeper or installed/interactive acceptance. |
-| Linux x86_64 | Public v0.2.2 portable tarball, no package signature; requires glibc 2.39+ / Ubuntu 24.04-class. Exact-tag CI exercised the identical ELF under Xvfb/Mesa, not this restaged archive. No fresh clean-desktop test or installed/interactive acceptance. |
+| Windows x64 | Public stable v0.2.2 has a separately signed app and installer with a verified 53-file payload; after publication the installer installed over v0.2.1 on Windows 11 with a matching app hash, valid signature, HKCU registration at 0.2.2 and correct shortcuts. Rollback and uninstall were not exercised. Historical v0.2.1 silent host setup/removal passed without an app launch. Folder presence only, not a clean-guest or interactive pass. Older v0.1.0/private-beta evidence remains separate. |
+| macOS arm64 | Public v0.2.2 `.app` ZIP, not a DMG; ad-hoc, not Developer ID signed or notarized. Built on macOS 27.2.1; the bundle launched there under App Translocation for 26 seconds and quit cleanly, with `spctl` still rejecting it and no ticket stapled. Plist/Mach-O floor 13.0 is metadata, not validated runtime support. No Gatekeeper acceptance, Finder double-click, real browser download or interactive acceptance. |
+| Linux x86_64 | Public v0.2.2 portable tarball, no package signature; requires glibc 2.39 — Ubuntu 24.04-class or newer. Exact-tag CI exercised the identical ELF under Xvfb/Mesa. After publication the restaged archive ran headless on Linux Mint 22.3 for 90 seconds with no window rendered. No fresh clean-desktop test or installed/interactive acceptance. |
 
 Rust and GPUI are pinned in the repository. Target declarations and historical CI results do not
 prove installed support. Use [the manual](USER-MANUAL.md#2-set-up-install-and-what-ready-means)

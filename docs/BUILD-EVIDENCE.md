@@ -10,11 +10,14 @@ For current scope use [STATUS.md](STATUS.md), [ACCEPTANCE.md](ACCEPTANCE.md),
 In particular, HTTP writes have integration coverage; the older E4 script measured reads only.
 Original versus refreshed 0.2.1 bytes and current interactive/live deferrals are recorded
 separately. No historical test count or package hash here is reassigned to a newer commit.
-Windows 0.2.2 has a signed app and installer with a verified payload, but no install or app
-launch; historical v0.2.1 has silent host setup/removal. Mac v0.2.2 has build/package/ad-hoc
-seal checks, no app launch or Gatekeeper acceptance; Linux v0.2.2 has exact-tag CI identical-ELF
-proof, no fresh clean-desktop test of the restaged archive. This current-status preface does not
-rewrite the historical development log below or the immutable copies bundled in archives.
+Windows 0.2.2 has a signed app and installer with a verified payload, and after publication it
+installed over v0.2.1 on Windows 11 with a matching app hash, valid signature, HKCU 0.2.2 and
+correct shortcuts, though no window was launched there; historical v0.2.1 has silent host
+setup/removal. Mac v0.2.2 has build/package/ad-hoc seal checks and launched under App
+Translocation for 26 seconds, with no Gatekeeper acceptance, Finder double-click or browser
+download; Linux v0.2.2 has exact-tag CI identical-ELF proof and ran headless on Mint 22.3 with
+no window rendered, with no fresh clean-desktop test of the restaged archive. This current-status
+preface does not rewrite the historical development log below or the immutable copies bundled in archives.
 
 ## Source-only model-picker/locality integration, 2026-11-30
 

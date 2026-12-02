@@ -277,14 +277,14 @@
       <div class="platform" data-platform="windows">
         <h3>Windows x64 · v0.2.2</h3>
         <div class="state">Signed app + installer</div>
-        <p class="small">Per-user setup, no administrator rights. Verify the checksum and valid Scott Converse publisher before running it. The 53-file payload was verified by nonexecuting extraction; this installer was not installed or launched.</p>
+        <p class="small">Per-user setup, no administrator rights. Verify the checksum and valid Scott Converse publisher before running it. The 53-file payload was verified by nonexecuting extraction. After publication the signed installer installed over v0.2.1 on Windows 11: the installed app hash matched, the signature was valid, HKCU registration read 0.2.2 and both shortcuts were correct. Rollback and uninstall were not exercised.</p>
         <pre>patent-forge-lite-0.2.2-x64.exe</pre>
         <p class="small"><a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe">Download EXE</a> · <a href="https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe.sha256">SHA-256</a></p>
       </div>
       <div class="platform" data-platform="macos">
         <h3>Apple Silicon · v0.2.2</h3>
         <div class="state">Ad-hoc · not notarized</div>
-        <p class="small">A .app ZIP, not a DMG or Intel/universal build. Not Developer ID signed or notarized; Gatekeeper can block it. Plist/Mach-O floor 13.0 is metadata, not validated runtime support. Built on macOS 27.2.1; no app launch or Gatekeeper acceptance.</p>
+        <p class="small">A .app ZIP, not a DMG or Intel/universal build. Not Developer ID signed or notarized; Gatekeeper can block it, spctl rejects it and no ticket is stapled. Plist/Mach-O floor 13.0 is metadata, not validated runtime support. Built on macOS 27.2.1; after publication it launched under App Translocation for 26 seconds and quit cleanly. No Gatekeeper acceptance, Finder double-click or real browser download.</p>
         <pre>shasum -a 256 -c patent-forge-lite-0.2.2-macos-arm64.zip.sha256
 unzip patent-forge-lite-0.2.2-macos-arm64.zip
 open "Patent Forge Lite.app"</pre>
@@ -293,7 +293,7 @@ open "Patent Forge Lite.app"</pre>
       <div class="platform" data-platform="linux">
         <h3>Linux x86_64 · v0.2.2</h3>
         <div class="state">Portable · no package signature</div>
-        <p class="small">Requires glibc 2.39+ / Ubuntu 24.04-class, a working display/driver and desktop libraries. This is a deterministic restage of the exact-tag CI ELF under the 0.2.2 name. Exact-tag CI exercised the identical ELF under Xvfb/Mesa, not this new archive: no fresh clean-desktop test.</p>
+        <p class="small">Requires glibc 2.39 — Ubuntu 24.04-class or newer; nothing older — plus a working display/driver and desktop libraries. This is a deterministic restage of the exact-tag CI ELF under the 0.2.2 name. Exact-tag CI exercised the identical ELF under Xvfb/Mesa. After publication the archive ran headless on Linux Mint 22.3 for 90 seconds with no window rendered: no fresh clean-desktop test.</p>
         <pre>sha256sum --check patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256
 tar xzf patent-forge-lite-0.2.2-linux-x64.tar.gz
 ./patent-forge-lite-0.2.2-linux-x64/pfl-desktop</pre>
@@ -303,17 +303,20 @@ tar xzf patent-forge-lite-0.2.2-linux-x64.tar.gz
     <div class="notice" style="margin-top:22px">
       <strong>Windows v0.2.2 verification scope:</strong>
       The signed app and installer and the 53-file payload were verified by nonexecuting extraction;
-      this installer was not installed, upgraded or launched.
+      after publication the installer installed over v0.2.1 on Windows 11 with a matching app hash,
+      valid signature, HKCU registration at 0.2.2 and correct shortcuts. Rollback and uninstall were
+      not exercised.
       The earlier v0.2.1 silent host run returned exit 0 without launching the app and checked only
       the pre-existing user-data folder's presence; that result does not transfer to 0.2.2.
       This is not a clean-guest or interactive acceptance pass.
       See the <a href="evidence/install/2026-11-29-windows-host/summary.md">bounded v0.2.1 host record</a>
       and <a href="RELEASE-MANIFEST.md">exact release manifest</a>.
       The tagged snapshots and the documentation bundled in the 0.2.2 archives are immutable
-      and can still call 0.2.2 unreleased. Use the
+      and still call 0.2.2 a release candidate and describe v0.2.1. Use the
       <a href="https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md">current online manual</a>.
       Online corrections do not rebuild, replace or recertify any archive or its six offline figures.
-      Mac has no app launch or Gatekeeper acceptance; Linux has no fresh clean-desktop test.
+      Mac launched under App Translocation without Gatekeeper acceptance; Linux ran headless with
+      no window rendered and no fresh clean-desktop test.
       Checksum agreement and ad-hoc integrity are not a trusted-publisher or desktop acceptance guarantee.
       Do not disable Gatekeeper. Linux extraction does not install PATH, icon or menu integration;
       see the <a href="PLATFORM-RUNBOOK.md">platform runbook</a>.
@@ -469,13 +472,15 @@ flowchart TB
   <div class="wrap">
     <div class="section-head">
       <h2>Status, honestly</h2>
-      <p>Windows x64 v0.2.2 is public and stable: a separately signed app and installer whose
-      53-file payload was verified by nonexecuting extraction; it was not installed or launched.
+      <p>Windows x64 v0.2.2 is public and stable: a separately signed app and installer with a
+      verified 53-file payload; after publication it installed over v0.2.1 on Windows 11 with a
+      matching app hash, valid signature and correct shortcuts.
       The original private 47-file beta is a different immutable artifact.
       Apple Silicon and Linux x64 v0.2.2 are also published as-is: Mac is ad-hoc, not Developer ID signed
-      or notarized; Linux has no package signature. The
+      or notarized and launched only under App Translocation; Linux has no package signature and ran
+      headless with no window rendered. The
       <a href="RELEASE-MANIFEST.md">exact manifest</a> records archive hashes, separately pinned resources and proof limits.
-      Publication adds no app-launch, clean-guest or interactive acceptance. The v0.2.1 and v0.1.0
+      These checks add no Gatekeeper, clean-guest or interactive acceptance. The v0.2.1 and v0.1.0
       releases and proof remain published and separate.</p>
     </div>
     <table>
@@ -485,9 +490,9 @@ flowchart TB
         <tr><td>Windows desktop</td><td><span class="part">Historical builds launched/driven by hand and automation; exact v0.2.2 interactive acceptance remains unverified</span></td></tr>
         <tr><td>Windows installer, public v0.1.0</td><td><span class="ok">Built, signed, installed, uninstalled, verified for those historical bytes</span></td></tr>
         <tr><td>Windows installer, public v0.2.1</td><td><span class="ok">Signed app and installer; verified payload; silent host setup/removal exit 0/0, no app launch. User-data folder presence only, not a clean-guest or interactive pass.</span></td></tr>
-        <tr><td>Windows installer, public v0.2.2</td><td><span class="ok">Signed app and installer; 53-file payload verified by nonexecuting extraction; not installed, upgraded or launched. No clean-guest or interactive pass.</span></td></tr>
-        <tr><td>Apple Silicon package, public v0.2.1 and v0.2.2</td><td><span class="part">Build/package/ad-hoc seal verified in each release; not Developer ID signed or notarized. Floor 13.0 is metadata, not validated runtime support; no app launch or Gatekeeper acceptance.</span></td></tr>
-        <tr><td>Linux x64 package, public v0.2.1 and v0.2.2</td><td><span class="part">glibc 2.39+ / Ubuntu 24.04-class; exact-tag CI identical-ELF Xvfb/Mesa proof, no fresh clean-desktop test or current archive launch.</span></td></tr>
+        <tr><td>Windows installer, public v0.2.2</td><td><span class="ok">Signed app and installer; 53-file payload verified by nonexecuting extraction; installed over v0.2.1 on Windows 11 with matching app hash, valid signature, HKCU 0.2.2 and correct shortcuts. Rollback and uninstall not exercised; no clean-guest or interactive pass.</span></td></tr>
+        <tr><td>Apple Silicon package, public v0.2.1 and v0.2.2</td><td><span class="part">Build/package/ad-hoc seal verified in each release; not Developer ID signed or notarized. Floor 13.0 is metadata, not validated runtime support. The 0.2.2 bundle launched under App Translocation for 26 seconds but spctl still rejects it; no Gatekeeper acceptance, Finder double-click or browser download.</span></td></tr>
+        <tr><td>Linux x64 package, public v0.2.1 and v0.2.2</td><td><span class="part">glibc 2.39 / Ubuntu 24.04-class or newer, nothing older. Exact-tag CI identical-ELF Xvfb/Mesa proof; the 0.2.2 archive ran headless on Mint 22.3 for 90 seconds with no window rendered and no fresh clean-desktop test.</span></td></tr>
         <tr><td>macOS &amp; Linux packages, historical v0.1.0</td><td><span class="part">Older archives and their dated proof remain unchanged, not acceptance of the new release.</span></td></tr>
         <tr><td>Local inference</td><td><span class="part">Historical Ollama verification on one model, not rerun on the exact three-platform release bytes</span></td></tr>
         <tr><td>Cloud inference</td><td><span class="part">Selectable in the desktop with a session-only key and per-run paid approval; verified against a loopback stand-in, not a live endpoint</span></td></tr>

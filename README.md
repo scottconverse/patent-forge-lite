@@ -29,11 +29,12 @@ and every v0.1.0 asset remain published and unchanged.
 
 Published archives, their tagged snapshots and bundled docs remain immutable. The 0.2.2 Windows
 installer and macOS bundle carry their documentation from `55a9f00`; the Linux archive pins its
-52 user resources at `f1d74e5`. Those bundled copies predate this publication update and can
-still call 0.2.2 unreleased or carry older wording. Use the
+52 user resources at `f1d74e5`. Those bundled copies were packaged before the documentation flip,
+so the bundled README and manual still call 0.2.2 a release candidate and describe v0.2.1. Use the
 [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
-for current downloads and setup. This update does not rebuild, replace or recertify any earlier
-package or its six offline figures. Historical v0.2.1 and v0.1.0 assets are unchanged.
+for current downloads and setup; this page and the repository documentation are canonical. This
+update does not rebuild, replace or recertify any earlier package or its six offline figures.
+Historical v0.2.1 and v0.1.0 assets are unchanged.
 
 ---
 
@@ -116,11 +117,14 @@ The manual CI builder produces only unsigned diagnostics, never a public release
 an invalid or unexpected publisher.
 
 Nonexecuting extraction found the expected **53-file payload** and no maintainer evidence.
-This exact installer was **not installed, upgraded or launched** on this host. The earlier
+After publication the signed installer was run over an existing v0.2.1 installation on
+Windows 11. The installed `pfl-desktop.exe` matched SHA-256
+`6402c6a88ea64e42805a83ea0523a7d4629b6b72904bc42548c5097b2254a759` with Authenticode `Valid`;
+HKCU registration read 0.2.2, and both the Start-menu and desktop shortcuts were correct.
+Rollback, uninstall, other Windows versions, a clean guest and interactive input/GPU passes
+remain untested. Back up the existing installation and its data before upgrading. The earlier
 v0.2.1 silent setup/removal result (exit `0`/`0`, no app launch, user-data folder presence only)
-belongs to those older bytes and does not transfer to 0.2.2. Back up the existing installation
-and its data before upgrading. No install, upgrade, rollback or clean-guest/interactive
-acceptance pass is claimed.
+belongs to those older bytes and does not transfer to 0.2.2.
 
 ### Apple Silicon: public stable v0.2.2
 
@@ -139,7 +143,12 @@ It is **not Developer ID signed or notarized**. Gatekeeper can block the downloa
 successful launch or Gatekeeper approval is not promised. Verify its provenance before
 using an OS-provided approval path; do not disable Gatekeeper. The encoded macOS **13.0**
 floor is metadata, **not validated runtime support**, even on the macOS 27.2.1 build host.
-No application launch or installed/interactive pass ran for these bytes.
+
+After publication the ZIP was verified on macOS 27.2.1 (26B131) arm64 and carried a
+browser-form quarantine attribute on all 68 entries. `open` launched the app under App
+Translocation; it ran 26 seconds and quit cleanly. `spctl` rejects the bundle and no
+notarization ticket is stapled, so Gatekeeper acceptance is not claimed. A Finder
+double-click and a real browser download were not tested.
 
 ### Linux x64: public stable v0.2.2
 
@@ -156,17 +165,23 @@ tar xzf patent-forge-lite-0.2.2-linux-x64.tar.gz
 ```
 
 This is a dynamically linked portable directory, not an AppImage or distro package.
-It needs **glibc 2.39+ / Ubuntu 24.04-class** libraries and a working display/driver stack.
-The exact-tag CI job kept the **identical ELF** alive for ten seconds under Xvfb/Mesa
-and observed a fresh profile. That is not a launch test of this restaged archive:
-**no fresh clean-desktop test** or interactive pass ran. Menu/PATH/icon integration is
-not installed by extraction; see the bundled Linux README and [platform runbook](docs/PLATFORM-RUNBOOK.md).
+It needs **glibc 2.39** — Ubuntu 24.04-class or newer; nothing older — plus a working
+display/driver stack. The exact-tag CI job kept the **identical ELF** alive for ten seconds under
+Xvfb/Mesa and observed a fresh profile.
 
-> **Platform support is not equal.** Windows has a signed app and installer plus a verified
-> payload, with no install, upgrade, app launch or clean-guest/interactive acceptance. Mac has
-> build/package/seal checks, no app launch or Gatekeeper acceptance. Linux has exact-tag CI
-> identical-ELF proof, no fresh clean-desktop test. None establishes native input/GPU or
-> live-provider acceptance.
+After publication the archive was downloaded anonymously, checksum-verified, extracted and
+executed on Linux Mint 22.3 x86_64 (kernel 7.0.0-44-generic). With an isolated data directory it
+started headless, created its workspace and stayed alive 90 seconds. No virtual display was
+available on that host, so no window was rendered or interacted with. That is still not a
+desktop-session test: **no fresh clean-desktop test** or interactive pass ran.
+Menu/PATH/icon integration is not installed by extraction; see the bundled Linux README and
+[platform runbook](docs/PLATFORM-RUNBOOK.md).
+
+> **Platform support is not equal.** After publication Windows installed over v0.2.1 on
+> Windows 11 with a matching app hash and valid signature, and Linux ran headless on Mint 22.3
+> with no window rendered. Mac launched under App Translocation without Gatekeeper acceptance
+> and remains ad-hoc, not notarized. None of this establishes native input/GPU, rollback,
+> uninstall, a clean guest, a Finder double-click or live-provider acceptance.
 
 ### Historical deliveries
 
@@ -273,14 +288,14 @@ this is not proof that the deployed site's Mermaid CDN loads or renders identica
 | Area | State |
 | --- | --- |
 | Core, four workflows, storage, exports, CLI, API | Implemented and tested |
-| Windows desktop | Historical builds launched/driven by hand and automation; exact v0.2.2 interactive checks remain unverified |
-| macOS / Linux desktop | v0.2.2 packages published; Mac build/seal checks with no app launch, Linux identical-ELF CI proof with no fresh clean-desktop test |
+| Windows desktop | Historical builds launched/driven by hand and automation; exact v0.2.2 interactive input/GPU checks remain unverified |
+| macOS / Linux desktop | v0.2.2 packages published; Mac launched under App Translocation without Gatekeeper acceptance, Linux ran headless on Mint 22.3 with no window; neither adds interactive acceptance |
 | Windows installer, v0.1.0 (published) | Built, installed, uninstalled and verified — **signed with Azure Trusted Signing** |
 | macOS / Linux packages, v0.1.0 (historical) | Older archives preserved; their proof does not transfer to v0.2.1 or v0.2.2 |
 | macOS arm64 / Linux x64 packages, v0.2.1 | Published as-is; Mac ad-hoc, not Developer ID/notarized; Linux no package signature; installed/interactive acceptance remains unverified |
 | Windows installer, v0.2.1 (published) | Signed app and installer; 53-file payload verified; silent host setup/removal exit 0/0, no app launch or clean-guest pass |
-| macOS arm64 / Linux x64 packages, v0.2.2 | Published as-is; Mac ad-hoc, not Developer ID/notarized; Linux no package signature; no app launch, installed or interactive acceptance |
-| Windows installer, v0.2.2 (published) | Signed app and installer; 53-file payload verified by nonexecuting extraction; not installed or launched; upgrade from v0.2.1 not exercised |
+| macOS arm64 / Linux x64 packages, v0.2.2 | Published as-is; Mac ad-hoc, not Developer ID/notarized, launched under App Translocation with `spctl` rejecting it; Linux no package signature, executed headless on Mint 22.3 with no window; no interactive acceptance |
+| Windows installer, v0.2.2 (published) | Signed app and installer; 53-file payload verified by nonexecuting extraction; installed over v0.2.1 on Windows 11 with matching app hash and correct HKCU/shortcuts; rollback and uninstall not exercised |
 | Live local inference | Historical verification on one model (`phi4-mini`), all four workflows; not rerun on the exact three-platform release bytes |
 | Anthropic hosted inference | Fail-closed; verified against a mock, not a live paid endpoint |
 | Live prior-art research | USPTO PatentsView with a per-run opt-in; verified against a loopback stand-in, no live query yet |

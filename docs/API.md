@@ -11,7 +11,8 @@ the CLI server is source-built, not bundled in any desktop download.
 This online publication correction does not change the immutable API guide in a
 published Windows installer or the bundled Mac/Linux doc snapshots. Use the
 [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
-for download/setup status; publication adds no installed API or native acceptance proof.
+for download/setup status; the post-publication install on Windows 11 and the headless Linux
+run add no installed API or native acceptance proof.
 Route names and the `patentforge-backend` health
 string are protocol anchors; they do not change with the app version.
 

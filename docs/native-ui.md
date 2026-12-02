@@ -163,11 +163,14 @@ Desktop source currently provides:
 
 The actor and profile-lock tests run without the native feature; they use the real shared core.
 Windows has historical native/UIA evidence. Exact-release silent host setup/removal passed
-without launching the app; input, GPU, dialogs, interactive install/upgrade/rollback and
-live-provider checks remain unverified. The public v0.2.1 Mac ZIP has build/package/ad-hoc seal
-checks but no app launch or Gatekeeper acceptance. Linux reuses the exact-tag CI identical ELF;
-no fresh clean-desktop test or new archive launch ran. Historical Mac app-launch and older
-Linux records remain separate dated proofs, not current-release interactive acceptance.
+without launching the app, and after publication the v0.2.2 installer installed over v0.2.1 on
+Windows 11 with matching app hash, valid signature and correct HKCU registration/shortcuts;
+input, GPU, dialogs, interactive upgrade/rollback and live-provider checks remain unverified.
+The public v0.2.2 Mac bundle has build/package/ad-hoc seal checks and launched under App
+Translocation for 26 seconds, with no Gatekeeper acceptance, Finder double-click or browser
+download. Linux reuses the exact-tag CI identical ELF; the restaged archive ran headless on
+Mint 22.3 with no window, and no fresh clean-desktop test ran. Historical Mac app-launch and
+older Linux records remain separate dated proofs, not current-release interactive acceptance.
 Dated logs retain their recorded revision, not an
 implied rerun after these source-document changes.
 

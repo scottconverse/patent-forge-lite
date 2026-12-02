@@ -5,7 +5,7 @@ The archives and their bundled docs are immutable: the Windows installer and mac
 carry their documentation from `55a9f00`, and the Linux archive pins its 52 user resources
 at `f1d74e5`. Those bundled copies and the
 [tagged snapshot](https://github.com/scottconverse/patent-forge-lite/blob/v0.2.2/docs/USER-MANUAL.md)
-predate this publication flip and may still call 0.2.2 unreleased.
+predate this publication flip: they still call 0.2.2 a release candidate and describe v0.2.1.
 This [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
 supersedes their download/setup status, not their measured proof. No archive, signature,
 tagged snapshot or offline figure is rewritten, rebuilt or recertified by updating this page.
@@ -191,11 +191,14 @@ its reputation develops; signing does not guarantee that the warning disappears.
 The 0.2.2 app and installer are signed separately; the installer is 7,846,968 bytes and the
 embedded app is 22,625,040 bytes. Nonexecuting extraction found the expected 53-file payload.
 
-This exact installer was **not installed, upgraded, launched or uninstalled** on this host.
-The earlier v0.2.1 silent setup/removal result (exit `0`/`0`, no app launch, user-data folder
-presence only) belongs to those older bytes and does not transfer. Back up the existing
-installation and its data before upgrading; upgrade, rollback, clean-guest and
-live-provider checks remain unverified for 0.2.2.
+After publication the signed installer was run over an existing v0.2.1 installation on
+Windows 11. The installed `pfl-desktop.exe` matched SHA-256
+`6402c6a88ea64e42805a83ea0523a7d4629b6b72904bc42548c5097b2254a759` with Authenticode `Valid`;
+the HKCU registration read 0.2.2, and both the Start-menu and desktop shortcuts were correct.
+Rollback, uninstall, other Windows versions, a clean guest and interactive input/GPU passes
+remain untested. Back up the existing installation and its data before upgrading. The earlier
+v0.2.1 silent setup/removal result (exit `0`/`0`, no app launch, user-data folder presence only)
+belongs to those older bytes and does not transfer.
 Online manual/API publication corrections do not change the bundled copies inside the signed installer.
 The historical `patent-forge-lite-0.1.0-x64.exe` remains on
 [v0.1.0](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
@@ -221,9 +224,15 @@ open "Patent Forge Lite.app"
 The seal is **ad-hoc**, **not Developer ID signed or notarized**. Gatekeeper can block it;
 local signature integrity does not establish Apple trust or a successful first launch.
 Verify provenance before using an OS-provided approval path, and do not disable Gatekeeper
-or assume that an “is damaged” error is just quarantine. No Gatekeeper/first-launch test ran.
-The plist and Mach-O encode a **13.0** minimum as metadata, **not validated runtime support**; this
-build was compiled on macOS 27.2.1 without running the app, even on that build host.
+or assume that an “is damaged” error is just quarantine.
+
+After publication the ZIP was verified on macOS 27.2.1 (26B131) arm64 and carried a
+browser-form quarantine attribute on all 68 entries. `open` launched the app under App
+Translocation; it ran 26 seconds and quit cleanly. `spctl` rejects the bundle and no
+notarization ticket is stapled, so Gatekeeper acceptance is not claimed. A Finder
+double-click and a real browser download were not tested.
+The plist and Mach-O encode a **13.0** minimum as metadata, **not validated runtime support**.
+The launch above is not an installed or interactive acceptance pass.
 
 **Linux x86_64:** download the
 [Linux tarball](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz)
@@ -239,15 +248,19 @@ cd patent-forge-lite-0.2.2-linux-x64
 ```
 
 This is a dynamically linked portable directory, with **no package signature**, not an
-AppImage, Flatpak or distro package. It requires **glibc 2.39+ / Ubuntu 24.04-class**
-libraries; Ubuntu 22.04 and Debian 12 are too old for these bytes. A working display/driver,
+AppImage, Flatpak or distro package. It requires **glibc 2.39** — Ubuntu 24.04-class or newer;
+nothing older, so Ubuntu 22.04 and Debian 12 are too old for these bytes. A working display/driver,
 X11/Wayland, font and graphics libraries are also needed; there is no validated minimal
 apt recipe or supported graphics matrix. Do not replace the system glibc to work around
 an ABI error. See the [platform runbook](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/PLATFORM-RUNBOOK.md).
 
-The exact-tag CI test kept the **identical ELF** alive ten seconds under Xvfb/Mesa and
-observed a fresh profile. **No fresh clean-desktop test** or launch of this restaged
-archive ran. Extracting it does not install PATH, icon or menu integration. The supplied
+After publication the archive was downloaded anonymously, checksum-verified, extracted and
+executed on Linux Mint 22.3 x86_64 (kernel 7.0.0-44-generic). With an isolated data directory it
+started headless, created its workspace and stayed alive 90 seconds. No virtual display was
+available on that host, so no window was rendered or interacted with. The exact-tag CI test
+kept the **identical ELF** alive ten seconds under Xvfb/Mesa and observed a fresh profile.
+**No fresh clean-desktop test** ran. Extracting it does not install PATH, icon or menu
+integration. The supplied
 desktop template has `Exec=pfl-desktop` and `Icon=patent-forge-lite`; simply copying it does
 not resolve those names. The bundled Linux README has optional per-user copy/menu directions
 using absolute paths. Those commands were not installed or tested as part of this release.
@@ -259,9 +272,11 @@ using absolute paths. Those commands were not installed or tested as part of thi
 - Local inference needs an **already-installed loopback server** (Ollama, LM Studio or an
   OpenAI-compatible server) and a usable model. Discovery distinguishes loaded models from files
   merely on disk where the server exposes that state. Lite never pulls, loads or unloads models.
-- Public v0.2.2 package verification is not interactive acceptance. Mac has build/package/ad-hoc
-  seal checks with no app launch; Linux has identical-ELF CI proof, no fresh clean-desktop test.
-  Historical Mac launches and older platform proofs remain separate, dated evidence.
+- Public v0.2.2 packages were exercised after publication on Windows 11 (installed over v0.2.1),
+  macOS 27.2.1 arm64 (launched under App Translocation) and Linux Mint 22.3 x86_64 (headless, no
+  window rendered), within the limits above. Interactive input/GPU, rollback/uninstall, a clean
+  guest, a macOS Finder double-click or browser download, and Linux desktop/GPU behavior remain
+  unverified. Historical Mac launches and older platform proofs remain separate, dated evidence.
 
 ---
 
@@ -810,11 +825,13 @@ A failed search is an error, never an empty result.
 ## 15. Known limits
 
 - Windows distribution requires the app and installer to be signed and verified separately. Local diagnostic builds are unsigned and are not for publication. macOS and Linux artifacts do not have Windows Authenticode signatures; macOS is not Developer ID signed or notarised.
-- The public v0.2.2 platforms are not equally verified support. Windows has a signed app
-  and installer with a verified 53-file payload, but no install, upgrade, app launch or
-  clean-guest/interactive pass. Mac has build/package/ad-hoc seal checks, no app launch or
-  Gatekeeper acceptance; Linux has exact-tag identical-ELF CI proof, no fresh clean-desktop
-  test. Historical Mac launches and older platform proofs do not transfer.
+- The public v0.2.2 platforms are not equally verified support. After publication the signed
+  Windows installer installed over v0.2.1 on Windows 11 with a matching app hash, valid
+  signature and correct HKCU registration and shortcuts; Linux Mint 22.3 ran the archive
+  headless with no window rendered; macOS 27.2.1 launched the bundle under App Translocation
+  with `spctl` still rejecting it. Interactive input/GPU, rollback/uninstall, a clean guest,
+  a macOS Finder double-click or browser download, Gatekeeper acceptance, Linux desktop/GPU
+  behavior and a validated macOS runtime minimum remain unverified.
 - Cloud execution is **available in the desktop** with a session-only key and per-run paid approval; `pfl-cli serve` remains **replay-only**.
 - `pfl-cli` is **not bundled** in any desktop download.
 - Real-invention runs are intended to be **Local-only**: replay, Cloud kinds and

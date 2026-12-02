@@ -45,13 +45,29 @@ The revision above is the runtime-source baseline for the 0.2.2 release: the
 only. It is not a binary-build attestation. The historical v0.2.1 executable sources remain
 pinned separately to tag `519ad6b` in the manifest. Publication adds no pass rows to the
 historical matrices below.
-Windows 0.2.2 has a signed app and installer with a verified 53-file payload, but no
-install, upgrade, app launch or clean-guest/interactive pass. The older v0.2.1 silent host
+Windows 0.2.2 has a signed app and installer with a verified 53-file payload. After publication
+the installer was run over v0.2.1 on Windows 11 with the installed app hash matching, a valid
+signature, HKCU registration at 0.2.2 and both shortcuts correct; rollback, uninstall, a clean
+guest and interactive input/GPU passes were not run. The older v0.2.1 silent host
 setup/removal remains historical.
-Mac has build/package/ad-hoc seal checks, no app launch or Gatekeeper acceptance; not Developer
-ID signed or notarized, floor 13.0 is metadata, not validated runtime support.
-Linux needs glibc 2.39+ / Ubuntu 24.04-class; exact-tag CI exercised the identical ELF,
-not the restaged archive, with no fresh clean-desktop test. See [PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md).
+Mac has build/package/ad-hoc seal checks. After publication the bundle launched under App
+Translocation for 26 seconds and quit cleanly, but it is not Developer ID signed or notarized,
+`spctl` rejects it, no Finder double-click or real browser download was tested, and floor 13.0
+is metadata, not validated runtime support.
+Linux needs glibc 2.39+ / Ubuntu 24.04-class. After publication the archive was extracted and
+executed headless on Linux Mint 22.3 with no window rendered; exact-tag CI exercised the identical
+ELF, not the restaged archive, with no fresh clean-desktop test. See
+[PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md).
+
+## Post-publication verification
+
+These checks ran after publication and changed no asset, tag or signature.
+
+| Check | Record |
+| --- | --- |
+| Windows 11 install over v0.2.1 | Installed version 0.2.2; `pfl-desktop.exe` SHA-256 `6402c6a88ea64e42805a83ea0523a7d4629b6b72904bc42548c5097b2254a759`, Authenticode `Valid` with the Scott Converse publisher; HKCU registration 0.2.2; both shortcuts correct. No rollback or uninstall. |
+| Linux Mint 22.3 x86_64 | Archive downloaded anonymously, checksum verified, extracted and executed headless with an isolated data directory; workspace created; alive 90 seconds; no window rendered or interacted with. No GPU, input or distribution-matrix test. |
+| macOS 27.2.1 (26B131) arm64 | Bundle verified; quarantine attribute on all 68 entries; launched under App Translocation for 26 seconds, quit cleanly; `spctl` rejects it and no ticket is stapled. No Finder double-click or real browser download. |
 
 ## Summary
 

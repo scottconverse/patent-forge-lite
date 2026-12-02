@@ -40,27 +40,43 @@ Microsoft timestamp; its embedded app is 22,625,040 bytes, SHA-256
 Compare `Get-FileHash <file> -Algorithm SHA256` with the value above and with the downloaded
 checksum; do not execute a download whose checksum differs.
 
-The Linux archive extracts to `patent-forge-lite-0.2.2-linux-x64/` and needs an
-**Ubuntu 24.04-class baseline with glibc 2.39+**, plus appropriate display/graphics libraries.
-It is not a universal-distro package, has no package signature and creates no menu or PATH entry.
+The Linux archive extracts to `patent-forge-lite-0.2.2-linux-x64/` and needs **glibc 2.39** —
+Ubuntu 24.04-class or newer; nothing older. It is not a universal-distro package, has no package
+signature and creates no menu or PATH entry.
 
-## Limits of this publication
+## Verified after publication
+
+- **Windows 11:** the signed installer was run over an existing v0.2.1 installation. The installed
+  `pfl-desktop.exe` is 22,625,040 bytes, SHA-256
+  `6402c6a88ea64e42805a83ea0523a7d4629b6b72904bc42548c5097b2254a759`, Authenticode `Valid`;
+  HKCU registration reads 0.2.2, and both the Start-menu and desktop shortcuts are correct.
+- **Linux Mint 22.3 x86_64 (kernel 7.0.0-44-generic, glibc 2.39):** the archive was downloaded
+  anonymously, checksum-verified, extracted and executed. With an isolated data directory it
+  started headless, created its workspace and stayed alive 90 seconds. No virtual display was
+  available on that host, so no window was rendered or interacted with.
+- **macOS 27.2.1 (26B131) arm64:** the bundle verified and carried a browser-form quarantine
+  attribute on all 68 entries. `open` launched it under App Translocation; it ran 26 seconds and
+  quit cleanly. It is ad-hoc signed and not notarized: `spctl` rejects it and no notarization
+  ticket is stapled.
+
+## Known limits
 
 - **No live provider, sign-in, paid API, PatentsView or real-invention-data test** was run for
-  these exact bytes. Provider behavior is covered by unit/integration and mock tests only.
-- **No interactive or installed acceptance** was performed: no install wizard run, no app launch
-  on this host, no native input/IME/dialog, GPU, upgrade, rollback or uninstall pass.
-- **Windows:** the installer payload (53 files) and the embedded signed app were verified by
-  nonexecuting extraction and signature checks. An upgrade from 0.2.1 was **not exercised** before
-  publication; back up the existing installation and its data before upgrading. Valid signatures do
-  not establish SmartScreen reputation. The earlier v0.2.1 silent host setup/removal does not
-  transfer to these bytes.
-- **macOS:** thin arm64, not Intel/universal and not a DMG. The bundle encodes macOS 13.0+, but that
-  is metadata, not a proven runtime minimum. The signature is **ad-hoc only, not Developer ID signed
-  or notarized**, so Gatekeeper can block the downloaded app. The app was not launched.
-- **Linux:** the archive was restaged from the exact-tag CI artifact and Git blobs. The CI job kept
-  the identical ELF alive for ten seconds under Xvfb/Mesa and created a fresh profile, but **the
-  restaged archive itself was not executed**. No clean-desktop or distribution-matrix test is claimed.
+  these bytes. Provider behavior is covered by unit/integration and mock tests only.
+- **Windows:** the upgrade over v0.2.1 was verified once on Windows 11. Rollback, uninstall, other
+  Windows versions, a clean guest and interactive input/GPU passes remain untested; back up the
+  existing installation and its data before upgrading. Valid signatures do not establish
+  SmartScreen reputation. The earlier v0.2.1 silent host setup/removal does not transfer to these
+  bytes.
+- **macOS:** thin arm64, not Intel/universal and not a DMG. The bundle encodes macOS 13.0+, but
+  that is metadata, not a validated runtime minimum. The signature is **ad-hoc only, not Developer
+  ID signed or notarized**, so Gatekeeper can block the downloaded app and no Apple trust is
+  established. A Finder double-click and a real browser download were not tested, and no
+  installed or interactive pass ran.
+- **Linux:** no window, input, GPU or desktop-integration behavior was tested, and no
+  distribution-matrix test is claimed. The CI job kept the identical ELF alive for ten seconds
+  under Xvfb/Mesa and created a fresh profile; the headless Mint run exercised the restaged
+  archive itself.
 - Historical 0.2.1 macOS/Linux proofs and hardware records do not establish acceptance of these bytes.
 
 ## Verification boundary
@@ -74,8 +90,9 @@ then passed on Windows, macOS arm64 and Ubuntu 24.04 at tag `v0.2.2`, including 
 launch and the acceptance matrix.
 
 No real provider, CLI sign-in or real invention data was used. Native-window findings are
-recorded separately in the workstream evidence; these notes do not claim installed or
-interactive acceptance. Published and installed v0.2.1 remains exposed to the cloud-backed-Ollama
+recorded separately in the workstream evidence; these notes claim no interactive acceptance,
+and the post-publication checks above stay within the hosts and passes they name. Published and
+installed v0.2.1 remains exposed to the cloud-backed-Ollama
 and older first-rung attribution behaviour described in the current documentation.
 
 ## Packaging
@@ -89,3 +106,8 @@ inventory and resource pins are in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 The release page hosts six assets: the three platform archives and their three filename-bound
 `.sha256` sidecars. All six were downloaded anonymously after publication and matched the sizes
 and SHA-256 values above.
+
+The README and manual bundled inside these artifacts were packaged before the documentation
+flip, so they still call 0.2.2 a release candidate and describe v0.2.1. The repository
+documentation and the release page are canonical. The artifacts are immutable and were not
+rebuilt for wording.

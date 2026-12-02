@@ -1,10 +1,14 @@
 # Interactive acceptance checklist
 
 **An uncompleted checklist, not proof for the public three-platform v0.2.2 release.**
-Historical Windows/native harnesses did open older windows; the current Windows release
-has a signed installer and verified payload but no app launch, install or clean-guest/interactive pass.
-Mac has build/package/ad-hoc seal checks, no app launch/Gatekeeper acceptance. Linux has
-exact-tag CI identical-ELF proof, no fresh clean-desktop test of the restaged archive.
+Historical Windows/native harnesses did open older windows. After publication the signed
+Windows v0.2.2 installer installed over v0.2.1 on Windows 11 with a matching app hash, valid
+signature, HKCU registration at 0.2.2 and correct shortcuts, but no app launch, window
+interaction or clean-guest/interactive pass followed. Mac has build/package/ad-hoc seal
+checks; its bundle launched under App Translocation for 26 seconds without Gatekeeper
+acceptance, Finder double-click or browser download. Linux has exact-tag CI identical-ELF
+proof, and the restaged archive ran headless on Mint 22.3 for 90 seconds with no window
+rendered and no fresh clean-desktop test.
 See [current platform instructions](PLATFORM-RUNBOOK.md) and [exact hashes](RELEASE-MANIFEST.md).
 
 The Windows development paths, seeded-profile observations and expected results below

@@ -11,14 +11,16 @@ No new tag or public release is authorized by this runbook.
 ## Public Mac/Linux archives and frozen resources
 
 The public `.app` ZIP is `patent-forge-lite-0.2.2-macos-arm64.zip`, not a DMG.
-It is **ad-hoc**, **not Developer ID signed or notarized**; no Gatekeeper or app-launch
-acceptance ran. Built on macOS 27.2.1; plist/Mach-O floor **13.0** is metadata,
-**not validated runtime support**.
+It is **ad-hoc**, **not Developer ID signed or notarized**; no Gatekeeper acceptance is claimed,
+and `spctl` rejects it with no ticket stapled. After publication the bundle launched under App
+Translocation on macOS 27.2.1 and quit cleanly after 26 seconds. Built on macOS 27.2.1;
+plist/Mach-O floor **13.0** is metadata, **not validated runtime support**.
 
 The Linux archive is `patent-forge-lite-0.2.2-linux-x64.tar.gz`; its root is
 `patent-forge-lite-0.2.2-linux-x64/`. It has no package signature and needs
-**glibc 2.39+ / Ubuntu 24.04-class**. It restages the exact tag CI **identical ELF**,
-not a recompile; **no fresh clean-desktop test** or new-archive launch ran.
+**glibc 2.39 — Ubuntu 24.04-class or newer**. It restages the exact tag CI **identical ELF**,
+not a recompile; after publication it ran headless on Linux Mint 22.3 for 90 seconds with no
+window rendered, and **no fresh clean-desktop test** is claimed.
 
 The historical v0.2.1 Mac ZIP and Linux `-candidate` tarball keep their original names and
 `519ad6b` runtime tag with separately pinned `d814613` user resources. Both generations use

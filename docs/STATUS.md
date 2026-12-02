@@ -1,6 +1,6 @@
 # Product status
 
-Updated for the three-platform v0.2.2 publication authorized 2026-12-02 (local date).
+Updated for the three-platform v0.2.2 publication and its post-publication checks, 2026-12-02 (local date).
 
 **[Windows x64, Apple Silicon and Linux x64 v0.2.2 are public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2).**
 Windows has a separately signed app and installer; Mac is ad-hoc, not Developer ID signed or
@@ -55,14 +55,34 @@ profile was touched by the build, signing or publication. Native interaction rem
 unobserved. The acceptance checker now reads the 0.2.2 records and fails if runtime sources
 drift from the pinned baseline; it adds no installed-acceptance row.
 
+## Post-publication verification
+
+The exact published bytes were exercised after publication; nothing was rebuilt, re-tagged,
+re-signed or replaced.
+
+- **Windows 11:** the signed installer was run over an existing v0.2.1 installation. The installed
+  app hash, Authenticode `Valid` state, HKCU 0.2.2 registration and both shortcuts were checked;
+  details are in [Exact Windows 0.2.2 result](#exact-windows-022-result).
+- **Linux Mint 22.3 x86_64:** the anonymously downloaded archive was checksum-verified, extracted
+  and executed headless with an isolated data directory for 90 seconds; no window was rendered
+  because no virtual display existed. Details are in
+  [Exact 0.2.2 Mac/Linux scope](#exact-022-maclinux-scope).
+- **macOS 27.2.1 arm64:** the verified bundle carried a browser-form quarantine attribute on all
+  68 entries and launched under App Translocation for 26 seconds, quitting cleanly; `spctl` still
+  rejects it. Details are in the same section.
+
+No live provider, sign-in, paid API, PatentsView or real-invention-data use is part of these
+checks. Interactive input, GPU, rollback/uninstall, a clean guest, a macOS Finder double-click or
+browser download, Linux desktop/GPU behavior and Gatekeeper acceptance remain unverified.
+
 ## Source documentation versus immutable packages
 
 The [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
 supersedes older platform/publication instructions in bundled copies. The 0.2.2 Windows installer
 and macOS bundle carry their documentation from `55a9f00`; the Linux archive pins its 52 user
 resources at `f1d74e5`.
-Those bundled copies predate this flip and can still call 0.2.2 unreleased or carry older
-v0.1.0 wording. Publication changed none of those bytes or proof limits. It did not rebuild,
+Those bundled copies predate this flip and still call 0.2.2 a release candidate and describe
+v0.2.1. Publication changed none of those bytes or proof limits. It did not rebuild,
 replace or recertify the earlier v0.2.1 archive, its six offline figures or the original 47-file beta.
 
 The v0.2.1 Windows installer has corrected beginner/technical/provider guidance, architecture and six
@@ -88,15 +108,24 @@ and an unchanged release checked against newer shipped-doc inputs; no exception 
   `467d6b23…`) contains a `.app`, not a DMG. Runtime source is `55a9f00`; the tag commit is
   `f1d74e5`, which differs from it only in release records. Built on macOS 27.2.1 with Rust
   1.98.1; archive extraction, 54-file inventory, hashes, versions and ad-hoc sealing were checked.
-  **No app launch**, installed pass or Gatekeeper acceptance ran. It is not Developer ID signed
-  or notarized. The plist/Mach-O floor **13.0** is metadata, **not validated runtime support**.
+  After publication the bundle verified on macOS 27.2.1 (26B131) arm64, carried a browser-form
+  quarantine attribute on all 68 entries, and `open` launched it under App Translocation, where
+  it ran 26 seconds and quit cleanly. `spctl` rejects it and no ticket is stapled; it is not
+  Developer ID signed or notarized, and no Gatekeeper acceptance, Finder double-click or real
+  browser download ran. The plist/Mach-O floor **13.0** is metadata, **not validated runtime
+  support**.
 - **Linux:** `patent-forge-lite-0.2.2-linux-x64.tar.gz` (17,275,425 bytes, `208d995e…`).
   The root is `patent-forge-lite-0.2.2-linux-x64/`. The archive is a deterministic restage of
   the ELF from exact-tag CI run 46799629477 plus 52 Git-blob resources; the ELF is 52,437,656
   bytes, `659df5dd…`, and was not recompiled or edited. The 53-file allowlist requires
-  **glibc 2.39+ / Ubuntu 24.04-class**, not Ubuntu 22.04 or Debian 12.
+  **glibc 2.39** — Ubuntu 24.04-class or newer, nothing older; Ubuntu 22.04 and Debian 12 are
+  too old.
   Exact-tag Ubuntu CI exercised the **identical ELF** under Xvfb/Mesa for ten seconds and
-  observed a fresh profile; **no fresh clean-desktop test** or launch of this restaged archive ran.
+  observed a fresh profile. After publication the archive was downloaded anonymously,
+  checksum-verified, extracted and executed on Linux Mint 22.3 x86_64 (kernel 7.0.0-44-generic):
+  with an isolated data directory it started headless, created its workspace and stayed alive
+  90 seconds. No virtual display was available, so no window was rendered or interacted with;
+  **no fresh clean-desktop test** is claimed.
   Extraction does not install menu/PATH/icon integration. There is no package signature.
 - The v0.2.1 Mac/Linux archives remain published under their original names and bytes; their
   proof does not transfer to the 0.2.2 files.
@@ -111,8 +140,11 @@ Scott Converse publisher and a Microsoft timestamp. Nonexecuting extraction foun
 expected **53-file payload** (inventory `c7400bae…`), including the signed app and no
 maintainer evidence.
 
-This installer was **not installed, upgraded or launched**. No install wizard, rollback,
-clean-guest or interactive acceptance pass ran. The earlier v0.2.1
+After publication the signed installer was run over an existing v0.2.1 installation on
+Windows 11. The installed `pfl-desktop.exe` matched SHA-256 `6402c6a8…`, Authenticode `Valid`;
+HKCU registration reads 0.2.2, and both the Start-menu and desktop shortcuts are correct.
+Rollback, uninstall, other Windows versions, a clean guest and interactive input/GPU passes
+remain untested. The earlier v0.2.1
 [silent host record](evidence/install/2026-11-29-windows-host/summary.md) reports
 **setup exit 0 and uninstall exit 0** for the 7,791,928-byte v0.2.1 installer, no app launch,
 and user-data folder presence only, not project contents. Those results belong to the older
@@ -144,17 +176,19 @@ single-signed installer is not evidence for any rebuilt candidate.
 
 ## Still unverified for the exact release
 
-- Interactive installation, app first launch, upgrade/rollback and interactive uninstall for
-  0.2.2. The older v0.2.1 silent host setup/removal does not close these or establish
+- Interactive input, first-run walkthrough, rollback, uninstall and clean-guest behavior for
+  0.2.2. The Windows upgrade over v0.2.1 ran once on Windows 11 but did not exercise rollback or
   project-content preservation.
 - Isolated native-window input, clipboard, IME, save dialogs and GPU/driver behavior.
 - Live local-model journeys, paid calls T17–T19, Gemini sign-in T8 and live PatentsView use.
-- Exact-release installed or interactive acceptance on macOS and Linux. Their build/package,
-  historical Mac hardware and identical-ELF Linux headless proofs retain their separate scopes.
+- A macOS Finder double-click, a real browser download, Gatekeeper acceptance and a validated
+  runtime minimum; the 13.0 floor is metadata only.
+- Linux window rendering, input, GPU and desktop integration beyond the headless Mint 22.3 run.
 - Real-data migration and any API cutover require their own authorization.
 
-The 0.2.2 archives and installer were authorized as-is without new app tests. Publication
-changed no tag, no earlier archive and no installed copy, and launched neither desktop nor installer.
+The 0.2.2 archives and installer were authorized as-is without new app tests before publication.
+Publication changed no tag and no earlier archive. The later install, launch and headless-run
+checks recorded above were performed after publication and changed no published byte.
 
 ## Watch items
 
