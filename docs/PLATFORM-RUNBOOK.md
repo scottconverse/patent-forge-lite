@@ -1,15 +1,18 @@
-# Platform runbook: 0.2.1 source and versioned distribution
+# Platform runbook: 0.2.2 source and versioned distribution
 
-**Windows x64, Apple Silicon and Linux x64 v0.2.1 are [public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
+**Windows x64, Apple Silicon and Linux x64 v0.2.2 are [public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2).**
 Windows is separately app/installer signed; Mac is ad-hoc, not Developer ID signed or
-notarized; Linux has no package signature. Historical v0.1.0 archives remain unchanged.
-Windows silent-host install/removal, current Mac package/seal checks, historical Mac launches
+notarized; Linux has no package signature. The v0.2.1 release and historical v0.1.0 archives
+remain published and unchanged. Their proof does not transfer to 0.2.2.
+Windows v0.2.2 payload verification, current Mac package/seal checks, historical Mac launches
 and exact-tag CI identical Linux ELF proof are different evidence, not interactive passes.
-The [host record](evidence/install/2026-11-29-windows-host/summary.md) reports setup/removal
+The v0.2.2 installer was not installed or launched. The
+[v0.2.1 host record](evidence/install/2026-11-29-windows-host/summary.md) reports setup/removal
 exit 0/0, no app launch and user-data folder presence only, not a clean-guest pass.
-Windows [EXE](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe)
-and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe.sha256)
+Windows [EXE](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe)
+and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe.sha256)
 must match the [manifest](RELEASE-MANIFEST.md) and valid Scott Converse publisher.
+Tagged/bundled docs remain immutable; use this current online runbook for status.
 
 ## What CI does and does not prove
 
@@ -19,26 +22,29 @@ Clippy warnings as errors. macOS CI does not produce an installed result. Linux 
 builds and uploads a release tarball, runs its binary under Xvfb with Mesa, and requires
 the process to stay up for ten seconds. Profile creation is logged, not required to pass.
 This checks start-up in a virtual display, not installation, interaction, or GPU support
-on a user's desktop.
+on a user's desktop. Run
+[46799629477](https://github.com/scottconverse/patent-forge-lite/actions/runs/46799629477)
+passed on all three jobs at tag `v0.2.2`.
 
-## Apple Silicon v0.2.1 (.app ZIP verified, no app launch)
+## Apple Silicon v0.2.2 (.app ZIP verified, no app launch)
 
 Download
-[patent-forge-lite-0.2.1-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip)
-and [its checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip.sha256).
+[patent-forge-lite-0.2.2-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip)
+and [its checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip.sha256).
 This is a thin arm64 **`.app` ZIP, not a DMG** or Intel/universal build:
 
 ```sh
-shasum -a 256 -c patent-forge-lite-0.2.1-macos-arm64.zip.sha256
-unzip patent-forge-lite-0.2.1-macos-arm64.zip
+shasum -a 256 -c patent-forge-lite-0.2.2-macos-arm64.zip.sha256
+unzip patent-forge-lite-0.2.2-macos-arm64.zip
 open "Patent Forge Lite.app"
 ```
 
 These are user launch instructions, **not commands run for release acceptance**.
-The release was compiled from tag `519ad6b` with Rust 1.98.1 on macOS 27.2.1,
-Xcode 27.2/SDK 27.2, and separately reviewed `d814613` user resources. Extraction,
-54-file content/layout/mode checks and strict ad-hoc seal verification passed.
-**No app launch**, clean-download/quarantine/Gatekeeper or installed/interactive pass ran.
+The release was compiled from `55a9f00` (the tag commit `f1d74e5` differs only in release
+records) with Rust 1.98.1 on macOS 27.2.1, Xcode 27.2/SDK 27.2, and every bundled resource
+taken from that same revision. Extraction, 54-file content/layout/mode checks and strict
+ad-hoc seal verification passed. **No app launch**, clean-download/quarantine/Gatekeeper or
+installed/interactive pass ran.
 
 The signature is **ad-hoc**, **not Developer ID signed or notarized**, with no Apple-trusted
 identity or stapled ticket. Gatekeeper can block it. Verify archive provenance before using
@@ -60,7 +66,7 @@ This reads `target/aarch64-apple-darwin/release/pfl-desktop`. For a native build
 override, omit `--target` in both commands; both use `target/release/`. If you set
 `CARGO_BUILD_TARGET` or `CARGO_TARGET_DIR`, use the same values for both commands. The bundler
 rejects a missing binary rather than using the other target directory. Both bundle version fields
-come from `[workspace.package].version` in `Cargo.toml` (currently 0.2.1).
+come from `[workspace.package].version` in `Cargo.toml` (currently 0.2.2).
 
 `bundle.sh` assembles `packaging/macos/Patent Forge Lite.app` from the binary, `Info.plist`,
 licences, broadly copied docs (without evidence), and prompts. This developer assembly is
@@ -72,10 +78,10 @@ v0.1.0 archive and the separately dated 0.2.0 launch record below remain unchang
 **Historical evidence only:** the Mac mini transcript in
 `docs/evidence/macos/20261125T023619Z/transcript.txt` records an Apple M4 build and bundle with
 product version 0.2.0, no `Resources/docs/evidence`, ad-hoc signing status, a zipped-bundle hash,
-and two launches that tested profile creation and preservation. That is not a result for 0.2.1
+and two launches that tested profile creation and preservation. That is not a result for 0.2.2
 or an interactive acceptance pass.
 
-Still to do for the exact v0.2.1 archive in an authorized synthetic QA environment,
+Still to do for the exact v0.2.2 archive in an authorized synthetic QA environment,
 **not** marked passed by this publication:
 
 1. The app launches from `Applications` and shows the first-run profile prompt.
@@ -87,18 +93,18 @@ Still to do for the exact v0.2.1 archive in an authorized synthetic QA environme
 5. Reinstalling the newer build over the older one keeps that data. Record the exact
    versions/hashes tested; older Windows upgrade results do not transfer to a new candidate.
 
-## Linux v0.2.1 (portable tarball, identical-ELF CI proof only)
+## Linux v0.2.2 (portable tarball, identical-ELF CI proof only)
 
 Download
-[patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz)
-and [its checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256).
-Stable v0.2.1 preserves that original filename and internal private-candidate wording.
-The actual member root has **no `-candidate` suffix**:
+[patent-forge-lite-0.2.2-linux-x64.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz)
+and [its checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256).
+The member root is `patent-forge-lite-0.2.2-linux-x64/`:
 
 ```sh
-sha256sum --check patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256
-tar xzf patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz
-./patent-forge-lite-0.2.1-linux-x64/pfl-desktop
+sha256sum --check patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256
+tar xzf patent-forge-lite-0.2.2-linux-x64.tar.gz
+cd patent-forge-lite-0.2.2-linux-x64
+./pfl-desktop
 ```
 
 The x86_64 ELF requires **glibc 2.39+ / Ubuntu 24.04-class**, not Ubuntu 22.04 or Debian 12.
@@ -109,13 +115,14 @@ These do not exhaust dynamically loaded X11/Wayland/font/graphics dependencies.
 A working display/driver or Mesa stack is needed; no minimal apt recipe, all-distro or
 GPU matrix is validated. It is not an AppImage, Flatpak, `.deb` or `.rpm`.
 
-The explicit 53-file archive reuses the unchanged tag ELF from
-[run 46285214532](https://github.com/scottconverse/patent-forge-lite/actions/runs/46285214532),
-artifact `15320282525`, with separately pinned `d814613` user resources. Fresh packaging
-processes produced byte-identical tar/ZIP deliveries and all member/resource checks passed.
-That exact-tag CI job observed the **identical ELF** alive ten seconds under Ubuntu 24.04
-Xvfb/Mesa and a fresh profile. **No fresh clean-desktop test** or launch of this newly
-assembled archive ran: no pristine authorized guest was available. There is no package signature.
+The explicit 53-file archive is a deterministic restage from run
+[46799629477](https://github.com/scottconverse/patent-forge-lite/actions/runs/46799629477),
+artifact `15566442753`: the ELF is 52,437,656 bytes, SHA-256
+`659df5dd692975fc7fc78a218ca8e6f3436da551019b96b50ee68e808f105514`, plus 52 Git-blob
+resources from `f1d74e5`. The ELF was not recompiled or edited. That exact-tag CI job observed
+the **identical ELF** alive ten seconds under Ubuntu 24.04 Xvfb/Mesa and a fresh profile.
+**No fresh clean-desktop test** or launch of this restaged archive ran: no pristine authorized
+guest was available. There is no package signature.
 
 Extraction does not install PATH, a menu entry or an icon. The supplied source desktop
 template uses `Exec=pfl-desktop` and `Icon=patent-forge-lite`; simply copying the entry
@@ -147,13 +154,13 @@ Checks to run, same shape as macOS:
 ## Signature status
 
 The public Mac has an **ad-hoc** integrity seal, no Developer ID signature or notarization;
-Linux has no package signature. The **public Windows v0.2.1 release** contains a
+Linux has no package signature. The **public Windows v0.2.2 release** contains a
 separately Authenticode-signed app and installer. The [release manifest](RELEASE-MANIFEST.md)
-identifies the exact release and its signature/payload and bounded host verification. Windows CI's manual
+identifies the exact release and its signature/payload verification. Windows CI's manual
 diagnostic output is unsigned and cannot substitute for those exact bytes.
 
-Windows tagged docs, Mac/Linux `d814613` snapshots and the Linux platform README remain
-immutable, including older publication wording. The
+Bundled docs and the historical Mac/Linux snapshots remain immutable, including older
+publication wording. The
 [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
 corrects download/setup status without rebuilding, replacing or recertifying any package.
 

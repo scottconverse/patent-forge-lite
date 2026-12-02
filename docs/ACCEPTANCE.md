@@ -3,24 +3,27 @@
 Evidence inventory, not acceptance of every current artifact. One row per requirement,
 grouped by phase. Historical installed/mock/hardware rows retain their original scope.
 
-**Unreleased repair, 2026-11-30:** source-only model-picker/locality/attribution work
-is under validation. Published/installed v0.2.1 still has the Ollama
+**Shipped repair, 2026-12-02:** the model-picker/locality/attribution work ships in
+0.2.2. An installed v0.2.1 still has the Ollama
 cloud-on-loopback gap and historical first-rung fallback attribution. The Local
 label and old checkpoint metadata are not privacy proof. No source test closes
 installed/native-window acceptance or recertifies those immutable binaries.
-The candidate runtime-source check must reject runtime drift; its failure is a
+The candidate runtime-source check rejects runtime drift; its failure is a
 stale-release boundary, not permission to move the old revision/hash pins.
 
-**Release status:** stable v0.2.1 is public for Windows x64, Apple Silicon and Linux x64.
-Historical v0.1.0 archives remain unchanged. The documentation refresh corrected the audit's
+**Release status:** stable v0.2.2 is public for Windows x64, Apple Silicon and Linux x64.
+The v0.2.1 release and historical v0.1.0 archives remain published and unchanged. The
+documentation refresh corrected the audit's
 D01–D11 and added six offline manual figures. The Windows source package has 53 files; the immutable original signed
 beta has 47 files and older docs. [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) separately records
-original versus the independently verified, now-public refreshed 53-file installer.
-Newer online publication wording does not change tagged Windows docs, Mac/Linux `d814613`
-snapshots or the inherited Linux private-candidate README/filename.
+original versus the independently verified refreshed 53-file installer and the 0.2.2
+installer/archives.
+Newer online publication wording does not change bundled docs: `55a9f00` docs in the 0.2.2
+Windows installer and macOS bundle, `f1d74e5` Git blobs in the 0.2.2 Linux archive, and the
+older `d814613` snapshots in the v0.2.1 Mac/Linux packages.
 A passing matrix check establishes neither current payload equality nor interactive acceptance.
-The exact payload gate must refuse changed source-doc bytes; verify the public release from
-the clean `v0.2.1` snapshot, without exemptions.
+The exact payload gate must refuse changed source-doc bytes; verify a public installer from
+its own clean release snapshot, without exemptions.
 
 **Evidence classes are not interchangeable.** `unit` is a test; `run` is a command whose
 output is recorded; `installed` is the packaged application driven on this machine;
@@ -34,18 +37,21 @@ separate maintainer summary below; it is not an application UI run.
 | --- | --- |
 | Revision | `ef84e79` |
 | Candidate version | 0.2.2 — declared in `Cargo.toml` and named by the installer, so there is one version, not an override |
-| Published release | Windows x64, Apple Silicon and Linux x64 stable v0.2.1; exact hashes and distinct trust/proof are in the manifest |
+| Published release | Windows x64, Apple Silicon and Linux x64 stable v0.2.2; exact hashes and distinct trust/proof are in the manifest |
+| Prior release | v0.2.1 remains published and unchanged, with its own historical hashes and proof |
 
-The revision above is the runtime-source baseline for the unreleased 0.2.2 candidate: the
+The revision above is the runtime-source baseline for the 0.2.2 release: the
 0.2.2 runtime sources are identical to `ef84e79`, and the later commits are documentation
-only. It is not a binary-build attestation. The published v0.2.1 executable sources remain
+only. It is not a binary-build attestation. The historical v0.2.1 executable sources remain
 pinned separately to tag `519ad6b` in the manifest. Publication adds no pass rows to the
 historical matrices below.
-Windows has silent host setup/removal only, no app launch or clean-guest/interactive pass.
+Windows 0.2.2 has a signed app and installer with a verified 53-file payload, but no
+install, upgrade, app launch or clean-guest/interactive pass. The older v0.2.1 silent host
+setup/removal remains historical.
 Mac has build/package/ad-hoc seal checks, no app launch or Gatekeeper acceptance; not Developer
 ID signed or notarized, floor 13.0 is metadata, not validated runtime support.
 Linux needs glibc 2.39+ / Ubuntu 24.04-class; exact-tag CI exercised the identical ELF,
-not the new archive, with no fresh clean-desktop test. See [PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md).
+not the restaged archive, with no fresh clean-desktop test. See [PLATFORM-RUNBOOK.md](PLATFORM-RUNBOOK.md).
 
 ## Summary
 
@@ -63,7 +69,7 @@ not the new archive, with no fresh clean-desktop test. See [PLATFORM-RUNBOOK.md]
 
 | Item | Evidence | Result |
 | --- | --- | --- |
-| Published/installed v0.2.1 enforces Ollama model locality and trustworthy actual-route history | tagged runtime versus source-only repair contract in `docs/PROVIDERS.md`; current `docs/STATUS.md` | **open** — cloud-backed Ollama can pass a loopback Local label, fallback history can stamp its first rung, and unknown stored kinds can normalize to Replay. The working-tree repair is not in the published/installed binaries; no old snapshot is recertified |
+| Published/installed v0.2.1 enforces Ollama model locality and trustworthy actual-route history | tagged runtime versus source-only repair contract in `docs/PROVIDERS.md`; current `docs/STATUS.md` | **open** — cloud-backed Ollama can pass a loopback Local label, fallback history can stamp its first rung, and unknown stored kinds can normalize to Replay. The 0.2.2 repair ships those checks but is not in the installed 0.2.1 binaries; no old snapshot is recertified, and no installed/native-window acceptance row is claimed |
 | Split UTF-8 across SSE chunks reassembles; invalid UTF-8 is an error, not U+FFFD | unit, 3 tests including the old defect | pass |
 | Terminal frame required; a stream without one is `Truncated` | unit, installed run | pass |
 | Stop-reason allowlist (`stop` / `end_turn` / `stop_sequence`) | unit | pass |
@@ -249,7 +255,7 @@ not the new archive, with no fresh clean-desktop test. See [PLATFORM-RUNBOOK.md]
 | An installed-but-stopped Ollama is started; a server that answers is never spawned; a spawn that never serves is a failure | unit (`ollama_supervision`, 5 tests) + wired into discovery | pass — every branch by fake probe/spawn; on this machine Ollama was already running and was left alone |
 | The Automatic order this machine would try is shown, not implied | run (`pfl-cli models` now reports `automatic`) | pass — this machine reports `automatic: ["claude"]`, which is the registry ladder filtered to what is reachable |
 | A run can carry the provider plan behind its choice, and an older run without one still parses and permits only its own provider | unit (`provider_plan_tests`, 3 tests) | pass — plan membership authorizes, a non-member is refused, an older payload parses with an empty plan |
-| A checkpoint persists an optional provider snapshot; an older checkpoint without the field still reads | `Checkpoint.provider` (serde default) + legacy migration sets `None` | pass — serialization/compatibility only; before the unreleased repair a ladder could stamp its first rung instead of the answering rung. Historical snapshots are not corrected or certified by this row |
+| A checkpoint persists an optional provider snapshot; an older checkpoint without the field still reads | `Checkpoint.provider` (serde default) + legacy migration sets `None` | pass — serialization/compatibility only; before the 0.2.2 repair a ladder could stamp its first rung instead of the answering rung. Historical snapshots are not corrected or certified by this row |
 | A service's runs carry the provider plan the service was given, and an empty plan keeps today's behaviour of permitting exactly the named provider | unit (workspace regression, `permits`) | pass — all three run constructions use the service's plan; empty is the default |
 | The plan can be declared on a service before it is shared, so a caller outside the workflow crate can set it | `set_provider_plan` (public API) + workspace regression | pass — the setter is exercised by the full suite through the default empty plan |
 | A run's stages can be served by different providers: the session precomputes a stage→provider map, gives the service a resolver, and declares the plan before sharing | run-level test (`a_resolver_serves_every_stage_and_each_request_names_who_answered`) | pass — a resolved run names its answering provider on every request; a second test proves two providers answering two different stages, each recorded, with both in the plan |

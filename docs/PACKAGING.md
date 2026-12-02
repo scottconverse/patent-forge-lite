@@ -3,30 +3,31 @@
 The Windows app is signed **before** it is embedded; the installer is signed **after**
 packaging. Both must verify independently. Signing only the outer installer is insufficient.
 `docs/RELEASE-MANIFEST.md` identifies exact bytes and their separate build/signing provenance.
-Windows x64, Apple Silicon and Linux x64 [v0.2.1 are published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
-Preserve all immutable archive bytes and the historical v0.1.0 release.
+Windows x64, Apple Silicon and Linux x64 [v0.2.2 are published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2).
+The v0.2.1 release and historical v0.1.0 release remain published; preserve their immutable
+bytes and tags.
 No new tag or public release is authorized by this runbook.
 
 ## Public Mac/Linux archives and frozen resources
 
-The public `.app` ZIP is `patent-forge-lite-0.2.1-macos-arm64.zip`, not a DMG.
+The public `.app` ZIP is `patent-forge-lite-0.2.2-macos-arm64.zip`, not a DMG.
 It is **ad-hoc**, **not Developer ID signed or notarized**; no Gatekeeper or app-launch
 acceptance ran. Built on macOS 27.2.1; plist/Mach-O floor **13.0** is metadata,
 **not validated runtime support**.
 
-The Linux archive keeps its original name
-`patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz` under stable v0.2.1; its root is
-`patent-forge-lite-0.2.1-linux-x64/`. It has no package signature and needs
-**glibc 2.39+ / Ubuntu 24.04-class**. It reuses the exact tag CI **identical ELF**,
-not a rebuild; **no fresh clean-desktop test** or new-archive launch ran.
+The Linux archive is `patent-forge-lite-0.2.2-linux-x64.tar.gz`; its root is
+`patent-forge-lite-0.2.2-linux-x64/`. It has no package signature and needs
+**glibc 2.39+ / Ubuntu 24.04-class**. It restages the exact tag CI **identical ELF**,
+not a recompile; **no fresh clean-desktop test** or new-archive launch ran.
 
-Both use runtime tag `519ad6b` and separately pinned `d814613` user resources, explicit
-allowlists and six unchanged offline figures. Source recipes/workflows that broadly copy docs
+The historical v0.2.1 Mac ZIP and Linux `-candidate` tarball keep their original names and
+`519ad6b` runtime tag with separately pinned `d814613` user resources. Both generations use
+explicit allowlists and six unchanged offline figures. Source recipes/workflows that broadly copy docs
 are development assembly, **not the audited release payload**; do not publish their output
 unchanged. See [the manifest](RELEASE-MANIFEST.md) for exact identities and
 [platform runbook](PLATFORM-RUNBOOK.md) for trust, dependency and acceptance limits.
 The current online manual supersedes publication/setup wording in frozen docs only; it does
-not replace tagged Windows docs, Mac/Linux snapshots or the Linux private-candidate README.
+not replace the bundled Windows docs, Mac/Linux snapshots or older archive READMEs.
 
 ## Responsibility and credentials
 
@@ -78,16 +79,17 @@ identity with the validator/source at that pinned revision; it is supposed to fa
 live current-source check after this refresh. Never add a comparator exception to bless it.
 
 The separately named refreshed private ZIP was independently verified; its exact installer
-is now public Windows v0.2.1, recorded in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
-Do not overwrite either release, the original ZIP, receipts,
+remains the public Windows v0.2.1 asset, recorded in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
+The 0.2.2 installer is a different 53-file payload from the repair.
+Do not overwrite any release, the original ZIP, receipts,
 candidate record or verification summary. Freeze the reviewed manual/API/figures and installer
 inputs in a clean packaging commit before building; later source-doc commits do not rebuild them.
 
 **Published bytes versus current docs:** publication-status corrections in source
-`USER-MANUAL.md`, `API.md` and `packaging/windows/README.txt` do not update the copies inside the
-signed installer. Run published-payload verification from a **clean `v0.2.1` checkout** with
-its reviewed refresh candidate record and `-SourceRef HEAD`. Newer `main` docs are not that
-payload. The current exact-payload/publication gate is expected to reject the old bytes
+`USER-MANUAL.md`, `API.md` and `packaging/windows/README.txt` do not update the copies inside a
+signed installer. Run published-payload verification from a **clean checkout of that release's tag**
+with its reviewed candidate record and `-SourceRef HEAD`. Newer `main` docs are not that
+payload. The current exact-payload/publication gate is expected to reject older bytes
 against changed shipped-doc inputs; do not weaken the comparator, relabel the packaging
 revision or rebuild/sign just to make that comparison pass.
 
@@ -141,7 +143,7 @@ Interactive install/upgrade/rollback and live-provider use remain unverified.
    with an explicit version and a **unique output directory**:
 
    ```powershell
-   & '<ISCC.exe>' /DAppVersion=0.2.1 /O'<unique-output-directory>' `
+   & '<ISCC.exe>' /DAppVersion=0.2.2 /O'<unique-output-directory>' `
      packaging/windows/patent-forge-lite.iss
    ```
 
@@ -171,7 +173,7 @@ The independently reviewed candidate record names the version, `source_revision`
 
 ```powershell
 pwsh -NoProfile -File scripts/check-publication.ps1 `
-  -CandidateRecord '<reviewed-candidate.json>' -IntendedTag v0.2.1 -SourceRef HEAD `
+  -CandidateRecord '<reviewed-candidate.json>' -IntendedTag v0.2.2 -SourceRef HEAD `
   -Application '<verified-signed-app.exe>' -Installer '<verified-installer.exe>' `
   -AppReceipt '<application-signing-receipt.json>' `
   -InstallerReceipt '<installer-signing-receipt.json>' `

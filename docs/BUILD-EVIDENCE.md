@@ -3,16 +3,17 @@
 **Historical development log.** Sections below retain the revisions, versions, measurements
 and limitations recorded on their dates. “Not run,” unsigned/0.2.0 candidate, HTTP writes
 unverified and planned-platform statements are not current status and do not describe the
-current three-platform v0.2.1 release.
+current three-platform v0.2.2 release.
 
 For current scope use [STATUS.md](STATUS.md), [ACCEPTANCE.md](ACCEPTANCE.md),
 [API-CONTRACTS.md](API-CONTRACTS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 In particular, HTTP writes have integration coverage; the older E4 script measured reads only.
 Original versus refreshed 0.2.1 bytes and current interactive/live deferrals are recorded
 separately. No historical test count or package hash here is reassigned to a newer commit.
-Windows has silent host setup/removal without an app launch; Mac v0.2.1 has build/package/ad-hoc
-seal checks, no app launch or Gatekeeper acceptance; Linux v0.2.1 has exact-tag CI identical-ELF
-proof, no fresh clean-desktop test of the new archive. This current-status preface does not
+Windows 0.2.2 has a signed app and installer with a verified payload, but no install or app
+launch; historical v0.2.1 has silent host setup/removal. Mac v0.2.2 has build/package/ad-hoc
+seal checks, no app launch or Gatekeeper acceptance; Linux v0.2.2 has exact-tag CI identical-ELF
+proof, no fresh clean-desktop test of the restaged archive. This current-status preface does not
 rewrite the historical development log below or the immutable copies bundled in archives.
 
 ## Source-only model-picker/locality integration, 2026-11-30
@@ -41,7 +42,9 @@ Documentation checks and the separate expected stale-release acceptance failure 
 recorded in the [verification record](evidence/models/2026-11-30-locality-picker/summary.md).
 No real provider, native window, installed data or public artifact was used or replaced.
 This proves neither native usability nor an arbitrary local proxy's execution location.
-The published/installed v0.2.1 locality/history defect remains an open release defect.
+The installed v0.2.1 locality/history defect remains an open release defect; it is fixed in
+the separately downloadable 0.2.2. The 2026-11-30 source record below retains its original
+baseline and scope.
 
 ## Setup layout tests, 2026-12-01
 

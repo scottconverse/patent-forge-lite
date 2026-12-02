@@ -59,12 +59,12 @@ async function main() {
     assert.equal(await page.locator('#install .platform').count(), 3);
     assert.equal(await page.locator('#install .notice').count(), 1);
     const releases = 'https://github.com/scottconverse/patent-forge-lite/releases/';
-    const windows = `${releases}download/v0.2.1/patent-forge-lite-0.2.1-x64.exe`;
-    const macos = `${releases}download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip`;
-    const linux = `${releases}download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz`;
+    const windows = `${releases}download/v0.2.2/patent-forge-lite-0.2.2-x64.exe`;
+    const macos = `${releases}download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip`;
+    const linux = `${releases}download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz`;
     async function checkReleaseLinks() {
       assert.equal(await page.locator('#windows-download').getAttribute('href'), windows);
-      assert.equal(await page.locator('#platform-downloads').getAttribute('href'), `${releases}tag/v0.2.1`);
+      assert.equal(await page.locator('#platform-downloads').getAttribute('href'), `${releases}tag/v0.2.2`);
       for (const [platform, url] of [
         ['windows', windows],
         ['macos', macos],
@@ -73,7 +73,7 @@ async function main() {
         const card = page.locator(`#install [data-platform="${platform}"]`);
         assert.equal(await card.locator(`a[href="${url}"]`).count(), 1);
         assert.equal(await card.locator(`a[href="${url}.sha256"]`).count(), 1);
-        assert((await card.locator('h3').innerText()).includes('v0.2.1'));
+        assert((await card.locator('h3').innerText()).includes('v0.2.2'));
       }
       const macText = (await page.locator('#install [data-platform="macos"]').innerText()).toLowerCase();
       for (const limit of ['ad-hoc', 'not developer id signed or notarized', 'gatekeeper',
@@ -83,7 +83,7 @@ async function main() {
       const linuxText = (await page.locator('#install [data-platform="linux"]').innerText()).toLowerCase();
       for (const limit of ['glibc 2.39', 'ubuntu 24.04', 'no package signature',
         'identical elf', 'no fresh clean-desktop test',
-        './patent-forge-lite-0.2.1-linux-x64/pfl-desktop']) {
+        './patent-forge-lite-0.2.2-linux-x64/pfl-desktop']) {
         assert(linuxText.includes(limit), `Linux ABI/path/proof limit missing: ${limit}`);
       }
       const notice = await page.locator('#install .notice').innerText();
@@ -97,7 +97,7 @@ async function main() {
         ['#windows-download', `${releases}download/v0.1.0/patent-forge-lite-0.1.0-x64.exe`],
         ['#platform-downloads', `${releases}latest`],
         ['#install [data-platform="macos"] a[href$=".zip"]', `${releases}download/v0.1.0/patent-forge-lite-v0.1.0-macos-arm64.zip`],
-        ['#install [data-platform="linux"] a[href$=".tar.gz"]', linux.replace('-candidate', '')],
+        ['#install [data-platform="linux"] a[href$=".tar.gz"]', linux.replace('linux-x64.tar.gz', 'linux-x64-candidate.tar.gz')],
         ['#install [data-platform="macos"] a[href$=".sha256"]', `${macos}.sha256.missing`],
         ['#install [data-platform="linux"] a[href$=".sha256"]', `${linux}.sha256.missing`],
       ]) {
@@ -134,7 +134,7 @@ async function main() {
     }
     console.log(JSON.stringify({
       result: 'PASS', navigation: 'architecture/install clicked', localDiagrams: 4,
-      releaseLinks: 'Windows x64, Apple Silicon and Linux x64 v0.2.1 with exact checksums and limits',
+      releaseLinks: 'Windows x64, Apple Silicon and Linux x64 v0.2.2 with exact checksums and limits',
       externalRequestsBlocked: blockedRequests, productionCdnExecuted: false,
     }));
   } finally {

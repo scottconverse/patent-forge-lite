@@ -1,7 +1,7 @@
 # Provider choice: where this stands, and exactly what is next
 
 **Historical development handoff.** Keep the body and its measured proof in that scope;
-current three-platform v0.2.1 release status and remaining limits are in
+current three-platform v0.2.2 release status and remaining limits are in
 [STATUS.md](STATUS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
 
 A handoff for continuing `docs/PROVIDER-CHOICE-PLAN.md`. It states what is built and verified, what

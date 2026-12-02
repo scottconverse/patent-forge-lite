@@ -1,6 +1,6 @@
 # Targeted regeneration — semantics
 
-Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x64 release**.
+Applies to the **0.2.2 source and public Windows x64, Apple Silicon and Linux x64 release**.
 Status: **implemented suffix regeneration**, with source/test references below, not a
 live-provider acceptance claim for the exact three-platform release.
 The feature is named **"regenerate from

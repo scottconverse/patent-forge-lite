@@ -8,28 +8,32 @@ prior-art research are intended for separately authorized synthetic data; read t
 Rust core · GPUI desktop · Windows, macOS and Linux · no browser shell or legacy services.
 Replay/local use needs no product account; optional off-machine providers need your own credentials.
 
-> **Known privacy gap in the published/installed v0.2.1:** an Ollama server on
-> `localhost` can run a cloud-backed model. The released Local label does not prove
-> inference stays on this machine, and older fallback history can name the first
-> configured provider rather than the provider that answered. Do not rely on either
-> for confidential invention data. A searchable-picker/locality/attribution repair
-> is being validated in the **unreleased working tree only**. No installed app,
-> public archive or tag has been replaced. See [current repair status](docs/STATUS.md#unreleased-model-picker-and-locality-repair).
+> **Fixed in v0.2.2; an installed v0.2.1 still has the gap:** an Ollama server on
+> `localhost` can run a cloud-backed model. The 0.2.1 Local label does not prove
+> inference stays on this machine, and its older fallback history can name the first
+> configured provider rather than the provider that answered. Version 0.2.2 refuses
+> missing, ambiguous or non-GGUF Ollama metadata before every native and `/v1`
+> generation, stops a locality refusal from advancing fallback, and records the
+> provider that answered per stage. That is a code-level refusal, not a network audit:
+> an arbitrary local proxy can still forward traffic or misreport metadata. Upgrading
+> is a separate action, old runs are not rewritten, and no installed copy is replaced
+> automatically. See [shipped repair status](docs/STATUS.md#shipped-model-picker-and-locality-repair).
 
-**Version 0.2.1** is the [public stable release for Windows x64, Apple Silicon and Linux x64](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
+**Version 0.2.2** is the [public stable release for Windows x64, Apple Silicon and Linux x64](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2).
 Windows has a separately signed app and installer. The Mac ZIP is **ad-hoc signed, not
 Developer ID signed or notarized**; the Linux tarball has **no package signature**.
 Publication is not equal platform acceptance. The [release manifest](docs/RELEASE-MANIFEST.md)
-pins each archive, source revision and proof boundary.
+pins each archive, source revision and proof boundary. The previous
+[v0.2.1 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1)
+and every v0.1.0 asset remain published and unchanged.
 
-The unreleased source tree in this commit is **Version 0.2.2**, a patch repair of that
-release. It has no tag, public archive or installer yet; publication remains pending.
-
-Published archives and their bundled docs remain immutable. Windows contains the tagged
-manual; Mac/Linux user docs were pinned at `d814613`. Those copies can retain older publication
-or private-candidate wording. Use the [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
-for current downloads and setup. This update does not rebuild, replace or recertify any package
-or its six offline figures. Historical v0.1.0 assets are unchanged.
+Published archives, their tagged snapshots and bundled docs remain immutable. The 0.2.2 Windows
+installer and macOS bundle carry their documentation from `55a9f00`; the Linux archive pins its
+52 user resources at `f1d74e5`. Those bundled copies predate this publication update and can
+still call 0.2.2 unreleased or carry older wording. Use the
+[current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
+for current downloads and setup. This update does not rebuild, replace or recertify any earlier
+package or its six offline figures. Historical v0.2.1 and v0.1.0 assets are unchanged.
 
 ---
 
@@ -94,35 +98,39 @@ Barlow type. Reports open as a document — not raw markdown.
 
 ## Install
 
-### Windows x64: public stable v0.2.1
+### Windows x64: public stable v0.2.2
 
-Download [patent-forge-lite-0.2.1-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe)
-and its [.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe.sha256).
+Download [patent-forge-lite-0.2.2-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe)
+and its [.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe.sha256).
 Verify the checksum and expected valid publisher before running it. Installation is per-user,
 with no administrator rights. The user-data directory is separate from the installed program.
 
-The installer is **7,791,928 bytes**, SHA-256
-`61a142318cff555eae0881222bcbbf57cde6fbf34facc53b830709aade81e388`.
-Both the app and installer are Authenticode-signed (publisher **Scott Converse**).
-The [release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1)
-also supplies their separate signing receipts; provenance and remaining limits are in
-[`docs/RELEASE-MANIFEST.md`](docs/RELEASE-MANIFEST.md). The manual CI builder produces only
-unsigned diagnostics, never a public release. Do not bypass an invalid or unexpected publisher.
+The installer is **7,846,968 bytes**, SHA-256
+`85dda07dfe29811f6b5a5a5225669da2d0f550a1ca2d02202f23a70739b4aa00`.
+Its embedded app is **22,625,040 bytes**, SHA-256
+`6402c6a88ea64e42805a83ea0523a7d4629b6b72904bc42548c5097b2254a759`.
+Both are Authenticode-signed and timestamped with publisher **Scott Converse**.
+The [release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2)
+and [`docs/RELEASE-MANIFEST.md`](docs/RELEASE-MANIFEST.md) record provenance and remaining limits.
+The manual CI builder produces only unsigned diagnostics, never a public release. Do not bypass
+an invalid or unexpected publisher.
 
-The exact released installer passed a silent host install and uninstall, both exit `0`,
-without launching the app. Only the pre-existing user-data folder's presence was checked,
-not its contents. This was **not a clean-guest or interactive acceptance pass**.
-See the [bounded host record](docs/evidence/install/2026-11-29-windows-host/summary.md).
+Nonexecuting extraction found the expected **53-file payload** and no maintainer evidence.
+This exact installer was **not installed, upgraded or launched** on this host. The earlier
+v0.2.1 silent setup/removal result (exit `0`/`0`, no app launch, user-data folder presence only)
+belongs to those older bytes and does not transfer to 0.2.2. Back up the existing installation
+and its data before upgrading. No install, upgrade, rollback or clean-guest/interactive
+acceptance pass is claimed.
 
-### Apple Silicon: public stable v0.2.1
+### Apple Silicon: public stable v0.2.2
 
-Download [patent-forge-lite-0.2.1-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip)
-and its [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip.sha256).
+Download [patent-forge-lite-0.2.2-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip)
+and its [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip.sha256).
 This is a **`.app` ZIP, not a DMG**, and not an Intel/universal build.
 
 ```sh
-shasum -a 256 -c patent-forge-lite-0.2.1-macos-arm64.zip.sha256
-unzip patent-forge-lite-0.2.1-macos-arm64.zip
+shasum -a 256 -c patent-forge-lite-0.2.2-macos-arm64.zip.sha256
+unzip patent-forge-lite-0.2.2-macos-arm64.zip
 open "Patent Forge Lite.app"
 ```
 
@@ -133,38 +141,41 @@ using an OS-provided approval path; do not disable Gatekeeper. The encoded macOS
 floor is metadata, **not validated runtime support**, even on the macOS 27.2.1 build host.
 No application launch or installed/interactive pass ran for these bytes.
 
-### Linux x64: public stable v0.2.1
+### Linux x64: public stable v0.2.2
 
-Download [patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz)
-and its [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256).
-The inherited `-candidate` filename is published as-is under stable v0.2.1; it is not
-a different version. The extracted directory has **no `-candidate` suffix**.
+Download [patent-forge-lite-0.2.2-linux-x64.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz)
+and its [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256).
+The archive is a deterministic restage of the exact-tag CI ELF and Git-blob resources under
+the 0.2.2 name; it is not a recompile. The extracted directory is
+`patent-forge-lite-0.2.2-linux-x64/`.
 
 ```sh
-sha256sum --check patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256
-tar xzf patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz
-./patent-forge-lite-0.2.1-linux-x64/pfl-desktop
+sha256sum --check patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256
+tar xzf patent-forge-lite-0.2.2-linux-x64.tar.gz
+./patent-forge-lite-0.2.2-linux-x64/pfl-desktop
 ```
 
 This is a dynamically linked portable directory, not an AppImage or distro package.
 It needs **glibc 2.39+ / Ubuntu 24.04-class** libraries and a working display/driver stack.
 The exact-tag CI job kept the **identical ELF** alive for ten seconds under Xvfb/Mesa
-and observed a fresh profile. That is not a launch test of this newly assembled archive:
+and observed a fresh profile. That is not a launch test of this restaged archive:
 **no fresh clean-desktop test** or interactive pass ran. Menu/PATH/icon integration is
 not installed by extraction; see the bundled Linux README and [platform runbook](docs/PLATFORM-RUNBOOK.md).
 
-> **Platform support is not equal.** Windows has silent host setup/removal evidence,
-> no app launch or clean-guest/interactive acceptance. Mac has build/package/seal checks,
-> no app launch or Gatekeeper acceptance. Linux has exact-tag CI identical-ELF proof,
-> no fresh clean-desktop test. None establishes native input/GPU or live-provider acceptance.
+> **Platform support is not equal.** Windows has a signed app and installer plus a verified
+> payload, with no install, upgrade, app launch or clean-guest/interactive acceptance. Mac has
+> build/package/seal checks, no app launch or Gatekeeper acceptance. Linux has exact-tag CI
+> identical-ELF proof, no fresh clean-desktop test. None establishes native input/GPU or
+> live-provider acceptance.
 
 ### Historical deliveries
 
 The original private 47-file beta remains private and immutable. The separately verified
-53-file documentation-refresh installer is now the public Windows v0.2.1 asset above.
-Do not confuse their same-named installers or different hashes. The historical
+53-file documentation-refresh installer remains the public Windows v0.2.1 asset; the 0.2.2
+installer is a different 53-file payload built from the repair. Do not confuse their labels
+or hashes. The v0.2.1 macOS/Linux archives and the historical
 [v0.1.0 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0),
-including its Windows installer and older Mac/Linux archives, is unchanged and historical.
+including its Windows installer and older Mac/Linux archives, are unchanged and historical.
 The [current manual](docs/USER-MANUAL.md#2-set-up-install-and-what-ready-means) and
 [manifest](docs/RELEASE-MANIFEST.md) distinguish these deliveries.
 
@@ -175,15 +186,16 @@ The [current manual](docs/USER-MANUAL.md#2-set-up-install-and-what-ready-means) 
    green when you meet it) → **Save intake**.
 3. Open **Execution setup** → *Use synthetic recorded replay* → tick **Synthetic test data**.
    The other declaration, **Real invention data**, is for Local mode and is refused by replay.
-   The unreleased repair labels it **Real invention data (local-only required)**, a restriction,
+   Version 0.2.2 labels it **Real invention data (local-only required)**, a restriction,
    not an attestation that a network path was verified.
 4. Back to **Analysis** → pick a workflow → **Start new version**. In replay this is instant.
 5. Open **Report** → read it → **Export Word**.
 
 That replay path works offline with no model when research is off and no provider probes are invoked.
-Do not treat the released Local declaration, a loopback address, a model name or an old provider
+Do not treat the 0.2.1 Local declaration, a loopback address, a model name or an old provider
 receipt as proof that confidential invention data stayed on-machine. The declaration records
-intent, not a network audit. The repair linked above is not yet a replacement for the installed app.
+intent, not a network audit. Version 0.2.2 adds the fail-closed metadata check, but the download
+is a separate upgrade and does not replace an installed copy by itself.
 
 Use **Models** for provider discovery, connections, workflow/stage assignments, approved fallback
 and “Next run only.” Off-machine providers refuse real-invention data; hosted APIs also require
@@ -261,12 +273,14 @@ this is not proof that the deployed site's Mermaid CDN loads or renders identica
 | Area | State |
 | --- | --- |
 | Core, four workflows, storage, exports, CLI, API | Implemented and tested |
-| Windows desktop | Historical builds launched/driven by hand and automation; exact v0.2.1 interactive checks remain unverified |
-| macOS / Linux desktop | v0.2.1 packages published; Mac build/seal checks with no app launch, Linux identical-ELF CI proof with no fresh clean-desktop test |
+| Windows desktop | Historical builds launched/driven by hand and automation; exact v0.2.2 interactive checks remain unverified |
+| macOS / Linux desktop | v0.2.2 packages published; Mac build/seal checks with no app launch, Linux identical-ELF CI proof with no fresh clean-desktop test |
 | Windows installer, v0.1.0 (published) | Built, installed, uninstalled and verified — **signed with Azure Trusted Signing** |
-| macOS / Linux packages, v0.1.0 (historical) | Older archives preserved; their proof does not transfer to v0.2.1 |
+| macOS / Linux packages, v0.1.0 (historical) | Older archives preserved; their proof does not transfer to v0.2.1 or v0.2.2 |
 | macOS arm64 / Linux x64 packages, v0.2.1 | Published as-is; Mac ad-hoc, not Developer ID/notarized; Linux no package signature; installed/interactive acceptance remains unverified |
 | Windows installer, v0.2.1 (published) | Signed app and installer; 53-file payload verified; silent host setup/removal exit 0/0, no app launch or clean-guest pass |
+| macOS arm64 / Linux x64 packages, v0.2.2 | Published as-is; Mac ad-hoc, not Developer ID/notarized; Linux no package signature; no app launch, installed or interactive acceptance |
+| Windows installer, v0.2.2 (published) | Signed app and installer; 53-file payload verified by nonexecuting extraction; not installed or launched; upgrade from v0.2.1 not exercised |
 | Live local inference | Historical verification on one model (`phi4-mini`), all four workflows; not rerun on the exact three-platform release bytes |
 | Anthropic hosted inference | Fail-closed; verified against a mock, not a live paid endpoint |
 | Live prior-art research | USPTO PatentsView with a per-run opt-in; verified against a loopback stand-in, no live query yet |

@@ -1,14 +1,15 @@
 # Historical notes — v0.1.0 and earlier candidates
 
 **Historical snapshots, not current release instructions.** Current public three-platform/source notes
-are [RELEASE-NOTES-0.2.1.md](RELEASE-NOTES-0.2.1.md) and [current status](STATUS.md). Today's manual diagnostic workflow cannot
+are [RELEASE-NOTES-0.2.2.md](RELEASE-NOTES-0.2.2.md), the earlier
+[RELEASE-NOTES-0.2.1.md](RELEASE-NOTES-0.2.1.md) and [current status](STATUS.md). Today's manual diagnostic workflow cannot
 sign or publish; [PACKAGING.md](PACKAGING.md) is the current runbook. No public release body,
 asset or tag is changed by retaining these source snapshots.
 
 The first section records the draft at revision `9e5d168`, before signing/publication.
-Its unsigned/unverified statements apply to that snapshot only, not current 0.2.1 status.
+Its unsigned/unverified statements apply to that snapshot only, not current 0.2.2 status.
 The v0.1.0 section below records the earlier public release. Use the exact current manifest,
-not either snapshot, to identify the public v0.2.1 release or a historical private candidate.
+not either snapshot, to identify the public v0.2.2 release or a historical private candidate.
 
 ## New since 0.1.0
 

@@ -2,12 +2,14 @@
 
 ## Current scoped repair, 2026-11-30
 
-The active work is the **unreleased** searchable model picker, fail-closed Ollama
-locality validation and truthful provider attribution. The installed/published
-v0.2.1 is unchanged and remains exposed until a separately authorized replacement.
+The shipped 0.2.2 repair is the searchable model picker, fail-closed Ollama
+locality validation and truthful provider attribution. An installed v0.2.1 is
+unchanged and remains exposed until you upgrade separately.
 This repair does not close the broader plan below or turn old evidence into a pass.
-Its current instructions authorize no Git commit/push, installed-app replacement,
-real service/model contact, paid call, sign-in, signing or publication.
+Its original implementation instructions authorized no Git commit/push, installed-app replacement,
+real service/model contact, paid call, sign-in, signing or publication. Those steps were
+authorized and recorded separately for the 0.2.2 release; the limits below still govern any
+new work.
 
 Required integration contracts:
 

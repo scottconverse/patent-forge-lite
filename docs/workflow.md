@@ -1,14 +1,13 @@
 # Workflow execution
 
-Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x64 release**.
+Applies to the **0.2.2 source and public Windows x64, Apple Silicon and Linux x64 release**.
 This is the execution contract, not live-provider acceptance. Dated logs keep their revision
 scope; source-doc edits do not rebuild or recertify immutable packages or bundled docs.
 
-**Unreleased source repair (2026-11-30):** the positive Ollama-locality check and
-per-call attribution contract below is under validation. Published/installed
-v0.2.1 remains exposed to cloud-backed Ollama through loopback and first-rung
-fallback attribution. No current source test updates those binaries.
-See [repair status](STATUS.md#unreleased-model-picker-and-locality-repair).
+**Shipped source repair (2026-12-02):** the positive Ollama-locality check and
+per-call attribution contract below ship in 0.2.2. An installed v0.2.1 remains
+exposed to cloud-backed Ollama through loopback and first-rung fallback attribution.
+See [repair status](STATUS.md#shipped-model-picker-and-locality-repair).
 
 ## The four workflows
 
@@ -113,10 +112,10 @@ no tools, no research calls, no redirects/proxies, and no alternate destination.
 HTTP credentials/query/fragment in the endpoint are rejected. **Remote Ollama endpoints are
 refused**; `is_on_machine()` describes the first-hop loopback destination, not
 proof that the selected model executes there. No availability is fabricated.
-The unreleased guard requires positive local GGUF metadata without remote or
+The 0.2.2 guard requires positive local GGUF metadata without remote or
 ambiguous markers before every native or equivalent `/v1` Ollama generation.
 Metadata probes contain model identity, not invention prompts. Cloud/Unverified
-and failed metadata checks must refuse before inference and must not silently fall back.
+and failed metadata checks refuse before inference and do not silently fall back.
 
 `OpenAiCompatibleProvider` covers LM Studio, llama.cpp and compatible `/v1` gateways. A loopback
 URL is Local; a remote URL is Cloud-classified, not “remote Local.” Claude/Codex/Gemini CLI
@@ -124,7 +123,7 @@ adapters use the operator's programs/sign-ins but send prompts off-machine. Mode
 one-run overrides and configured fallback are described in [PROVIDERS.md](PROVIDERS.md).
 That recorded Local kind is not end-to-end attestation for a generic proxy.
 
-In the unreleased attribution repair, `Provider::plan` includes every fallback
+In the shipped 0.2.2 attribution repair, `Provider::plan` includes every fallback
 rung for consent, and `generate_with_attribution` returns a response with its
 actual per-call snapshot in one inference call. `RunInput.provider` remains the
 starting configuration; `provider_plan` is the allowed list; `Checkpoint.provider`

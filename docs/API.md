@@ -4,12 +4,12 @@ Patent Forge Lite exposes an HTTP surface that reproduces the legacy backend's
 authentication contract. It is served by `pfl-cli serve` and implemented in
 `crates/pfl-api`.
 
-**Applicability.** This file describes the compatibility protocol in the 0.2.1
-source tree on `main` (2026-11-29). Windows x64, Apple Silicon and Linux x64 0.2.1 are
-[publicly released](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1);
+**Applicability.** This file describes the compatibility protocol in the 0.2.2
+source tree on `main` (2026-12-02). Windows x64, Apple Silicon and Linux x64 0.2.2 are
+[publicly released](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2);
 the CLI server is source-built, not bundled in any desktop download.
-This online publication correction does not change the immutable API guide in the
-tagged Windows installer or the `d814613` Mac/Linux doc snapshots. Use the
+This online publication correction does not change the immutable API guide in a
+published Windows installer or the bundled Mac/Linux doc snapshots. Use the
 [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
 for download/setup status; publication adds no installed API or native acceptance proof.
 Route names and the `patentforge-backend` health

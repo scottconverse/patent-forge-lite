@@ -1,26 +1,25 @@
 # API contracts, CLI behaviour and DSH compatibility
 
-**Applies to:** the 0.2.1 source tree on `main` (2026-11-29).
-[Windows x64, Apple Silicon and Linux x64 v0.2.1 are published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
+**Applies to:** the 0.2.2 source tree on `main` (2026-12-02).
+[Windows x64, Apple Silicon and Linux x64 v0.2.2 are published](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2).
 Version labels are not interchangeable:
-`0.2.1` labels the app/source, `v0.2.1` the three-platform release, `v0.1.0` the historical
-release, storage schema version 1 the database
+`0.2.2` labels the app/source, `v0.2.2` the three-platform release, `v0.2.1` and `v0.1.0` the
+historical releases, storage schema version 1 the database
 format, and `CONTRACT-V0.md` the foundation history. None is an API protocol
 version, and this document renumbers none of them. This file is a maintainer
 reference and is not installed; `docs/API.md` is the installed protocol guide.
-Editing either file in source does not alter the tagged API guide in the published
-signed Windows installer or the `d814613` Mac/Linux doc snapshots. The CLI/API server is
+Editing either file in source does not alter the tagged API guide in a published
+signed Windows installer or the bundled Mac/Linux doc snapshots. The CLI/API server is
 not bundled in any desktop download. No archive is rebuilt or recertified for these corrections.
 
-**2026-11-30 working-tree repair:** Ollama locality validation and per-call
-attribution are under validation, not a new protocol/schema or published app.
-The installed/public v0.2.1 still accepts a cloud-backed Ollama model through a
-local address and can store first-rung fallback attribution. Loopback and old
-snapshots are not privacy proof. The new contract rechecks positive local GGUF
+**2026-12-02 shipped repair:** Ollama locality validation and per-call
+attribution ship in 0.2.2. An installed v0.2.1 still accepts a cloud-backed Ollama model
+through a local address and can store first-rung fallback attribution. Loopback and old
+snapshots are not privacy proof. The 0.2.2 contract rechecks positive local GGUF
 metadata before each native/equivalent `/v1` Ollama generation and sends no
 inference prompt when locality is Cloud or Unverified. Metadata probes carry
 only model identity. Generic proxies remain outside any locality guarantee.
-See [current status](STATUS.md#unreleased-model-picker-and-locality-repair).
+See [current status](STATUS.md#shipped-model-picker-and-locality-repair).
 
 ## Current contract (2026-11-29)
 
@@ -82,7 +81,7 @@ Every accepted command is listed; the usage text is generated from the same list
 | `import-replay` | Migrates a synthetic legacy fixture, then runs a new analysis beside the preserved one. | no — recorded replay |
 | `pipeline` | Runs all four workflows in dependency order over one synthetic project. | no — recorded replay |
 | `serve` | The HTTP surface over an already initialized synthetic workspace. | no — recorded replay, no research source |
-| `live` | All four workflows against an explicitly selected loopback Ollama endpoint/model, synthetic intake only; the unreleased guard must confirm model locality. | yes — inference, not proof of locality from an address alone |
+| `live` | All four workflows against an explicitly selected loopback Ollama endpoint/model, synthetic intake only; the 0.2.2 guard confirms model locality before generation. | yes — inference, not proof of locality from an address alone |
 | `inspect` | Read-only project/run inventory of an existing `--database`; refuses a missing file. | no |
 | `validate-claims` | Structural claim checks on `--file`; exits 1 when errors are found. | no |
 | `package` | Handoff package with a hash manifest for the selected revisions. | no |
@@ -100,7 +99,7 @@ Two rules the CLI enforces rather than documents:
 
 - **Replay versus live.** `replay`, `pipeline` and `serve` never contact a model
   provider. `live` refuses a non-loopback endpoint, never downloads a model and
-  never falls back. The unreleased locality guard additionally requires positive
+  never falls back. The 0.2.2 locality guard additionally requires positive
   local GGUF metadata without remote/ambiguous markers before each Ollama generation;
   listing/configuration is not cached permission to infer. `--research-endpoint`
   is loopback-only as well.

@@ -25,7 +25,7 @@ history remain stated trust/attribution limits.
 
 No tag, archive, installer, signing receipt, installed app or 53-file proof is
 updated or recertified by this source-only work. The old release's freshness check
-must reject changed runtime inputs. See [repair status](STATUS.md#unreleased-model-picker-and-locality-repair).
+must reject changed runtime inputs. See [repair status](STATUS.md#shipped-model-picker-and-locality-repair).
 
 ## What the source provides
 

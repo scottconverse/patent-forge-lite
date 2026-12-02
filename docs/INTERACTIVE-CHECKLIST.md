@@ -1,10 +1,10 @@
 # Interactive acceptance checklist
 
-**An uncompleted checklist, not proof for the public three-platform v0.2.1 release.**
+**An uncompleted checklist, not proof for the public three-platform v0.2.2 release.**
 Historical Windows/native harnesses did open older windows; the current Windows release
-has only silent host setup/removal, no app launch or clean-guest/interactive pass.
+has a signed installer and verified payload but no app launch, install or clean-guest/interactive pass.
 Mac has build/package/ad-hoc seal checks, no app launch/Gatekeeper acceptance. Linux has
-exact-tag CI identical-ELF proof, no fresh clean-desktop test of the new archive.
+exact-tag CI identical-ELF proof, no fresh clean-desktop test of the restaged archive.
 See [current platform instructions](PLATFORM-RUNBOOK.md) and [exact hashes](RELEASE-MANIFEST.md).
 
 The Windows development paths, seeded-profile observations and expected results below
@@ -12,12 +12,12 @@ are historical preparation, not a statement that your machine is seeded or ready
 Use a separately authorized synthetic QA profile; do not run the old harness against
 valuable existing data. No step is marked passed by this publication/documentation update.
 
-## Unreleased picker/locality checks, 2026-11-30
+## Shipped picker/locality checks, 2026-12-02
 
 These are **uncompleted native-window checks**, not authorization to launch the
-app, contact a real model service or use an existing profile during this repair.
+app, contact a real model service or use an existing profile during this review.
 Fixture/state tests and native compilation do not mark these observations passed.
-Published/installed v0.2.1 remains exposed to cloud-backed Ollama through loopback.
+An installed v0.2.1 remains exposed to cloud-backed Ollama through loopback.
 
 - Search a long catalogue in a bounded viewport; keyboard/filter/scroll selection
   remains visible without changing the configured provider or starting inference.

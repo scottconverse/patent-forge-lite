@@ -3,9 +3,9 @@
 Status: **the window configures Cloud with a session-only key, and the service refuses a
 paid run without per-run approval.** This is the configured Cloud-baseline contract,
 not proof that an endpoint labeled Local cannot forward off-machine.
-The published/installed v0.2.1 has the Ollama cloud-on-loopback gap and historical
-first-rung fallback attribution. The 2026-11-30 locality/attribution repair is
-unreleased working-tree work; see [current status](STATUS.md#unreleased-model-picker-and-locality-repair).
+The installed v0.2.1 has the Ollama cloud-on-loopback gap and historical
+first-rung fallback attribution. The locality/attribution repair ships in 0.2.2;
+see [current status](STATUS.md#shipped-model-picker-and-locality-repair).
 
 ## What exists already
 
@@ -40,7 +40,7 @@ Cloud request sent nothing.
 6. **Usage.** Recorded on the run as today, with unknown distinguished from zero.
 7. **No implicit fallback.** A single Cloud provider has none. An explicitly
    configured ranked ladder can try consented alternatives for eligible failures;
-   content/privacy/locality refusal must not advance it. The unreleased repair
+   content/privacy/locality refusal must not advance it. The 0.2.2 repair
    must include every rung in the permitted plan before generation and record the
    answering provider per call, without treating history as a network-attempt log.
 8. **Profile interaction.** Lean permits Cloud and Replay but refuses Local.

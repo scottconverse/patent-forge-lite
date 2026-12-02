@@ -1,17 +1,17 @@
 # Native desktop
 
-Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x64 release**.
+Applies to the **0.2.2 source and public Windows x64, Apple Silicon and Linux x64 release**.
 Source capability, historical native acceptance and exact-release
 interactive acceptance are different things. See [STATUS.md](STATUS.md)
 and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md) for current evidence and immutable artifact scope.
 
-**2026-11-30 source-only repair:** bounded searchable model selection, explicit
-configuration and textual locality/route status are under validation. Published/
-installed v0.2.1 remains unchanged, with the Ollama cloud-on-loopback gap and
+**2026-12-02 shipped repair:** bounded searchable model selection, explicit
+configuration and textual locality/route status are in 0.2.2. An installed v0.2.1
+remains unchanged, with the Ollama cloud-on-loopback gap and
 historical first-rung fallback attribution. A mode pill is configured policy, not
 proof of the actual provider or network path. See
-[current status](STATUS.md#unreleased-model-picker-and-locality-repair).
-No native window or real model/service may be opened to validate this repair.
+[current status](STATUS.md#shipped-model-picker-and-locality-repair).
+No native window or real model/service was opened to validate this repair.
 
 ### Source-repair picker and route display
 

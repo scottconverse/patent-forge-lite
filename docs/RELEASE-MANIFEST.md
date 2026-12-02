@@ -1,37 +1,77 @@
-# Release manifest: three-platform v0.2.1 and immutable historical betas
+# Release manifest: three-platform v0.2.2 and immutable historical releases
 
 This is exact-byte provenance, not a claim that every artifact was built from the current HEAD.
-**[Windows x64, Apple Silicon and Linux x64 v0.2.1 are public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).**
-All v0.1.0 assets and historical proof remain unchanged. Stable publication does not turn
-package/static checks into installed or interactive acceptance.
+**[Windows x64, Apple Silicon and Linux x64 v0.2.2 are public and stable](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2).**
+The v0.2.1 release (eight assets) and v0.1.0 release (six assets), their tags and their proof
+remain published and unchanged. Stable publication does not turn package/static checks into
+installed or interactive acceptance.
 
-## Unreleased source repair is not in these artifacts
-
-The 2026-11-30 model-picker/locality/attribution repair is committed source work at
-`ef84e79`, not a new v0.2.1 artifact or installed-app update. The immutable binaries below still
-have the Ollama cloud-on-loopback locality gap and can misattribute a fallback
-checkpoint to its first rung. Do not treat their Local label/history as proof
-that invention data stayed on-machine. See [current repair status](STATUS.md#unreleased-model-picker-and-locality-repair).
-
-Keep all hashes, candidate revisions, 53-file proof and signing receipts below
-bound to their original bytes. Changed runtime/source docs must fail the current
-freshness/payload checks; no new candidate pin, version relabel, exemption,
-re-signing, publication or installed replacement is implied.
-
-## Unreleased 0.2.2 source candidate
+## Published v0.2.2, 2026-12-02
 
 | Field | Value |
 | --- | --- |
 | Revision | `ef84e79` |
 | Branch | `main` |
 | Candidate version | `0.2.2` |
-| Intended tag | `v0.2.2` |
+| Release tag | `v0.2.2`, annotated object `940c1cca0f10256ee16b0777e7163d7df282ed20`, commit `f1d74e568db3a30b67658d9e5dec39907aabc05d` |
 
-The committed repair's runtime sources at `ef84e79` are identical to the current tree;
-later commits are documentation only. This is the source baseline for the 0.2.2 build,
-not a binary-build attestation. No 0.2.2 installer, archive or public download exists
-yet; the `v0.2.2` tag marks this source candidate only, and every artifact, byte table
-and download link below remains v0.2.1.
+The `Candidate version` row name is retained because the acceptance checker reads it; the value is
+the released version. `Revision` is the runtime-source baseline: the 0.2.2 runtime sources are
+identical to `ef84e79`, and later commits are documentation only. It is not a binary-build
+attestation.
+
+### Published assets
+
+All six were downloaded anonymously after publication; sizes and SHA-256 values matched the
+staged files and the GitHub asset digests.
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [patent-forge-lite-0.2.2-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe) | 7,846,968 | `85dda07dfe29811f6b5a5a5225669da2d0f550a1ca2d02202f23a70739b4aa00` |
+| [patent-forge-lite-0.2.2-x64.exe.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe.sha256) | 99 | `0515c66b0e2ec56b270c1687e0297cb8b38a42ec50b72011137f505b35ff611c` |
+| [patent-forge-lite-0.2.2-macos-arm64.zip](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip) | 8,194,314 | `467d6b2306707ef2fd543f881ba88dff1dadb88f4b65c1ffd881b48f8fcfc754` |
+| [patent-forge-lite-0.2.2-macos-arm64.zip.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip.sha256) | 106 | `1781e9128363165fd45fef6d9bc2ccbfb6c6b0124b90661695c95efb68f03e55` |
+| [patent-forge-lite-0.2.2-linux-x64.tar.gz](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz) | 17,275,425 | `208d995ef3672f2c2ebc547f6b2388465324c8f46bddbaa8e6c5083eac21141f` |
+| [patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256) | 107 | `53b8d1cdf2207e6c518345c1e2eeea94dae485d3ebf746fcb7eb28bb409528d7` |
+
+### Artifact provenance
+
+- **Windows app:** `pfl-desktop-0.2.2.exe`, built at `ef84e79`, CivicCast signing run
+  `46797961000`. **22,625,040 bytes**, SHA-256
+  `6402c6a88ea64e42805a83ea0523a7d4629b6b72904bc42548c5097b2254a759`, Authenticode `Valid`,
+  exact Scott Converse publisher, thumbprint `63DAE023D0919FED55833695B6B56B864A8ECEEA`,
+  Microsoft timestamp.
+- **Windows installer:** built at `55a9f00` with Inno Setup `/DAppVersion=0.2.2`, embedding that
+  signed app; CivicCast signing run `46798694957`. Unsigned 7,831,335 bytes,
+  `708543a5…`; signed 7,846,968 bytes, `85dda07d…`, Authenticode `Valid` with the same publisher.
+  Nonexecuting extraction found exactly **53 files** with no evidence or unlisted file; payload
+  inventory `c7400bae675229de48464a1de30ef8984b45e6c1046806bf2b47b9a2e371a846`, identical
+  before and after signing. The payload does not contain this manifest or `ACCEPTANCE.md`.
+  The installer was not installed, upgraded or launched.
+- **macOS:** built at `55a9f00` on macOS 27.2.1 with Rust 1.98.1. Thin arm64 `.app` ZIP, not a DMG
+  or Intel/universal build; 54 regular bundle files, 21,826,403 bytes unpacked; both plist versions
+  `0.2.2`; packaged executable 21,247,840 bytes,
+  `1d592d58b2f864d912bfd1c8da779f0cb4b1b791384c9fbe2613c8bb70715c9d`. Extraction, 50-resource
+  byte comparison, safe archive members and strict ad-hoc seal verification passed.
+  **Ad-hoc, not Developer ID signed or notarized**, no Gatekeeper acceptance, no app launch.
+  Plist/Mach-O floor **13.0** is metadata, **not validated runtime support**.
+- **Linux:** deterministic restage from manual native run
+  [46799629477](https://github.com/scottconverse/patent-forge-lite/actions/runs/46799629477),
+  artifact `15566442753`, ELF member 52,437,656 bytes,
+  `659df5dd692975fc7fc78a218ca8e6f3436da551019b96b50ee68e808f105514`, plus 52 Git-blob resources
+  from `f1d74e5`. Root `patent-forge-lite-0.2.2-linux-x64/`, 53 files and 10 directories.
+  The ELF was not recompiled or edited; it is byte-identical to the CI member. Requires
+  **glibc 2.39+ / Ubuntu 24.04-class**, has no package signature, and was not executed as the
+  restaged archive. CI kept the identical ELF alive for ten seconds under Xvfb/Mesa and observed a
+  fresh profile; **no fresh clean-desktop test** ran.
+- **CI:** run `46799629477` passed all three jobs at tag `v0.2.2` (Windows 15m50s, macOS 14m26s,
+  Ubuntu 21m34s), including the Linux headless launch and the acceptance matrix. CI artifacts are
+  build evidence, not installed acceptance.
+
+The 0.2.2 installer and macOS ZIP were built before the final docs-only commits, so their bundled
+copies can still call 0.2.2 unreleased; this manifest and the online manual supersede that wording
+without changing the bytes. No tag was moved during publication, no earlier asset was overwritten,
+and the release remained published (not a draft or prerelease).
 
 ## Public Apple Silicon and Linux additions, same v0.2.1 tag
 
@@ -256,8 +296,9 @@ The published v0.1.0 signed Windows asset remains SHA-256
 ## Scope and limits
 
 - Signature/receipt checks and nonexecuting extraction are not installed or interactive acceptance.
-- Silent host setup/removal of the public installer passed without an app launch.
-  Interactive install/upgrade/rollback, native input/GPU behavior and live-provider use remain unverified.
+- Silent host setup/removal of the v0.2.1 public installer passed without an app launch.
+  The v0.2.2 installer was not installed, upgraded or launched. Interactive install/upgrade/rollback,
+  native input/GPU behavior and live-provider use remain unverified.
 - No local model, paid provider, sign-in or live PatentsView query is exercised by these checks.
 - Historical Windows proof only: the older Linux tarball `7e9046edaa7a112a6915ecdd19423ff7d2817cefe54a9ef3aba66ef3fdcd3a07`
   was built from `3535022` and launched headlessly; the Mac hardware record is at

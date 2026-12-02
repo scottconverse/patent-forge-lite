@@ -1,8 +1,10 @@
 # PatentForge Lite 0.2.2
 
-Status: **unreleased source repair.** The public stable release remains v0.2.1 for Windows x64,
-Apple Silicon and Linux x64. This commit has no tag, no public archive, no signed installer and
-no installed replacement. Nothing here re-certifies an existing package.
+Status: **published stable patch release** for Windows x64, Apple Silicon and Linux x64.
+Annotated tag `v0.2.2` (object `940c1cca0f10256ee16b0777e7163d7df282ed20`) points at
+commit [`f1d74e5`](https://github.com/scottconverse/patent-forge-lite/commit/f1d74e568db3a30b67658d9e5dec39907aabc05d).
+The `v0.2.1` and `v0.1.0` releases, their tags and every asset remain published and unchanged.
+This release does not replace or recertify an installed copy; upgrading is a separate action.
 
 ## What this patch changes
 
@@ -21,21 +23,69 @@ no installed replacement. Nothing here re-certifies an existing package.
   GPUI in-memory layout tests cover the 37-model and narrow-window cases. They do not exercise
   an OS window, GPU, mouse, focus, IME or accessibility.
 
+## Download and verify
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| [Windows x64 installer](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe) | 7,846,968 | `85dda07dfe29811f6b5a5a5225669da2d0f550a1ca2d02202f23a70739b4aa00` |
+| [Windows checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe.sha256) | 99 | — |
+| [Apple Silicon arm64 .app ZIP](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip) | 8,194,314 | `467d6b2306707ef2fd543f881ba88dff1dadb88f4b65c1ffd881b48f8fcfc754` |
+| [macOS checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip.sha256) | 106 | — |
+| [Linux x64 portable tarball](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz) | 17,275,425 | `208d995ef3672f2c2ebc547f6b2388465324c8f46bddbaa8e6c5083eac21141f` |
+| [Linux checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256) | 107 | — |
+
+The Windows installer is Authenticode `Valid` with the exact Scott Converse publisher and a
+Microsoft timestamp; its embedded app is 22,625,040 bytes, SHA-256
+`6402c6a88ea64e42805a83ea0523a7d4629b6b72904bc42548c5097b2254a759`.
+Compare `Get-FileHash <file> -Algorithm SHA256` with the value above and with the downloaded
+checksum; do not execute a download whose checksum differs.
+
+The Linux archive extracts to `patent-forge-lite-0.2.2-linux-x64/` and needs an
+**Ubuntu 24.04-class baseline with glibc 2.39+**, plus appropriate display/graphics libraries.
+It is not a universal-distro package, has no package signature and creates no menu or PATH entry.
+
+## Limits of this publication
+
+- **No live provider, sign-in, paid API, PatentsView or real-invention-data test** was run for
+  these exact bytes. Provider behavior is covered by unit/integration and mock tests only.
+- **No interactive or installed acceptance** was performed: no install wizard run, no app launch
+  on this host, no native input/IME/dialog, GPU, upgrade, rollback or uninstall pass.
+- **Windows:** the installer payload (53 files) and the embedded signed app were verified by
+  nonexecuting extraction and signature checks. An upgrade from 0.2.1 was **not exercised** before
+  publication; back up the existing installation and its data before upgrading. Valid signatures do
+  not establish SmartScreen reputation. The earlier v0.2.1 silent host setup/removal does not
+  transfer to these bytes.
+- **macOS:** thin arm64, not Intel/universal and not a DMG. The bundle encodes macOS 13.0+, but that
+  is metadata, not a proven runtime minimum. The signature is **ad-hoc only, not Developer ID signed
+  or notarized**, so Gatekeeper can block the downloaded app. The app was not launched.
+- **Linux:** the archive was restaged from the exact-tag CI artifact and Git blobs. The CI job kept
+  the identical ELF alive for ten seconds under Xvfb/Mesa and created a fresh profile, but **the
+  restaged archive itself was not executed**. No clean-desktop or distribution-matrix test is claimed.
+- Historical 0.2.1 macOS/Linux proofs and hardware records do not establish acceptance of these bytes.
+
 ## Verification boundary
 
-The source gates are the workspace suite, the native desktop library suite, formatting, strict
-clippy at both scopes, the offline documentation checks, the headless landing-page check and the
-whitespace check. The unchanged acceptance script still reports the candidate runtime-source
-freshness row as failing, because its pinned candidate is the older release; that result is
-expected and is not relabelled.
+The source gates on the repaired tree were the workspace suite, the native desktop library suite,
+formatting, strict clippy at both scopes, the offline documentation checks, the headless
+landing-page check and the whitespace check. The workspace suite reported 428 passed / 0 failed /
+2 ignored across 54 suites, and the native library suite 57 passed. Native CI run
+[46799629477](https://github.com/scottconverse/patent-forge-lite/actions/runs/46799629477)
+then passed on Windows, macOS arm64 and Ubuntu 24.04 at tag `v0.2.2`, including the headless Linux
+launch and the acceptance matrix.
 
 No real provider, CLI sign-in or real invention data was used. Native-window findings are
-recorded separately in the workstream evidence; these source notes do not claim installed or
+recorded separately in the workstream evidence; these notes do not claim installed or
 interactive acceptance. Published and installed v0.2.1 remains exposed to the cloud-backed-Ollama
 and older first-rung attribution behaviour described in the current documentation.
 
 ## Packaging
 
-The version bump changes the workspace manifests, the Cargo.lock product entries, the Windows
-installer script's AppVersion and the packaged Windows README heading. Building, signing,
-publishing and installing 0.2.2 are separate, later operations.
+The Windows installer and the macOS ZIP were built from `55a9f00`; the annotated tag ended at
+`f1d74e5`, whose only later change is release-record documentation, and the installer payload does
+not contain those records. The Linux archive is a deterministic restage of the ELF from the
+`v0.2.2` CI artifact plus Git-blob resources from `f1d74e5`. Exact hashes, signing runs, payload
+inventory and resource pins are in [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md).
+
+The release page hosts six assets: the three platform archives and their three filename-bound
+`.sha256` sidecars. All six were downloaded anonymously after publication and matched the sizes
+and SHA-256 values above.

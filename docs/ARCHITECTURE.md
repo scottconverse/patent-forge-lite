@@ -1,17 +1,16 @@
 # Architecture
 
-Applies to the **0.2.1 source**, not to every historical artifact.
-[Windows x64, Apple Silicon and Linux x64 v0.2.1 are public](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1).
-Older v0.1.0 archives are historical and unchanged. The original 47-file private beta and the
-published 53-file Windows installer are distinct immutable artifacts. Source-doc updates
+Applies to the **0.2.2 source**, not to every historical artifact.
+[Windows x64, Apple Silicon and Linux x64 v0.2.2 are public](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2).
+Older v0.2.1 and v0.1.0 archives are historical and unchanged. The original 47-file private beta and the
+published 53-file Windows installers are distinct immutable artifacts. Source-doc updates
 do not rebuild either. See [current status](STATUS.md), [packaging](PACKAGING.md) and
 [exact-byte provenance](RELEASE-MANIFEST.md) for what was built, signed or actually exercised.
 Protocol/foundation labels such as `CONTRACT-V0.md` are not application release versions.
 
-**Unreleased repair, 2026-11-30:** model selection/locality/attribution changes
-are source-only and under validation. The public/installed v0.2.1 still has the
-Ollama cloud-on-loopback gap and first-rung fallback attribution. The Local label
-and historical snapshots are not an on-machine processing guarantee.
+**Shipped repair, 2026-12-02:** model selection/locality/attribution changes ship in 0.2.2.
+An installed v0.2.1 still has the Ollama cloud-on-loopback gap and first-rung fallback
+attribution. The Local label and historical snapshots are not an on-machine processing guarantee.
 
 ## Product and current boundary
 
@@ -141,7 +140,7 @@ Cloud-classified, not “remote Local.” Metered APIs need fresh paid approval 
 Subscription CLIs own their sign-in state; application API keys remain session-only.
 
 Loopback is insufficient to enforce that intent for cloud-backed Ollama models
-in the published app. The unreleased guard rechecks positive local GGUF metadata
+in an installed v0.2.1. The 0.2.2 guard rechecks positive local GGUF metadata
 without remote/ambiguous markers before native and equivalent `/v1` Ollama
 generation. Cloud/unverified metadata refusal is below the view and cannot advance
 a fallback ladder. Metadata queries carry no invention prompt. A generic local
@@ -152,7 +151,7 @@ recorded provider kinds, including separate Cloud/off-device, Unverified and Rep
 Configuration/override, the complete consent plan, and a successful checkpoint's
 per-call provider have distinct meanings. Old first-rung snapshots cannot be
 recertified, and successful Local output is not an exhaustive attempted-route audit.
-See [the provider contract](PROVIDERS.md#unreleased-route-and-attribution-contract).
+See [the provider contract](PROVIDERS.md#shipped-route-and-attribution-contract).
 
 Replay generation is offline, **not an unconditional promise that selecting Replay prevents every
 network action**. Separately opted-in synthetic research sends a title/technical field to
@@ -164,16 +163,18 @@ loopback-only verification adapter.
 
 | Target | Current distribution and evidence boundary |
 | --- | --- |
-| Windows x64 | Public stable v0.2.1 has a separately signed app and installer; silent host setup/removal passed without an app launch. Folder presence only, not a clean-guest or interactive pass. Older v0.1.0/private-beta evidence remains separate. |
-| macOS arm64 | Public v0.2.1 `.app` ZIP, not a DMG; ad-hoc, not Developer ID signed or notarized. Built on macOS 27.2.1; plist/Mach-O floor 13.0 is metadata, not validated runtime support. No app launch, Gatekeeper or installed/interactive acceptance. |
-| Linux x86_64 | Public v0.2.1 portable tarball, no package signature; requires glibc 2.39+ / Ubuntu 24.04-class. Exact-tag CI exercised the identical ELF under Xvfb/Mesa, not this new archive. No fresh clean-desktop test or installed/interactive acceptance. |
+| Windows x64 | Public stable v0.2.2 has a separately signed app and installer with a verified 53-file payload; it was not installed or launched. Historical v0.2.1 silent host setup/removal passed without an app launch. Folder presence only, not a clean-guest or interactive pass. Older v0.1.0/private-beta evidence remains separate. |
+| macOS arm64 | Public v0.2.2 `.app` ZIP, not a DMG; ad-hoc, not Developer ID signed or notarized. Built on macOS 27.2.1; plist/Mach-O floor 13.0 is metadata, not validated runtime support. No app launch, Gatekeeper or installed/interactive acceptance. |
+| Linux x86_64 | Public v0.2.2 portable tarball, no package signature; requires glibc 2.39+ / Ubuntu 24.04-class. Exact-tag CI exercised the identical ELF under Xvfb/Mesa, not this restaged archive. No fresh clean-desktop test or installed/interactive acceptance. |
 
 Rust and GPUI are pinned in the repository. Target declarations and historical CI results do not
 prove installed support. Use [the manual](USER-MANUAL.md#2-set-up-install-and-what-ready-means)
 for actual archive names/layout; DMG/AppImage delivery is not the shipped package contract.
 The [platform runbook](PLATFORM-RUNBOOK.md) separates exact release proof from historical
-Mac launches and older CI results. Bundled docs remain immutable snapshots: Windows tagged,
-Mac/Linux `d814613`. Current online docs do not rebuild or recertify those archives.
+Mac launches and older CI results. Bundled docs remain immutable snapshots: `55a9f00` in the
+0.2.2 Windows installer and macOS bundle, Git blobs from `f1d74e5` in the 0.2.2 Linux archive,
+and the historical `d814613` set in the v0.2.1 Mac/Linux packages. Current online docs do not
+rebuild or recertify those archives.
 
 Windows signing ownership is established: the existing CivicCast intake signs the app first and
 installer second. The repository's manual CI builder produces unsigned diagnostics only.

@@ -1,16 +1,17 @@
 # Providers: how this build chooses a model
 
-Applies to the **0.2.1 source and public Windows x64, Apple Silicon and Linux x64 release**.
+Applies to the **0.2.2 source and public Windows x64, Apple Silicon and Linux x64 release**.
 This describes controls and limits, not live verification of every provider on the exact
 release bytes. See [STATUS.md](STATUS.md) and [RELEASE-MANIFEST.md](RELEASE-MANIFEST.md);
 source-doc updates do not rebuild or recertify immutable archives or bundled doc snapshots.
 
-> **Unreleased repair warning (2026-11-30).** Published/installed v0.2.1 can treat an
+> **Installed v0.2.1 warning.** An installed 0.2.1 copy can treat an
 > Ollama cloud-backed model at a loopback address as Local. Its fallback history
 > can also stamp the first rung rather than the answering provider. Those labels
-> are not proof that prompts stayed on-machine. The source repair is under
-> validation; it has not replaced any installed app or public archive. See
-> [current status](STATUS.md#unreleased-model-picker-and-locality-repair).
+> are not proof that prompts stayed on-machine. Version 0.2.2 adds the positive
+> GGUF check and per-call attribution described below, but it has not replaced
+> any installed app unless you upgrade. See
+> [current status](STATUS.md#shipped-model-picker-and-locality-repair).
 
 ## The shape
 
@@ -53,9 +54,9 @@ behavior on a chat request is not an application-side readiness guarantee.
 
 **Loopback is an address, not proof of local execution:** Ollama refuses remote
 endpoints, but its loopback server can still offer cloud-backed models. The
-unreleased repair requires confirmed local GGUF metadata without remote/ambiguous
+0.2.2 repair requires confirmed local GGUF metadata without remote/ambiguous
 markers before each Ollama generation, including equivalent `/v1` routes; refusal
-must not silently fall back. A generic proxy can lie about metadata or forward
+does not silently fall back. A generic proxy can lie about metadata or forward
 requests, so this is not cryptographic or network-path attestation.
 An OpenAI-compatible remote URL is Cloud-classified and cannot carry real-invention
 data. Subscription CLIs are also off-machine.
@@ -86,7 +87,7 @@ never installs Ollama, and does not stop that server on application exit.
 
 ## Using it
 
-### Unreleased route and attribution contract
+### Shipped route and attribution contract
 
 The repair keeps these facts separate rather than deriving them from one green badge:
 

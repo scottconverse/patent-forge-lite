@@ -1,24 +1,26 @@
 # PatentForge Lite — User Manual
 
-Applies to the **0.2.1 public stable Windows x64, Apple Silicon and Linux x64 release**; the unreleased source tree in this commit is version 0.2.2.
-The archives and their bundled docs are immutable: Windows contains the
-[tagged manual](https://github.com/scottconverse/patent-forge-lite/blob/v0.2.1/docs/USER-MANUAL.md);
-Mac/Linux user docs were pinned at `d814613` and can retain older public-v0.1.0 wording.
-The Linux archive/README also retains its original private-candidate name/wording.
+Applies to the **0.2.2 public stable Windows x64, Apple Silicon and Linux x64 release**.
+The archives and their bundled docs are immutable: the Windows installer and macOS bundle
+carry their documentation from `55a9f00`, and the Linux archive pins its 52 user resources
+at `f1d74e5`. Those bundled copies and the
+[tagged snapshot](https://github.com/scottconverse/patent-forge-lite/blob/v0.2.2/docs/USER-MANUAL.md)
+predate this publication flip and may still call 0.2.2 unreleased.
 This [current online manual](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/USER-MANUAL.md)
 supersedes their download/setup status, not their measured proof. No archive, signature,
 tagged snapshot or offline figure is rewritten, rebuilt or recertified by updating this page.
 See the [release manifest](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/RELEASE-MANIFEST.md)
 for exact bytes and verification limits; it is a maintainer record, not an installed file.
 
-> **Privacy warning for published/installed v0.2.1:** Ollama can offer cloud-backed
-> models through `localhost`. The released Local label does not prove local
+> **Privacy warning for an installed v0.2.1:** Ollama can offer cloud-backed
+> models through `localhost`. The 0.2.1 Local label does not prove local
 > execution, and an older fallback receipt may name the first configured rung,
 > not the provider that answered. Do not use either as proof that confidential
-> invention text stayed on-machine. The model-picker/locality/attribution repair
-> is **unreleased working-tree work**, not an installed update. See the current
-> status under "Unreleased model-picker and locality repair" in the repository
-> status notes.
+> invention text stayed on-machine. Version 0.2.2 adds the fail-closed metadata
+> check and per-call attribution described below; downloading it is a separate
+> upgrade and does not rewrite old runs or replace an installed copy by itself.
+> See the current status under "Shipped model-picker and locality repair" in the
+> repository status notes.
 
 Start with [the ten-minute path](#0-new-here-the-ten-minute-path). Beginners can use synthetic
 replay without a model; day-to-day desktop users should read §§4–12; technical users should read
@@ -81,7 +83,7 @@ flowchart LR
 
 </details>
 
-1. **Choose the right v0.2.1 delivery** — §2. Windows x64 uses the EXE, Apple Silicon the
+1. **Choose the right v0.2.2 delivery** — §2. Windows x64 uses the EXE, Apple Silicon the
    `.app` ZIP (not a DMG), Linux x64 the portable tarball and its actual versioned directory.
    Verify each matching checksum and read the different trust/acceptance limits.
 2. **Launch it once.** The first launch creates your workspace and tells you where it is.
@@ -173,10 +175,10 @@ The rest of this section is the platform-specific install detail.
 
 ### Windows (x64)
 
-1. Download [patent-forge-lite-0.2.1-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe)
-   and its [.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-x64.exe.sha256).
-   Verify the checksum and the two signing receipts on the
-   [v0.2.1 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.1)
+1. Download [patent-forge-lite-0.2.2-x64.exe](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe)
+   and its [.sha256](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-x64.exe.sha256).
+   Verify the checksum and the signatures on the
+   [v0.2.2 release](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.2.2)
    before execution. The original private 47-file ZIP is not this public 53-file installer.
 2. Run it. It installs **for you only** — no administrator prompt — into
    `%LOCALAPPDATA%\Programs\PatentForge Lite`.
@@ -186,29 +188,33 @@ For a distributed Windows build, verify **both** the installer and installed `pf
 have a valid Authenticode signature with publisher **Scott Converse**. Do not bypass an invalid,
 missing or unexpected publisher. SmartScreen may still warn about a correctly signed file while
 its reputation develops; signing does not guarantee that the warning disappears.
-The public 0.2.1 app and installer are signed separately. Silent setup and removal on the
-Windows host both returned exit `0`, without an app launch. Only the pre-existing user-data
-folder's presence was checked; no project contents were read or compared.
-This was not a clean-guest, first-launch or interactive acceptance pass; upgrade, rollback
-and live-provider checks remain unverified for these exact bytes.
-Online manual/API publication corrections do not change the tagged copies inside the signed installer.
+The 0.2.2 app and installer are signed separately; the installer is 7,846,968 bytes and the
+embedded app is 22,625,040 bytes. Nonexecuting extraction found the expected 53-file payload.
+
+This exact installer was **not installed, upgraded, launched or uninstalled** on this host.
+The earlier v0.2.1 silent setup/removal result (exit `0`/`0`, no app launch, user-data folder
+presence only) belongs to those older bytes and does not transfer. Back up the existing
+installation and its data before upgrading; upgrade, rollback, clean-guest and
+live-provider checks remain unverified for 0.2.2.
+Online manual/API publication corrections do not change the bundled copies inside the signed installer.
 The historical `patent-forge-lite-0.1.0-x64.exe` remains on
 [v0.1.0](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
 
 ### macOS and Linux
 
-These are public stable **v0.2.1** downloads with different trust and proof limits,
-not equally validated desktop support. Historical v0.1.0 archives remain unchanged on
+These are public stable **v0.2.2** downloads with different trust and proof limits,
+not equally validated desktop support. The v0.2.1 archives remain published and unchanged;
+historical v0.1.0 archives remain unchanged on
 their [older release page](https://github.com/scottconverse/patent-forge-lite/releases/tag/v0.1.0).
 
 **Apple Silicon (arm64):** download the
-[macOS ZIP](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip)
-and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-macos-arm64.zip.sha256).
+[macOS ZIP](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip)
+and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-macos-arm64.zip.sha256).
 The ZIP contains `Patent Forge Lite.app`, **not a DMG**, and is not Intel/universal.
 
 ```sh
-shasum -a 256 -c patent-forge-lite-0.2.1-macos-arm64.zip.sha256
-unzip patent-forge-lite-0.2.1-macos-arm64.zip
+shasum -a 256 -c patent-forge-lite-0.2.2-macos-arm64.zip.sha256
+unzip patent-forge-lite-0.2.2-macos-arm64.zip
 open "Patent Forge Lite.app"
 ```
 
@@ -220,15 +226,15 @@ The plist and Mach-O encode a **13.0** minimum as metadata, **not validated runt
 build was compiled on macOS 27.2.1 without running the app, even on that build host.
 
 **Linux x86_64:** download the
-[Linux tarball](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz)
-and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.1/patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256).
-Stable v0.2.1 preserves the original `-candidate` filename as-is. The member directory
-does **not** contain that suffix.
+[Linux tarball](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz)
+and [checksum](https://github.com/scottconverse/patent-forge-lite/releases/download/v0.2.2/patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256).
+The archive is a deterministic restage of the exact-tag CI ELF and Git-blob resources,
+not a recompile. Its member directory is `patent-forge-lite-0.2.2-linux-x64/`.
 
 ```sh
-sha256sum --check patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz.sha256
-tar xzf patent-forge-lite-0.2.1-linux-x64-candidate.tar.gz
-cd patent-forge-lite-0.2.1-linux-x64
+sha256sum --check patent-forge-lite-0.2.2-linux-x64.tar.gz.sha256
+tar xzf patent-forge-lite-0.2.2-linux-x64.tar.gz
+cd patent-forge-lite-0.2.2-linux-x64
 ./pfl-desktop
 ```
 
@@ -240,7 +246,7 @@ apt recipe or supported graphics matrix. Do not replace the system glibc to work
 an ABI error. See the [platform runbook](https://github.com/scottconverse/patent-forge-lite/blob/main/docs/PLATFORM-RUNBOOK.md).
 
 The exact-tag CI test kept the **identical ELF** alive ten seconds under Xvfb/Mesa and
-observed a fresh profile. **No fresh clean-desktop test** or launch of this newly assembled
+observed a fresh profile. **No fresh clean-desktop test** or launch of this restaged
 archive ran. Extracting it does not install PATH, icon or menu integration. The supplied
 desktop template has `Exec=pfl-desktop` and `Icon=patent-forge-lite`; simply copying it does
 not resolve those names. The bundled Linux README has optional per-user copy/menu directions
@@ -253,7 +259,7 @@ using absolute paths. Those commands were not installed or tested as part of thi
 - Local inference needs an **already-installed loopback server** (Ollama, LM Studio or an
   OpenAI-compatible server) and a usable model. Discovery distinguishes loaded models from files
   merely on disk where the server exposes that state. Lite never pulls, loads or unloads models.
-- Public v0.2.1 package verification is not interactive acceptance. Mac has build/package/ad-hoc
+- Public v0.2.2 package verification is not interactive acceptance. Mac has build/package/ad-hoc
   seal checks with no app launch; Linux has identical-ELF CI proof, no fresh clean-desktop test.
   Historical Mac launches and older platform proofs remain separate, dated evidence.
 
@@ -359,7 +365,7 @@ To configure local inference:
 
 Loopback (`127.0.0.1`, `::1` or `localhost`) identifies the first server, not where
 its model executes. In particular, Ollama can list Cloud models at that address.
-The unreleased repair requires positive local GGUF metadata without remote or
+Version 0.2.2 requires positive local GGUF metadata without remote or
 ambiguous markers before every Ollama generation and refuses Cloud/Unverified
 models without silently trying a fallback. A model name or loaded flag is not enough.
 Older/incomplete Ollama metadata and non-GGUF formats are intentionally blocked as
@@ -405,14 +411,14 @@ A data declaration plus one authorization gates every run:
 
 - **Synthetic test data** — the text is authored test material. Required for Recorded replay,
   which only produces synthetic output.
-- **Real invention data (local-only required)** — the unreleased source-repair label.
+- **Real invention data (local-only required)** — the 0.2.2 label.
   The text is a real invention and you permit local processing only. Valid only
   with Local mode; replay refuses it outright.
 - **Authorize local inference** — required when the mode is Local.
 
 Published v0.2.1 instead labels that declaration **Real invention data (stays on
-this machine)**. That wording is not verified network-path evidence; the repair
-changes it to state the required restriction, not promise attested execution.
+this machine)**. That wording is not verified network-path evidence; 0.2.2
+states the required restriction, not a promise of attested execution.
 
 The declaration is recorded in the run itself, so a saved run always states which kind of data it
 contained. A run with neither declaration is refused before any provider call.
@@ -567,8 +573,8 @@ be empty: an export never overwrites an existing package.
 ### Pick a local model
 
 **Published v0.2.1** has the earlier model-list control and the privacy warning at the
-start of this manual. The following describes the **unreleased source repair**, not an
-installed update or an observed native-window test:
+start of this manual. The following describes the **shipped 0.2.2 repair**, verified by
+source tests and in-memory layout tests, not by an observed native-window pass:
 
 1. In Setup, enter the endpoint and click **List installed models**. Listing sends no
    inference prompt. Empty, unreachable, waiting and no-search-match states are distinct.
@@ -784,8 +790,8 @@ A failed search is an error, never an empty result.
 - **Replay generation is local.** For a fully offline journey, leave research disabled and do not
   invoke provider discovery/configuration probes. Replay plus opted-in research is not offline.
 - **Loopback alone does not establish local inference.** Ollama Cloud models can
-  be served through a local address; the published app has the warning at the
-  start of this manual. The unreleased guard checks local GGUF metadata without
+  be served through a local address; an installed 0.2.1 app has the warning at the
+  start of this manual. The 0.2.2 guard checks local GGUF metadata without
   remote/ambiguous markers before each Ollama request. Generic local proxies
   remain a trust limit. A remote OpenAI-compatible endpoint is Cloud-classified.
 - **Off-machine providers** include Anthropic/hosted APIs and subscription CLIs. This beta refuses
@@ -804,16 +810,18 @@ A failed search is an error, never an empty result.
 ## 15. Known limits
 
 - Windows distribution requires the app and installer to be signed and verified separately. Local diagnostic builds are unsigned and are not for publication. macOS and Linux artifacts do not have Windows Authenticode signatures; macOS is not Developer ID signed or notarised.
-- The public v0.2.1 platforms are not equally verified support. Windows has silent host
-  setup/removal only, no app launch or clean-guest/interactive pass. Mac has build/package/ad-hoc
-  seal checks, no app launch or Gatekeeper acceptance; Linux has exact-tag identical-ELF CI proof,
-  no fresh clean-desktop test. Historical Mac launches and older platform proofs do not transfer.
+- The public v0.2.2 platforms are not equally verified support. Windows has a signed app
+  and installer with a verified 53-file payload, but no install, upgrade, app launch or
+  clean-guest/interactive pass. Mac has build/package/ad-hoc seal checks, no app launch or
+  Gatekeeper acceptance; Linux has exact-tag identical-ELF CI proof, no fresh clean-desktop
+  test. Historical Mac launches and older platform proofs do not transfer.
 - Cloud execution is **available in the desktop** with a session-only key and per-run paid approval; `pfl-cli serve` remains **replay-only**.
 - `pfl-cli` is **not bundled** in any desktop download.
 - Real-invention runs are intended to be **Local-only**: replay, Cloud kinds and
-  prior-art search refuse them. The released Ollama locality gap means that policy
-  is not proof of on-machine execution. Do not put confidential invention data
-  into a Cloud or Unverified model or rely on an old Local label as a privacy guarantee.
+  prior-art search refuse them. The 0.2.2 Ollama check is a fail-closed metadata gate,
+  not proof of on-machine execution through an arbitrary proxy. Do not put confidential
+  invention data into a Cloud or Unverified model or rely on an old Local label as a
+  privacy guarantee.
 - A provider stream that ends before its terminal frame is recorded as **Truncated**, never as
   Completed; the partial text is not committed as a result.
 - Hosted Cloud inference has mock coverage; exact-release paid live-provider acceptance remains
