@@ -1,0 +1,56 @@
+{
+  "repository_head_at_comparison": "8f35e36a2e407223c2432d77fc2e32a64c9824a4",
+  "warning": "Embedded docs claim revision a7e4656; a document claim is not an attestation of the application build. Signing receipts bind hashes to a CivicCast workflow revision, not a PatentForge source build.",
+  "comparisons": [
+    {
+      "path": "README.md",
+      "embedded_sha256": "5b467a54ca1e749df11c0a2ba59d83f19319303b5f9d42836925c8e310f364d2",
+      "embedded_bytes": 11301,
+      "head_sha256": "5b467a54ca1e749df11c0a2ba59d83f19319303b5f9d42836925c8e310f364d2",
+      "working_tree_sha256": "5b467a54ca1e749df11c0a2ba59d83f19319303b5f9d42836925c8e310f364d2",
+      "matches_head": true,
+      "matches_working_tree": true,
+      "first_matching_path_history_commit_within_40": "d27ff8a10a62efb7ee9082794059a939ed2e00b9"
+    },
+    {
+      "path": "docs/PACKAGING.md",
+      "embedded_sha256": "00dd312aba26bc613a7a055c32ba4ff87a02436af85956ed295647ee91845a0e",
+      "embedded_bytes": 10816,
+      "head_sha256": "07ff31dc280b8ec42f9d53d2274602e7238f6f455840747dda227d22592d78fb",
+      "working_tree_sha256": "00dd312aba26bc613a7a055c32ba4ff87a02436af85956ed295647ee91845a0e",
+      "matches_head": false,
+      "matches_working_tree": true,
+      "first_matching_path_history_commit_within_40": null
+    },
+    {
+      "path": "docs/STATUS.md",
+      "embedded_sha256": "c7885b6c387b8747793ac593683695d1607b755cc8f1f9cee3b7f9fe60f5a697",
+      "embedded_bytes": 9076,
+      "head_sha256": "3de08fd7cbe5fed2ddcb38857bc3d9f0f9d6210224f3e44cc72c4822e4cbe330",
+      "working_tree_sha256": "c7885b6c387b8747793ac593683695d1607b755cc8f1f9cee3b7f9fe60f5a697",
+      "matches_head": false,
+      "matches_working_tree": true,
+      "first_matching_path_history_commit_within_40": null
+    },
+    {
+      "path": "docs/RELEASE-MANIFEST.md",
+      "embedded_sha256": "5af104d5ea4f53f8ae9fcbd51f00374626409413399b31dd08c84a07af7f2727",
+      "embedded_bytes": 5045,
+      "head_sha256": "203c50754ef4d864c71ec92b612201c525be719825c996294c1afbe2bec853ef",
+      "working_tree_sha256": "5af104d5ea4f53f8ae9fcbd51f00374626409413399b31dd08c84a07af7f2727",
+      "matches_head": false,
+      "matches_working_tree": true,
+      "first_matching_path_history_commit_within_40": null
+    },
+    {
+      "path": "docs/ACCEPTANCE.md",
+      "embedded_sha256": "6070ea51cf3db5b0590b2e9b24d909d4cee449a095c1a91598526b68aa5fb7b4",
+      "embedded_bytes": 50104,
+      "head_sha256": "beef51f383dba942baac1bf9d7df0d111073e676c54b7ed358a3d534213662fa",
+      "working_tree_sha256": "6070ea51cf3db5b0590b2e9b24d909d4cee449a095c1a91598526b68aa5fb7b4",
+      "matches_head": false,
+      "matches_working_tree": true,
+      "first_matching_path_history_commit_within_40": null
+    }
+  ]
+}

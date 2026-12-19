@@ -1,0 +1,71 @@
+{
+  "checked_at_utc": "2026-11-29T05:20:44.4216539Z",
+  "method": "SHA-256, exact receipt pins, Get-AuthenticodeSignature; neither executable launched",
+  "checks_passed": 32.0,
+  "results": [
+    {
+      "kind": "application",
+      "recovered_artifact_filename": "pfl-desktop-0.2.1-UNSIGNED.exe",
+      "unsigned_sha256": "6f4d346d54be5326a511ccb8cfa0bfa4ae14cc7001ead6c47e881e5fa13ce838",
+      "signed_sha256": "fcca311785bd973edddcc975c7e6d2c2759e5e3edf7b96f3722604b0a0e15bf8",
+      "signed_bytes": 22299408,
+      "signing_run_id": "46228096460",
+      "signing_run_url": "https://github.com/scottconverse/civiccast/actions/runs/46228096460",
+      "authenticode_status": "Valid",
+      "signer_subject": "CN=Scott Converse, O=Scott Converse, L=Longmont, S=co, C=US",
+      "signer_thumbprint": "49D6CCEE4EC9B464FE5AEAC997ACF6A18963AC56",
+      "timestamper_subject": "CN=Microsoft Public RSA Time Stamping Authority, OU=nShield TSS ESN:7800-05E0-D947, OU=Microsoft America Operations, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "timestamper_thumbprint": "DEAE1DD9B03C7C70D88D763F0BE6AE36F1FFE805",
+      "checks": {
+        "exact_intake_filename": true,
+        "exact_workflow_run": true,
+        "expected_unsigned_sha256": true,
+        "pinned_signed_sha256": true,
+        "signed_hash_matches_receipt": true,
+        "size_matches_receipt": true,
+        "size_matches_pin": true,
+        "receipt_valid": true,
+        "authenticode_valid": true,
+        "exact_publisher": true,
+        "receipt_publisher_matches": true,
+        "signer_thumbprint_matches": true,
+        "timestamp_present": true,
+        "timestamp_matches_receipt": true,
+        "microsoft_timestamp_authority": true,
+        "signed_differs_from_unsigned": true
+      }
+    },
+    {
+      "kind": "installer",
+      "recovered_artifact_filename": "patent-forge-lite-0.2.1-UNSIGNED.exe",
+      "unsigned_sha256": "0043955f54d664cc934e08042c1913942858c4b6e43105ffcf1c6a8c981ff9b2",
+      "signed_sha256": "3bc95cc06738b3c933050bc62633b9b204fd4ce722a24f8d439b07c08b6267ac",
+      "signed_bytes": 12396200,
+      "signing_run_id": "46228218492",
+      "signing_run_url": "https://github.com/scottconverse/civiccast/actions/runs/46228218492",
+      "authenticode_status": "Valid",
+      "signer_subject": "CN=Scott Converse, O=Scott Converse, L=Longmont, S=co, C=US",
+      "signer_thumbprint": "49D6CCEE4EC9B464FE5AEAC997ACF6A18963AC56",
+      "timestamper_subject": "CN=Microsoft Public RSA Time Stamping Authority, OU=nShield TSS ESN:A500-05E0-D947, OU=Microsoft America Operations, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "timestamper_thumbprint": "97BF33C8C2BD4964F3E22D63AD095162A3754237",
+      "checks": {
+        "exact_intake_filename": true,
+        "exact_workflow_run": true,
+        "expected_unsigned_sha256": true,
+        "pinned_signed_sha256": true,
+        "signed_hash_matches_receipt": true,
+        "size_matches_receipt": true,
+        "size_matches_pin": true,
+        "receipt_valid": true,
+        "authenticode_valid": true,
+        "exact_publisher": true,
+        "receipt_publisher_matches": true,
+        "signer_thumbprint_matches": true,
+        "timestamp_present": true,
+        "timestamp_matches_receipt": true,
+        "microsoft_timestamp_authority": true,
+        "signed_differs_from_unsigned": true
+      }
+    }
+  ]
+}

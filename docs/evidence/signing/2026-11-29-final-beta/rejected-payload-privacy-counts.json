@@ -1,0 +1,35 @@
+{
+  "method": "UTF-8 text-only heuristic scan; matching content and local user names are never emitted",
+  "all_payload_file_count": 307,
+  "embedded_evidence_file_count": 231,
+  "text_files_scanned": 249,
+  "all_payload_text": {
+    "windows_user_home_path": {
+      "files": 76,
+      "matches": 202
+    },
+    "posix_user_home_path": {
+      "files": 1,
+      "matches": 2
+    },
+    "credential_shaped_token": {
+      "files": 0,
+      "matches": 0
+    }
+  },
+  "embedded_evidence_text": {
+    "windows_user_home_path": {
+      "files": 74,
+      "matches": 194
+    },
+    "posix_user_home_path": {
+      "files": 1,
+      "matches": 2
+    },
+    "credential_shaped_token": {
+      "files": 0,
+      "matches": 0
+    }
+  },
+  "limitations": "No guarantee of absence: binary/image contents, unknown token formats and encoded secrets are not covered. Credential-shaped hits, if any, are candidates, not confirmed secrets."
+}
